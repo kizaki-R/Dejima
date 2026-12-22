@@ -34,7 +34,11 @@ data class DeviceInfo(
     val region: RomRegion,
     /** Physical pixels of the shorter screen edge. */
     val shortEdgePx: Int = 0,
-)
+) {
+    /** Name and version for display. Some brands repeat the name in the version, as in "MagicOS_11.0.0". */
+    val systemLabel: String
+        get() = "$romName ${romVersion.orEmpty().removePrefix(romName.substringAfterLast(' ')).trimStart('_', ' ')}".trim()
+}
 
 /** The region of the installed system, which may differ from the hardware's market. */
 enum class RomRegion { CHINA, GLOBAL, UNKNOWN }
@@ -135,5 +139,8 @@ object StrategySelector {
     /** The best strategy the user could unlock, used to explain what is missing. */
     fun locked(feature: Feature, ctx: FeatureContext): Strategy? = feature.strategies
         .filter { it.support(ctx).canApply && !ctx.env.capabilities.containsAll(it.requires) }
-        .minByOrNull { (it.requires - ctx.env.capabilities).size }
+        .minByOrNull { way ->
+            // LSPosed needs root itself, so it is never the shorter way for somebody who has neither.
+            (way.requires - ctx.env.capabilities).sumOf { if (it == Capability.HOOK_SYSTEM) 2L else 1L }
+        }
 }

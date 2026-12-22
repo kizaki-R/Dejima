@@ -27,7 +27,10 @@ internal fun pushFeatures(): List<Feature> = listOf(
         "push_google", PUSH, R.string.push_google_title, R.string.push_google_text, partOfCheckup = true,
         strategies = listOf(
             Way("shell", R.string.way_shell, setOf(Capability.SHELL), support = ::googleInstalled) { ctx ->
-                listOf(Google.GMS, Google.GSF).filter(ctx::isInstalled).flatMap(::background)
+                // Play services holds the connection. The framework needs no battery exemption and has none on other phones.
+                // An exempt app is always in the best standby bucket, so there is nothing to set for that.
+                listOf(Change(DozeWhitelistCell(Google.GMS), "1")) +
+                    listOf(Google.GMS, Google.GSF).filter(ctx::isInstalled).flatMap(::allowBackground)
             },
         ),
     ),
@@ -68,12 +71,13 @@ internal fun pushFeatures(): List<Feature> = listOf(
 private fun googleInstalled(ctx: FeatureContext) =
     if (ctx.isInstalled(Google.GMS)) SupportLevel.STANDARD else SupportLevel.UNSUPPORTED
 
-private fun background(pkg: String) = listOf(
-    Change(DozeWhitelistCell(pkg), "1"),
+private fun allowBackground(pkg: String) = listOf(
     Change(AppOpCell(pkg, "RUN_ANY_IN_BACKGROUND"), "allow"),
     Change(AppOpCell(pkg, "RUN_IN_BACKGROUND"), "allow"),
-    Change(StandbyBucketCell(pkg), "active"),
 )
+
+private fun background(pkg: String) =
+    listOf(Change(DozeWhitelistCell(pkg), "1")) + allowBackground(pkg) + Change(StandbyBucketCell(pkg), "active")
 
 /** Xiaomi's autostart switch is an app op that only has a number. Skipped where the system does not know it. */
 private suspend fun autostart(ctx: FeatureContext, pkg: String): List<Change> {

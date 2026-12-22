@@ -151,9 +151,11 @@ class FeatureRuntime @Inject constructor(
         if (changes.isEmpty()) return Health(HealthState.NOT_NEEDED)
         val reads = changes.map { it to context.read(it.cell) }
         val open = reads.count { (c, r) -> r is CellRead.Known && !c.cell.satisfies(r, c.target) }
+        val unread = reads.any { it.second is CellRead.Unknown }
         return when {
-            open > 0 -> Health(HealthState.WARNING, progress = reads.size - open to reads.size)
-            reads.any { it.second is CellRead.Unknown } -> Health(HealthState.UNKNOWN)
+            // What could not be read must not be counted as done.
+            open > 0 -> Health(HealthState.WARNING, progress = (reads.size - open to reads.size).takeUnless { unread })
+            unread -> Health(HealthState.UNKNOWN)
             else -> Health(HealthState.HEALTHY)
         }
     }

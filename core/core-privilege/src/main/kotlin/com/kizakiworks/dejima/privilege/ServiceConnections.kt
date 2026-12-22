@@ -78,11 +78,14 @@ class ShizukuConnection @Inject constructor(@param:ApplicationContext private va
 
     fun refresh() {
         _state.value = when {
-            runCatching { Shizuku.pingBinder() }.getOrDefault(false) -> when {
-                Shizuku.isPreV11() -> ShizukuState.NOT_RUNNING
-                Shizuku.checkSelfPermission() == PackageManager.PERMISSION_GRANTED -> ShizukuState.READY
-                else -> ShizukuState.NOT_GRANTED
-            }
+            // The server answers before it has registered this app, and throws until then. The listener above follows up.
+            runCatching { Shizuku.pingBinder() }.getOrDefault(false) -> runCatching {
+                when {
+                    Shizuku.isPreV11() -> ShizukuState.NOT_RUNNING
+                    Shizuku.checkSelfPermission() == PackageManager.PERMISSION_GRANTED -> ShizukuState.READY
+                    else -> ShizukuState.NOT_GRANTED
+                }
+            }.getOrDefault(ShizukuState.NOT_RUNNING)
             isManagerInstalled() -> ShizukuState.NOT_RUNNING
             else -> ShizukuState.NOT_INSTALLED
         }

@@ -5,6 +5,7 @@ import com.kizakiworks.dejima.api.Cell
 import com.kizakiworks.dejima.api.CellRead
 import com.kizakiworks.dejima.api.CommandCell
 import com.kizakiworks.dejima.api.DeviceInfo
+import com.kizakiworks.dejima.api.DozeWhitelistCell
 import com.kizakiworks.dejima.api.EnvironmentStatus
 import com.kizakiworks.dejima.api.Feature
 import com.kizakiworks.dejima.api.FeatureContext
@@ -95,6 +96,24 @@ class FeatureCatalogTest {
         assertFalse(changes.any { (it.cell as? SettingCell)?.key == "assist_structure_enabled" })
         val blocked = Phone(values = mapOf(secure("assist_structure_enabled") to "0"))
         assertTrue(feature("google_assistant").strategies.single().changes(blocked).any { (it.cell as? SettingCell)?.key == "assist_structure_enabled" })
+    }
+
+    @Test fun rootModuleIsSuggestedBeforeLsposed() {
+        val phone = Phone("magicos", RomRegion.CHINA, features = setOf(Google.CN_MARKER), env = EnvironmentStatus(mode = WorkingMode.BASIC))
+        assertEquals("module", StrategySelector.locked(feature("google_region"), phone)?.id)
+    }
+
+    @Test fun onlyPlayServicesNeedsTheBatteryExemption() = runTest {
+        val cells = feature("push_google").strategies.single().changes(Phone()).map { it.cell }
+        assertEquals(listOf(Google.GMS), cells.filterIsInstance<DozeWhitelistCell>().map { it.pkg })
+    }
+
+    @Test fun systemNameIsNotRepeated() {
+        fun label(name: String, version: String?) = DeviceInfo("m", "b", "x", 36, "f", "id", name, version, RomRegion.CHINA).systemLabel
+        assertEquals("HONOR MagicOS 11.0.0", label("HONOR MagicOS", "MagicOS_11.0.0"))
+        assertEquals("OriginOS 6", label("OriginOS", "OriginOS 6"))
+        assertEquals("ColorOS V16.1.0", label("ColorOS", "V16.1.0"))
+        assertEquals("Android", label("Android", null))
     }
 
     @Test fun lockedAppsNeverReachThePlan() = runTest {

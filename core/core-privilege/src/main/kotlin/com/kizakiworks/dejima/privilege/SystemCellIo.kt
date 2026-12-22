@@ -1,11 +1,15 @@
 package com.kizakiworks.dejima.privilege
 
 import android.Manifest
+import android.app.AppOpsManager
+import android.content.ComponentName
 import android.content.Context
 import android.content.pm.PackageManager
 import android.os.Build
 import android.os.PowerManager
 import android.provider.Settings
+import android.view.inputmethod.InputMethodManager
+import com.kizakiworks.dejima.api.AppOpCell
 import com.kizakiworks.dejima.api.Capability
 import com.kizakiworks.dejima.api.Cell
 import com.kizakiworks.dejima.api.CellRead
@@ -105,8 +109,26 @@ class SystemCellIo @Inject constructor(
         cell is DozeWhitelistCell -> CellRead.Known(
             "1".takeIf { context.getSystemService(PowerManager::class.java).isIgnoringBatteryOptimizations(cell.pkg) },
         )
+        cell is AppOpCell && cell.user == 0 && cell.op.toIntOrNull() == null -> readOp(cell)
+        cell is DefaultImeCell -> direct.read(SettingCell(SettingsNamespace.SECURE, Settings.Secure.DEFAULT_INPUT_METHOD))
+        cell is ImeEnabledCell -> runCatching {
+            val enabled = context.getSystemService(InputMethodManager::class.java).enabledInputMethodList
+            CellRead.Known("1".takeIf { enabled.any { ComponentName.unflattenFromString(it.id) == ComponentName.unflattenFromString(cell.imeId) } })
+        }.getOrElse { CellRead.Unknown(it.message ?: it.javaClass.simpleName) }
         else -> CellRead.Unknown("needs more access")
     }
+
+    private fun readOp(cell: AppOpCell): CellRead = runCatching {
+        val uid = context.packageManager.getPackageUid(cell.pkg, 0)
+        val mode = context.getSystemService(AppOpsManager::class.java)
+            .unsafeCheckOpRawNoThrow("android:${cell.op.lowercase()}", uid, cell.pkg)
+        when (mode) {
+            AppOpsManager.MODE_ALLOWED -> CellRead.Known("allow")
+            AppOpsManager.MODE_IGNORED -> CellRead.Known("ignore")
+            AppOpsManager.MODE_ERRORED -> CellRead.Known("deny")
+            else -> CellRead.Unknown("mode $mode")
+        }
+    }.getOrElse { CellRead.Unknown(it.message ?: it.javaClass.simpleName) }
 
     /** An original that no command can express must not stop the rest from being restored. */
     override suspend fun write(cell: Cell, value: String?): String? = try {

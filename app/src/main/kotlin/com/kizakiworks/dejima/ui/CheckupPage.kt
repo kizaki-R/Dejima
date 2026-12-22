@@ -150,7 +150,7 @@ private fun DevicePanel(model: MainViewModel) {
     Panel {
         PanelTitle(stringResource(R.string.device_title))
         FactRow(stringResource(R.string.device_model), "${device.manufacturer} ${device.model}")
-        FactRow(stringResource(R.string.device_system), listOfNotNull(device.romName, device.romVersion).distinct().joinToString(" "))
+        FactRow(stringResource(R.string.device_system), device.systemLabel)
         FactRow("Android", android.os.Build.VERSION.RELEASE)
         FactRow(
             stringResource(R.string.device_region),
