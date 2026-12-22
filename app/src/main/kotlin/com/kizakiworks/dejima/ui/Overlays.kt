@@ -98,7 +98,7 @@ private fun PreviewDialog(model: MainViewModel, o: Overlay.Preview, busy: Boolea
         title = { Text(stringResource(feature.titleRes)) },
         text = {
             Column(Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                feature.warningRes?.let { Text(stringResource(it), color = MaterialTheme.colorScheme.error) }
+                listOfNotNull(feature.warningRes, way.warningRes).forEach { Text(stringResource(it), color = MaterialTheme.colorScheme.error) }
                 if (way.support == SupportLevel.POSSIBLE) BodyText(stringResource(R.string.preview_untested))
                 if (way.risk != Risk.LOW) Tag(riskLabel(way.risk), emphasized = true)
                 if (way.needsReboot) BodyText(stringResource(R.string.preview_reboot))
@@ -133,7 +133,7 @@ private fun AppliedDialog(model: MainViewModel, o: Overlay.Applied) {
                 stringResource(
                     when {
                         report.isSuccess -> R.string.applied_done
-                        report.failed.size == report.steps.size -> R.string.applied_failed
+                        report.steps.none { it.outcome == StepOutcome.APPLIED || it.outcome == StepOutcome.UNVERIFIED } -> R.string.applied_failed
                         else -> R.string.applied_partly
                     },
                 ),

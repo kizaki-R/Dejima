@@ -58,6 +58,7 @@ data class StrategyInfo(
     val risk: Risk,
     val needsReboot: Boolean,
     val missing: Set<Capability>,
+    val warningRes: Int? = null,
 )
 
 data class FeatureState(
@@ -161,7 +162,7 @@ class FeatureRuntime @Inject constructor(
     }
 
     private fun describe(s: Strategy) =
-        StrategyInfo(s.id, s.titleRes, s.support(context), s.risk, s.needsReboot, s.requires - context.env.capabilities)
+        StrategyInfo(s.id, s.titleRes, s.support(context), s.risk, s.needsReboot, s.requires - context.env.capabilities, s.warningRes)
 
     suspend fun plan(id: String): Plan? {
         val strategy = StrategySelector.select(feature(id), context) ?: return null

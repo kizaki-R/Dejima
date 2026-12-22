@@ -213,6 +213,28 @@ class ChangeEngineTest {
         assertTrue(SnapshotStore(file).entries.isEmpty())
     }
 
+    /** Writing [a] makes the system reset [b] afterwards, [times] times in a row. */
+    private inner class Resetting(var times: Int) : CellIo {
+        val state = mutableMapOf<Cell, String?>(a to "old", b to "ours")
+        override suspend fun read(cell: Cell): CellRead {
+            if (state[a] == "new" && times > 0 && state[b] == "ours") { times--; state[b] = "system" }
+            return CellRead.Known(state[cell])
+        }
+        override suspend fun write(cell: Cell, value: String?): String? { state[cell] = value; return null }
+    }
+
+    @Test fun valuesResetByAnotherStepAreRepaired() = runTest {
+        val io = Resetting(1)
+        val report = ChangeEngine(io, store()).apply("f", listOf(Change(a, "new"), Change(b, "ours")))
+        assertTrue(report.isSuccess)
+        assertEquals("ours", io.state[b])
+    }
+
+    @Test fun aSystemThatKeepsResettingIsReported() = runTest {
+        val report = ChangeEngine(Resetting(100), store()).apply("f", listOf(Change(a, "new"), Change(b, "ours")))
+        assertEquals(listOf(b), report.failed.map { it.change.cell })
+    }
+
     @Test fun listEntriesAreWatchedEvenWhenAlreadyThere() = runTest {
         val item = SettingListItemCell(a, "a.b")
         val io = FakeIo(mutableMapOf(item to "1"))

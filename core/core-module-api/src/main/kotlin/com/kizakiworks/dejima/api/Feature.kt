@@ -84,6 +84,9 @@ interface Strategy {
     val risk: Risk get() = Risk.LOW
     val needsReboot: Boolean get() = false
 
+    /** What the user gives up with this way in particular. */
+    val warningRes: Int? get() = null
+
     fun support(ctx: FeatureContext): SupportLevel = SupportLevel.STANDARD
 
     /** Everything this strategy would change. Empty means nothing to do with the current selection. */

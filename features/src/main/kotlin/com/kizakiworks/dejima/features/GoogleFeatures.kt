@@ -51,7 +51,14 @@ internal fun googleFeatures(): List<Feature> = listOf(
     ),
     Definition(
         "google_assistant", GOOGLE, R.string.google_assistant_title, R.string.google_assistant_text,
-        strategies = listOf(Way("shell", R.string.way_shell, setOf(Capability.SHELL), support = ::assistantSupport, changes = ::assistant)),
+        strategies = listOf(
+            Way("shell", R.string.way_shell, setOf(Capability.SHELL), support = ::assistantSupport, changes = ::assistant),
+            Way(
+                "without_yoyo", R.string.way_without_yoyo, setOf(Capability.SHELL), Risk.MEDIUM,
+                warningRes = R.string.google_assistant_yoyo_warning,
+                support = { if (it.hasYoyo() && it.hasService(Google.VOICE)) SupportLevel.POSSIBLE else SupportLevel.UNSUPPORTED },
+            ) { ctx -> listOf(Change(PackageStateCell(YOYO), "disabled")) + assistant(ctx) },
+        ),
     ),
     Definition(
         "google_power_key", GOOGLE, R.string.google_power_title, R.string.google_power_text,
@@ -86,8 +93,16 @@ private fun markerSupport(ctx: FeatureContext) =
     // Once removed the marker is gone, which must not hide the switch that removed it.
     if (ctx.hasSystemFeature(Google.CN_MARKER)) SupportLevel.POSSIBLE else SupportLevel.NOT_NEEDED
 
+/**
+ * HONOR's assistant watches the setting and puts itself back within milliseconds, whatever the user chose. Seen on
+ * MagicOS 11. There is no switch for it, so the values only stay while it is disabled.
+ */
+private const val YOYO = "com.hihonor.magicvoice"
+
+private fun FeatureContext.hasYoyo() = device.romId == "magicos" && isInstalled(YOYO)
+
 private fun assistantSupport(ctx: FeatureContext) =
-    if (ctx.hasService(Google.VOICE)) SupportLevel.STANDARD else SupportLevel.UNSUPPORTED
+    if (ctx.hasService(Google.VOICE) && !ctx.hasYoyo()) SupportLevel.STANDARD else SupportLevel.UNSUPPORTED
 
 private fun powerSettingSupport(ctx: FeatureContext) = when (ctx.device.romId) {
     "generic" -> SupportLevel.STANDARD

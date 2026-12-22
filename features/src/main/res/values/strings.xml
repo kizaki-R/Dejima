@@ -22,6 +22,8 @@
     <string name="google_region_text">Mainland systems announce themselves to Google apps, which then switch off features such as Timeline, Quick Share and watch pairing. This removes the announcement.</string>
     <string name="google_region_present">The marker is present</string>
     <string name="google_region_warning">Turn on the phone\'s own Google services switch first, because it may disappear from Settings. Some users report problems with payments or photo backup afterwards. Play Store updates are not guaranteed to work. You can undo this at any time; both directions need a restart. Apps that look for root can notice the root module.</string>
+    <string name="way_without_yoyo">Turn off YOYO</string>
+    <string name="google_assistant_yoyo_warning">HONOR\'s YOYO assistant takes this setting back at once, so it has to be turned off. YOYO and what builds on it, such as AI call features, will not work until you undo this.</string>
     <string name="google_assistant_title">Make Google the assistant</string>
     <string name="google_assistant_text">Sets every place where Android stores the assistant, not only the visible one. Also needed for Circle to Search.</string>
     <string name="google_power_title">Hold the power key for the assistant</string>

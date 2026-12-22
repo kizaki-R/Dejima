@@ -21,6 +21,7 @@ internal class Way(
     override val requires: Set<Capability>,
     override val risk: Risk = Risk.LOW,
     override val needsReboot: Boolean = false,
+    override val warningRes: Int? = null,
     private val support: (FeatureContext) -> SupportLevel = { SupportLevel.STANDARD },
     private val changes: suspend (FeatureContext) -> List<Change>,
 ) : Strategy {

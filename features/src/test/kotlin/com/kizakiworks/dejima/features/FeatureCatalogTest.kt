@@ -89,13 +89,21 @@ class FeatureCatalogTest {
     }
 
     @Test fun assistantWritesSettingsAfterTheRole() = runTest {
-        val changes = feature("google_assistant").strategies.single().changes(Phone())
+        val changes = feature("google_assistant").strategies.first().changes(Phone())
         val role = changes.indexOfFirst { it.cell is RoleCell }
         val service = changes.indexOfFirst { (it.cell as? SettingCell)?.key == "voice_interaction_service" }
         assertTrue(role in 0 until service)
         assertFalse(changes.any { (it.cell as? SettingCell)?.key == "assist_structure_enabled" })
         val blocked = Phone(values = mapOf(secure("assist_structure_enabled") to "0"))
-        assertTrue(feature("google_assistant").strategies.single().changes(blocked).any { (it.cell as? SettingCell)?.key == "assist_structure_enabled" })
+        assertTrue(feature("google_assistant").strategies.first().changes(blocked).any { (it.cell as? SettingCell)?.key == "assist_structure_enabled" })
+    }
+
+    @Test fun yoyoIsTurnedOffBeforeTheAssistantIsSet() = runTest {
+        val way = StrategySelector.select(feature("google_assistant"), Phone("magicos"))!!
+        assertEquals(PackageStateCell("com.hihonor.magicvoice"), way.changes(Phone("magicos")).first().cell)
+        val without = Phone("magicos", installed = { it != "com.hihonor.magicvoice" })
+        assertEquals("shell", StrategySelector.select(feature("google_assistant"), without)?.id)
+        assertEquals("shell", StrategySelector.select(feature("google_assistant"), Phone("hyperos"))?.id)
     }
 
     @Test fun rootModuleIsSuggestedBeforeLsposed() {

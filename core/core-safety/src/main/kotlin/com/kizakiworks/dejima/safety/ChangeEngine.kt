@@ -65,7 +65,24 @@ class ChangeEngine(
         store.update { list ->
             list.map { if (it.owner == owner && it.cell in targets) it.copy(target = targets[it.cell]) else it } + added
         }
-        ApplyReport(changes.map { applyOne(owner, it, before.getValue(it), isNew = it.cell !in existing) })
+        val steps = changes.map { applyOne(owner, it, before.getValue(it), isNew = it.cell !in existing) }
+        ApplyReport(if (steps.size > 1 && steps.any { it.outcome == StepOutcome.APPLIED }) recheck(steps) else steps)
+    }
+
+    /** One change can make the system reset another one a moment later, even one that was already right. */
+    private suspend fun recheck(steps: List<StepResult>): List<StepResult> {
+        delay(settleMs)
+        return steps.map { step ->
+            val (cell, target) = step.change
+            val settled = step.outcome == StepOutcome.APPLIED || step.outcome == StepOutcome.ALREADY_OK
+            fun lost(read: CellRead) = read is CellRead.Known && !cell.satisfies(read, target)
+            if (!settled || cell.volatile || cell.leftToSystem || !lost(io.read(cell))) return@map step
+            val error = io.write(cell, target)
+            if (cell.hasSideEffects) delay(settleMs)
+            val after = readUntil(cell, retry = error == null) { cell.satisfies(it, target) }
+            if (lost(after)) StepResult(step.change, StepOutcome.FAILED, error ?: "changed back by the system")
+            else StepResult(step.change, StepOutcome.APPLIED)
+        }
     }
 
     private suspend fun applyOne(owner: String, change: Change, before: CellRead, isNew: Boolean): StepResult {
