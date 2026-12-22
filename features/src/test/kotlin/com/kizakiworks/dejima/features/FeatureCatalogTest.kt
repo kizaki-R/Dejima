@@ -1,5 +1,6 @@
 package com.kizakiworks.dejima.features
 
+import com.kizakiworks.dejima.api.AppFlagCell
 import com.kizakiworks.dejima.api.Capability
 import com.kizakiworks.dejima.api.Cell
 import com.kizakiworks.dejima.api.CellRead
@@ -19,6 +20,7 @@ import com.kizakiworks.dejima.api.StrategySelector
 import com.kizakiworks.dejima.api.SupportLevel
 import com.kizakiworks.dejima.api.WorkingMode
 import com.kizakiworks.dejima.prefs.HookFlags
+import com.kizakiworks.dejima.privilege.AppFlags
 import kotlinx.coroutines.test.runTest
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -110,6 +112,17 @@ class FeatureCatalogTest {
         val without = Phone("magicos", installed = { it != "com.hihonor.magicvoice" })
         assertEquals("shell", StrategySelector.select(feature("google_assistant"), without)?.id)
         assertEquals("shell", StrategySelector.select(feature("google_assistant"), Phone("hyperos"))?.id)
+    }
+
+    @Test fun navigationSearchTellsWhatIsInTheWay() = runTest {
+        val feature = feature("google_navigation")
+        val on = mapOf<Cell, String?>(AppFlagCell(AppFlags.NAVIGATION_SEARCH) to "1", secure("display_indicator") to "1")
+        fun phone(values: Map<Cell, String?>, yoyo: Boolean) = Phone("magicos", values = values, installed = { yoyo || it != "com.hihonor.magicvoice" })
+        assertEquals(null, feature.diagnose(phone(emptyMap(), yoyo = true)))
+        assertEquals(R.string.google_navigation_yoyo, feature.diagnose(phone(on, yoyo = true))?.detailRes)
+        assertEquals(null, feature.diagnose(phone(on, yoyo = false)))
+        assertEquals(R.string.google_navigation_hidden, feature.diagnose(phone(on + (secure("display_indicator") to "0"), yoyo = false))?.detailRes)
+        assertEquals(null, StrategySelector.select(feature, Phone("hyperos")))
     }
 
     @Test fun rootModuleIsSuggestedBeforeLsposed() {

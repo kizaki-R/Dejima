@@ -28,6 +28,11 @@
     <string name="google_assistant_text">一次設定好 Android 儲存助理的所有位置，不只是看得到的那一個。使用圈選搜尋也需要這項。</string>
     <string name="google_power_title">長按電源鍵開啟助理</string>
     <string name="google_power_text">開啟預設助理，而不是品牌自家助理。關機與緊急手勢維持原樣。</string>
+    <string name="way_watch">背景監聽</string>
+    <string name="google_navigation_title">長按導航條啟動圈選搜尋</string>
+    <string name="google_navigation_text">榮耀手機長按底部導航條固定會呼叫 YOYO，這項功能改為開啟圈選搜尋。請先將 Google 設為助理。會有一個小程序在背景執行；重新開機後，等 Shizuku 或 Root 可用時就會恢復。</string>
+    <string name="google_navigation_yoyo">YOYO 仍在啟用，會搶先回應。請先用「停用 YOYO」的方式將 Google 設為助理。</string>
+    <string name="google_navigation_hidden">導航條目前隱藏，無法長按。請在手機的系統導航設定中開啟顯示。</string>
     <string name="google_tts_title">使用 Google 語音輸出</string>
     <string name="google_tts_text">將 Google 設為朗讀文字的語音引擎。</string>
     <string name="system_shizuku_title">開機自動啟動 Shizuku</string>

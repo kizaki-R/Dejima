@@ -54,6 +54,7 @@ class AppFlags @Inject constructor(@param:ApplicationContext private val context
     companion object {
         const val LIST_GUARD = "list_guard"
         const val DEVELOPER_NOTICES = "developer_notices"
+        const val NAVIGATION_SEARCH = "navigation_search"
         private const val JOB_ID = 4201
     }
 }

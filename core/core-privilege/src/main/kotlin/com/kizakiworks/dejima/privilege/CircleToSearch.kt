@@ -1,4 +1,4 @@
-package com.kizakiworks.dejima.features
+package com.kizakiworks.dejima.privilege
 
 import android.os.Build
 import android.os.Bundle

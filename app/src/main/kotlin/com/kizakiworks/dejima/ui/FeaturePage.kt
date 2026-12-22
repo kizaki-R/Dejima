@@ -34,7 +34,7 @@ import com.kizakiworks.dejima.api.HealthState
 import com.kizakiworks.dejima.api.OptionSpec
 import com.kizakiworks.dejima.api.SupportLevel
 import com.kizakiworks.dejima.api.WorkingMode
-import com.kizakiworks.dejima.features.CircleToSearch
+import com.kizakiworks.dejima.privilege.CircleToSearch
 import com.kizakiworks.dejima.prefs.HookState
 import com.kizakiworks.dejima.privilege.FeatureState
 import com.kizakiworks.dejima.privilege.ModuleState

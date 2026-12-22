@@ -6,6 +6,7 @@ import android.content.Intent
 import android.content.ServiceConnection
 import android.content.pm.PackageManager
 import android.os.IBinder
+import android.os.IInterface
 import com.kizakiworks.dejima.api.ShizukuState
 import com.topjohnwu.superuser.Shell
 import com.topjohnwu.superuser.ipc.RootService
@@ -22,13 +23,13 @@ import rikka.shizuku.Shizuku
 import javax.inject.Inject
 import javax.inject.Singleton
 
-/** Holds one bound [IPrivilegedService] and hands it out once it is ready. */
-abstract class BoundService {
-    private val state = MutableStateFlow<IPrivilegedService?>(null)
+/** Holds one bound service and hands it out once it is ready. */
+abstract class BoundService<T : IInterface>(private val cast: (IBinder) -> T) {
+    private val state = MutableStateFlow<T?>(null)
 
     protected val connection = object : ServiceConnection {
         override fun onServiceConnected(name: ComponentName, binder: IBinder) {
-            state.value = binder.takeIf { it.pingBinder() }?.let(IPrivilegedService.Stub::asInterface)
+            state.value = binder.takeIf { it.pingBinder() }?.let(cast)
         }
 
         override fun onServiceDisconnected(name: ComponentName) {
@@ -42,7 +43,7 @@ abstract class BoundService {
         state.value = null
     }
 
-    suspend fun get(timeoutMs: Long = 8_000): IPrivilegedService? {
+    suspend fun get(timeoutMs: Long = 8_000): T? {
         state.value?.let { if (it.asBinder().pingBinder()) return it else markLost() }
         return withContext(Dispatchers.Main) {
             if (runCatching { bind() }.isFailure) return@withContext null
@@ -52,7 +53,8 @@ abstract class BoundService {
 }
 
 @Singleton
-class ShizukuConnection @Inject constructor(@param:ApplicationContext private val context: Context) : BoundService() {
+class ShizukuConnection @Inject constructor(@param:ApplicationContext private val context: Context) :
+    BoundService<IPrivilegedService>(IPrivilegedService.Stub::asInterface) {
     private val _state = MutableStateFlow(ShizukuState.NOT_INSTALLED)
     val shizukuState: StateFlow<ShizukuState> = _state.asStateFlow()
 
@@ -115,7 +117,8 @@ class ShizukuConnection @Inject constructor(@param:ApplicationContext private va
 }
 
 @Singleton
-class RootConnection @Inject constructor(@param:ApplicationContext private val context: Context) : BoundService() {
+class RootConnection @Inject constructor(@param:ApplicationContext private val context: Context) :
+    BoundService<IPrivilegedService>(IPrivilegedService.Stub::asInterface) {
     /** Shows the root manager's prompt when the user has not decided yet, so only call it in root mode. */
     suspend fun requestRoot(): Boolean = withContext(Dispatchers.IO) {
         runCatching {

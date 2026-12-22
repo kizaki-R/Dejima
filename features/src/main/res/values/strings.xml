@@ -28,6 +28,11 @@
     <string name="google_assistant_text">Sets every place where Android stores the assistant, not only the visible one. Also needed for Circle to Search.</string>
     <string name="google_power_title">Hold the power key for the assistant</string>
     <string name="google_power_text">Opens the default assistant instead of the brand\'s own one. Shutting down and emergency gestures stay as they are.</string>
+    <string name="way_watch">Background part</string>
+    <string name="google_navigation_title">Hold the navigation bar for Circle to Search</string>
+    <string name="google_navigation_text">On HONOR phones, holding the bar at the bottom always calls YOYO. This opens Circle to Search instead. Make Google the assistant first. A small part keeps running in the background, and after a restart it works again once Shizuku or root is available.</string>
+    <string name="google_navigation_yoyo">YOYO is still on and answers instead. Make Google the assistant with the way that turns off YOYO.</string>
+    <string name="google_navigation_hidden">The navigation bar is hidden, so it cannot be held. Show it in the phone\'s system navigation settings.</string>
     <string name="google_tts_title">Use Google speech output</string>
     <string name="google_tts_text">Sets Google as the voice for reading text aloud.</string>
     <string name="system_shizuku_title">Start Shizuku automatically</string>

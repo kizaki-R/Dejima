@@ -13,7 +13,6 @@ dependencies {
     implementation(project(":core:core-privilege"))
     implementation(libs.androidx.core.ktx)
     implementation(libs.kotlinx.coroutines.android)
-    implementation(libs.hiddenapibypass)
     implementation(libs.hilt.android)
     ksp(libs.hilt.compiler)
     testImplementation(libs.junit4)

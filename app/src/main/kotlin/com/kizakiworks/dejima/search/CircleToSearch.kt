@@ -12,7 +12,7 @@ import android.service.quicksettings.Tile
 import android.service.quicksettings.TileService
 import android.widget.Toast
 import com.kizakiworks.dejima.R
-import com.kizakiworks.dejima.features.CircleToSearch
+import com.kizakiworks.dejima.privilege.CircleToSearch
 
 /** Invisible. Exported so launchers and key mappers can start it; it takes no input. */
 class CircleToSearchActivity : Activity() {

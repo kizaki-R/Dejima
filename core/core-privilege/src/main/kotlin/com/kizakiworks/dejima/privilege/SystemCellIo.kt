@@ -81,6 +81,7 @@ class SystemCellIo @Inject constructor(
     private val rootModule: RootModuleManager,
     private val environment: EnvironmentRepository,
     private val appFlags: AppFlags,
+    private val navigation: NavigationWatch,
 ) : CellIo {
     private fun hasRoot() = Capability.ROOT in environment.status.value.capabilities
     private fun hasShell() = Capability.SHELL in environment.status.value.capabilities
@@ -145,8 +146,10 @@ class SystemCellIo @Inject constructor(
         }
         is HookAppCell -> withContext(Dispatchers.IO) { hooks.setApp(cell.list, cell.pkg, value == "1") }
         is AppFlagCell -> {
-            withContext(Dispatchers.IO) { appFlags.set(cell.flag, value == "1") }
-            null
+            val on = value == "1"
+            val problem = if (cell.flag == AppFlags.NAVIGATION_SEARCH) navigation.sync(on) else null
+            if (problem == null) withContext(Dispatchers.IO) { appFlags.set(cell.flag, on) }
+            problem
         }
         is SettingListItemCell -> when (val list = read(cell.list)) {
             is CellRead.Known -> {

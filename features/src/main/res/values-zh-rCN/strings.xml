@@ -28,6 +28,11 @@
     <string name="google_assistant_text">一次设置好 Android 存储助理的所有位置，不只是看得到的那一个。使用圈定即搜也需要这项。</string>
     <string name="google_power_title">长按电源键打开助理</string>
     <string name="google_power_text">打开默认助理，而不是品牌自家助理。关机与紧急手势保持原样。</string>
+    <string name="way_watch">后台监听</string>
+    <string name="google_navigation_title">长按导航条启动圈定即搜</string>
+    <string name="google_navigation_text">荣耀手机长按底部导航条固定会呼叫 YOYO，这项功能改为打开圈定即搜。请先将 Google 设为助理。会有一个小程序在后台运行；重启后，等 Shizuku 或 Root 可用时就会恢复。</string>
+    <string name="google_navigation_yoyo">YOYO 仍在启用，会抢先响应。请先用“停用 YOYO”的方式将 Google 设为助理。</string>
+    <string name="google_navigation_hidden">导航条目前隐藏，无法长按。请在手机的系统导航设置中开启显示。</string>
     <string name="google_tts_title">使用 Google 语音输出</string>
     <string name="google_tts_text">将 Google 设为朗读文字的语音引擎。</string>
     <string name="system_shizuku_title">开机自动启动 Shizuku</string>

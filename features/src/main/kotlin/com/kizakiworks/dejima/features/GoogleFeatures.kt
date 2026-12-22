@@ -1,5 +1,6 @@
 package com.kizakiworks.dejima.features
 
+import com.kizakiworks.dejima.api.AppFlagCell
 import com.kizakiworks.dejima.api.Capability
 import com.kizakiworks.dejima.api.CellRead
 import com.kizakiworks.dejima.api.Change
@@ -15,6 +16,8 @@ import com.kizakiworks.dejima.api.Risk
 import com.kizakiworks.dejima.api.RoleCell
 import com.kizakiworks.dejima.api.SupportLevel
 import com.kizakiworks.dejima.prefs.HookFlags
+import com.kizakiworks.dejima.privilege.AppFlags
+import com.kizakiworks.dejima.privilege.HonorNavigation
 import com.kizakiworks.dejima.rootmodule.ModuleLayout
 
 internal fun googleFeatures(): List<Feature> = listOf(
@@ -84,6 +87,25 @@ internal fun googleFeatures(): List<Feature> = listOf(
         ),
     ),
     Definition(
+        "google_navigation", GOOGLE, R.string.google_navigation_title, R.string.google_navigation_text,
+        diagnose = { ctx ->
+            val on = (ctx.read(AppFlagCell(AppFlags.NAVIGATION_SEARCH)) as? CellRead.Known)?.value == "1"
+            when {
+                !on || ctx.device.romId != "magicos" -> null
+                // YOYO answers the press as long as it is on.
+                ctx.hasService(YOYO_SERVICE) -> Health(HealthState.WARNING, detailRes = R.string.google_navigation_yoyo)
+                (ctx.read(secure("display_indicator")) as? CellRead.Known)?.value == "0" ->
+                    Health(HealthState.WARNING, detailRes = R.string.google_navigation_hidden)
+                else -> null
+            }
+        },
+        strategies = listOf(
+            Way("watch", R.string.way_watch, setOf(Capability.SHELL), support = ::yoyoSupport) {
+                listOf(Change(AppFlagCell(AppFlags.NAVIGATION_SEARCH), "1"))
+            },
+        ),
+    ),
+    Definition(
         "google_tts", GOOGLE, R.string.google_tts_title, R.string.google_tts_text,
         strategies = settingWays(
             support = { if (it.isInstalled(Google.TTS)) SupportLevel.STANDARD else SupportLevel.UNSUPPORTED },
@@ -101,7 +123,8 @@ private fun markerSupport(ctx: FeatureContext) =
  * HONOR's assistant watches the setting and puts itself back within milliseconds, whatever the user chose. Seen on
  * MagicOS 11. There is no switch for it, so either a hook drops that write or it has to be disabled.
  */
-private const val YOYO = "com.hihonor.magicvoice"
+private const val YOYO = HonorNavigation.YOYO
+private const val YOYO_SERVICE = "$YOYO/com.hihonor.magicvoice.voiceui.service.MagicVoiceInteractionService"
 
 private fun FeatureContext.hasYoyo() = device.romId == "magicos" && isInstalled(YOYO)
 
