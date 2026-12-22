@@ -35,6 +35,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -101,7 +102,7 @@ private fun PreviewDialog(model: MainViewModel, o: Overlay.Preview, busy: Boolea
                 if (way.support == SupportLevel.POSSIBLE) BodyText(stringResource(R.string.preview_untested))
                 if (way.risk != Risk.LOW) Tag(riskLabel(way.risk), emphasized = true)
                 if (way.needsReboot) BodyText(stringResource(R.string.preview_reboot))
-                BodyText(stringResource(if (open.isEmpty()) R.string.preview_all_done else R.string.preview_text))
+                if (open.isNotEmpty() || o.plan.restores.isEmpty()) BodyText(stringResource(if (open.isEmpty()) R.string.preview_all_done else R.string.preview_text))
                 open.forEach { step ->
                     when (val cell = step.change.cell) {
                         is ModuleComponentCell -> BodyText(stringResource(if (cell.component == ModuleLayout.CN_MARKER) R.string.step_marker else R.string.step_shizuku))
@@ -111,6 +112,10 @@ private fun PreviewDialog(model: MainViewModel, o: Overlay.Preview, busy: Boolea
                         is SettingListItemCell -> CodeText("${cell.list.id} + ${cell.item}")
                         else -> CodeText(step.command.orEmpty())
                     }
+                }
+                if (o.plan.restores.isNotEmpty()) {
+                    BodyText(stringResource(R.string.preview_restores))
+                    o.plan.restores.forEach { CodeText(it.id) }
                 }
             }
         },
@@ -224,8 +229,8 @@ private fun CheckRow(title: String, subtitle: String?, checked: Boolean, enabled
 private fun AppPicker(model: MainViewModel, feature: Feature) {
     BackHandler(onBack = model::close)
     val before = remember(feature) { model.choices.selection(feature.selectionKey) }
-    var picked by remember(feature) { mutableStateOf(before) }
-    var query by remember { mutableStateOf("") }
+    var picked by rememberSaveable(feature.id) { mutableStateOf(before) }
+    var query by rememberSaveable { mutableStateOf("") }
     val apps by produceState<List<AppEntry>?>(null, feature) { value = model.appsFor(feature.appFilter) }
     val limited = feature.appFilter == AppFilter.SYSTEM
     val full = limited && (picked - before).size >= MAX_SYSTEM_APPS_PER_ROUND

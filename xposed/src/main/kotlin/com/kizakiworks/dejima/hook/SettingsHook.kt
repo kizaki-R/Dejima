@@ -7,6 +7,7 @@ import android.net.Uri
 import android.os.Binder
 import android.os.Build
 import android.os.Bundle
+import android.os.Process
 import com.kizakiworks.dejima.prefs.HookChannel
 import com.kizakiworks.dejima.prefs.HookConfig
 import com.kizakiworks.dejima.prefs.HookContract
@@ -56,11 +57,16 @@ class SettingsHook(
     private val onConfig: (HookConfig) -> Unit,
     private val status: () -> String,
 ) : SystemHook(HookFlags.HIDE_DEVELOPER) {
-    private var signer: ByteArray? = null
+    /**
+     * The app that is installed when the system comes up is the one this module belongs to. An impostor would have
+     * another signature. Looked up again as long as the package manager does not answer.
+     */
+    @Volatile private var signer: ByteArray? = null
+
+    private fun signer() = signer ?: callers.signerOf(HookContract.APPLICATION_ID)?.also { signer = it }
 
     override fun install(runtime: HookRuntime, loader: ClassLoader): Int {
-        // The app that is installed now is the one this module belongs to. An impostor would have another signature.
-        signer = callers.signerOf(HookContract.APPLICATION_ID)
+        signer()
         val transport = Class.forName("android.content.ContentProvider\$Transport")
         // Leading parameters differ between Android versions; authority, method, arg and extras always come last.
         val method = transport.methods("call") { m ->
@@ -90,7 +96,7 @@ class SettingsHook(
 
     private fun channel(name: String, extras: Bundle?): Decision {
         if (HookContract.APPLICATION_ID !in callers.packagesOf(Binder.getCallingUid()).orEmpty()) return Decision.Continue
-        if (!callers.isSignedBy(HookContract.APPLICATION_ID, signer)) return Decision.Continue
+        if (!callers.isSignedBy(HookContract.APPLICATION_ID, signer())) return Decision.Continue
         if (name == HookChannel.METHOD_CONFIG) onConfig(HookConfig.decodeOrOff(extras?.getString(HookChannel.KEY_CONFIG)))
         return Decision.Return(Bundle().apply { putString(HookChannel.KEY_STATUS, status()) })
     }
@@ -105,7 +111,8 @@ class SettingsHook(
     /** While it works for an app, the system may read a setting for itself under the identity of that app. */
     private fun Call.isFromSystem(): Boolean {
         val who = args.firstOrNull()
-        return "android" == if (Build.VERSION.SDK_INT >= 31 && who is AttributionSource) who.packageName else who
+        // Android checks this UID, but not the name. Before Android 12 there is only the name.
+        return if (Build.VERSION.SDK_INT >= 31 && who is AttributionSource) who.uid == Process.SYSTEM_UID else who == "android"
     }
 
     private fun hideOne(runtime: HookRuntime, call: Call, key: String, extras: Bundle?): Decision {

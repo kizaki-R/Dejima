@@ -113,6 +113,11 @@ class HookRuntime(private val xposed: XposedInterface) {
         }
     }
 
+    /** Short methods may have been compiled into their callers, where a hook does not see them. */
+    fun callersOf(type: Class<*>?, name: String) = type?.methods(name).orEmpty().forEach { method ->
+        runCatching { xposed.deoptimize(method) }.onFailure { note("deoptimize/$name", it) }
+    }
+
     private companion object {
         const val MAX_NOTES = 40
         const val MODULE_VERSION = 1

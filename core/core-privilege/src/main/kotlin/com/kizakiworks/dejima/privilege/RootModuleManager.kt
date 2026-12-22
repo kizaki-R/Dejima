@@ -138,7 +138,10 @@ class RootModuleManager @Inject constructor(
         val found = executor.exec(script(FIND, *FeatureOverlay.ROOTS.toTypedArray(), timeoutMs = 60_000))
         val files = found.stdout.lines().map { it.trim() }.filter { it.isNotEmpty() }.distinct().mapNotNull { path ->
             val text = executor.exec(Command("cat", path))
-            if (text.isSuccess) FeatureOverlay.create(path, text.stdout) else null
+            val file = if (text.isSuccess) FeatureOverlay.create(path, text.stdout) else null
+            // A file that is not proper UTF-8 changes on its way through the app and must not be replaced.
+            val hash = file?.let { executor.exec(Command("sha256sum", path)).stdout.substringBefore(' ').trim() }
+            file?.takeIf { it.originalHash == hash }
         }
         val dir = "${ModuleLayout.DATA_DIR}/overlay"
         // Files that are already covered by a copy no longer show the marker, so their lines are carried over.

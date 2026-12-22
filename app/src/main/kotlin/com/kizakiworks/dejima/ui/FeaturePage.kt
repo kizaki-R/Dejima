@@ -109,7 +109,7 @@ private fun FeatureCard(model: MainViewModel, feature: Feature, state: FeatureSt
                 }
             }
             val done = state.health.state == HealthState.HEALTHY || state.health.state == HealthState.NOT_NEEDED
-            if (available && locked.isEmpty() && !state.needsSelection && !done && !state.rebootPending) {
+            if (available && locked.isEmpty() && !state.needsSelection && (state.leftOver || !done && !state.rebootPending)) {
                 Button({ model.preview(feature.id) }, enabled = !busy) {
                     Text(stringResource(if (state.applied) R.string.action_apply_again else R.string.action_review))
                 }

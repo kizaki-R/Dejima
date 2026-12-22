@@ -15,13 +15,23 @@ until [ "$(getprop sys.boot_completed)" = 1 ]; do
   fi
 done
 
-# Only a system that keeps running, in the same process, counts as a good start.
+# The start is done, so a restart from here on is usually the user's own and counts as no failure.
+COUNT=$(cat "$DATA/boot_count" 2>/dev/null)
+TRIED=0
+[ -f "$DATA/trying" ] && TRIED=1
+rm -f "$DATA/boot_count" "$DATA/trying"
 (
+  # Unless the system does not keep running, in the same process. Then the marks come back at once, because the user
+  # may force a restart any moment.
   SERVER=$(pidof system_server)
-  sleep 60
-  if [ -n "$SERVER" ] && [ "$(pidof system_server)" = "$SERVER" ] && pidof com.android.systemui > /dev/null; then
-    # A change made in the meantime has not been tried yet and keeps its mark.
-    rm -f "$DATA/boot_count" "$DATA/trying"
+  CHECKS=0
+  while [ "$CHECKS" -lt 12 ] && [ -n "$SERVER" ] && [ "$(pidof system_server)" = "$SERVER" ]; do
+    sleep 5
+    CHECKS=$((CHECKS + 1))
+  done
+  if [ "$CHECKS" -lt 12 ] || ! pidof com.android.systemui > /dev/null; then
+    echo "${COUNT:-1}" > "$DATA/boot_count"
+    [ "$TRIED" = 1 ] && touch "$DATA/trying"
   fi
 ) &
 

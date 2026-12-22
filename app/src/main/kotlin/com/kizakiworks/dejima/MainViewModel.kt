@@ -95,6 +95,7 @@ class MainViewModel @Inject constructor(
 
     private var refreshing: Job? = null
     private var refreshAgain = false
+    private var running = 0
 
     init {
         // Shizuku answers its permission dialog, starts and stops on its own schedule.
@@ -133,7 +134,7 @@ class MainViewModel @Inject constructor(
             return
         }
         refreshing = viewModelScope.launch {
-            _busy.value = true
+            working(1)
             try {
                 do {
                     refreshAgain = false
@@ -145,14 +146,14 @@ class MainViewModel @Inject constructor(
                     }
                 } while (refreshAgain)
             } finally {
-                _busy.value = false
+                working(-1)
             }
         }
     }
 
     fun preview(id: String) = work {
         val plan = runtime.plan(id)
-        _overlay.value = if (plan == null || plan.steps.isEmpty()) Overlay.Message(R.string.nothing_to_do, null) else Overlay.Preview(plan)
+        _overlay.value = if (plan == null || plan.steps.isEmpty() && plan.restores.isEmpty()) Overlay.Message(R.string.nothing_to_do, null) else Overlay.Preview(plan)
     }
 
     fun apply(plan: Plan) = work { _overlay.value = Overlay.Applied(plan, runtime.apply(plan)) }
@@ -265,9 +266,15 @@ class MainViewModel @Inject constructor(
         _overlay.value = Overlay.Message(if (ok) R.string.file_saved else R.string.file_failed, null)
     }
 
+    /** Several things can run at once; the page is busy until the last one is done. Main thread only. */
+    private fun working(change: Int) {
+        running += change
+        _busy.value = running > 0
+    }
+
     private fun work(block: suspend () -> Unit) {
         viewModelScope.launch {
-            _busy.value = true
+            working(1)
             try {
                 block()
             } catch (e: kotlinx.coroutines.CancellationException) {
@@ -275,7 +282,7 @@ class MainViewModel @Inject constructor(
             } catch (e: Exception) {
                 _overlay.value = Overlay.Message(R.string.unexpected_error, e.message ?: e.javaClass.simpleName)
             } finally {
-                _busy.value = false
+                working(-1)
             }
         }
     }

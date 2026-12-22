@@ -106,8 +106,8 @@ private suspend fun assistant(ctx: FeatureContext): List<Change> = buildList {
     add(Change(RoleCell("android.app.role.ASSISTANT"), Google.APP))
     add(Change(secure("assistant"), Google.VOICE))
     add(Change(secure("voice_interaction_service"), Google.VOICE))
-    // Missing means "on"; only an explicit 0 is in the way.
+    // Missing means "on"; only an explicit 0 is in the way. A 1 stays on the list, or applying again would undo it.
     listOf("assist_structure_enabled", "assist_screenshot_enabled").forEach { key ->
-        if ((ctx.read(secure(key)) as? CellRead.Known)?.value == "0") add(Change(secure(key), "1"))
+        if ((ctx.read(secure(key)) as? CellRead.Known)?.value != null) add(Change(secure(key), "1"))
     }
 }

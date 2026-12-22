@@ -70,11 +70,14 @@ data class FeatureState(
     val busy: Boolean = false,
     val needsSelection: Boolean = false,
     val rebootPending: Boolean = false,
+    /** Something applied earlier is no longer asked for, such as an app taken off the list. */
+    val leftOver: Boolean = false,
 )
 
 data class PlannedStep(val change: Change, val command: String?, val alreadyOk: Boolean)
 
-data class Plan(val featureId: String, val strategy: StrategyInfo, val steps: List<PlannedStep>)
+/** @param restores what was applied earlier and will be undone because it is no longer asked for */
+data class Plan(val featureId: String, val strategy: StrategyInfo, val steps: List<PlannedStep>, val restores: List<Cell> = emptyList())
 
 @Singleton
 class FeatureRuntime @Inject constructor(
@@ -135,7 +138,13 @@ class FeatureRuntime @Inject constructor(
         return FeatureState(
             health = health, strategy = shown?.let(::describe),
             alternatives = StrategySelector.usable(feature, context).map(::describe), applied = applied, needsSelection = needsSelection,
+            leftOver = applied && usable != null && leftOver(feature.id, usable.changes(context)).isNotEmpty(),
         )
+    }
+
+    private fun leftOver(id: String, changes: List<Change>): List<Cell> {
+        val wanted = changes.mapTo(mutableSetOf()) { it.cell }
+        return snapshots.entriesOf(id).map { it.cell }.filter { it !in wanted }
     }
 
     private suspend fun healthOf(changes: List<Change>): Health {
@@ -154,14 +163,15 @@ class FeatureRuntime @Inject constructor(
 
     suspend fun plan(id: String): Plan? {
         val strategy = StrategySelector.select(feature(id), context) ?: return null
-        val steps = strategy.changes(context).map { change ->
+        val changes = strategy.changes(context)
+        val steps = changes.map { change ->
             val read = context.read(change.cell)
             PlannedStep(
                 change, (change.cell as? CommandCell)?.writeCommand(change.target)?.display(),
                 read is CellRead.Known && change.cell.satisfies(read, change.target),
             )
         }
-        return Plan(id, describe(strategy), steps)
+        return Plan(id, describe(strategy), steps, leftOver(id, changes))
     }
 
     /** Runs exactly the steps the user saw, not a freshly computed list. */

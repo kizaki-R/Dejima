@@ -21,7 +21,7 @@
     <string name="google_region_title">移除陸版標記</string>
     <string name="google_region_text">陸版系統會向 Google App 標明身分，使時間軸、Quick Share、手錶配對等功能被關閉。此功能移除該標記。</string>
     <string name="google_region_present">偵測到陸版標記</string>
-    <string name="google_region_warning">請先開啟手機內建的 Google 服務開關，因為之後該選項可能從設定中消失。有使用者回報之後付款或相簿備份異常，也不保證 Play 商店能更新。可隨時還原，套用與還原都需要重新開機。</string>
+    <string name="google_region_warning">請先開啟手機內建的 Google 服務開關，因為之後該選項可能從設定中消失。有使用者回報之後付款或相簿備份異常，也不保證 Play 商店能更新。可隨時還原，套用與還原都需要重新開機。會偵測 ROOT 的 App 可能察覺 ROOT 模組。</string>
     <string name="google_assistant_title">將 Google 設為助理</string>
     <string name="google_assistant_text">一次設定好 Android 儲存助理的所有位置，不只是看得到的那一個。使用圈選搜尋也需要這項。</string>
     <string name="google_power_title">長按電源鍵開啟助理</string>

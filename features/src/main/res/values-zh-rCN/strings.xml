@@ -21,7 +21,7 @@
     <string name="google_region_title">移除国行标记</string>
     <string name="google_region_text">国行系统会向 Google App 标明身份，使时间轴、Quick Share、手表配对等功能被关闭。此功能移除该标记。</string>
     <string name="google_region_present">检测到国行标记</string>
-    <string name="google_region_warning">请先开启手机内置的 Google 服务开关，因为之后该选项可能从设置中消失。有用户反馈之后付款或相册备份异常，也不保证 Play 商店能更新。可随时还原，应用与还原都需要重启。</string>
+    <string name="google_region_warning">请先开启手机内置的 Google 服务开关，因为之后该选项可能从设置中消失。有用户反馈之后付款或相册备份异常，也不保证 Play 商店能更新。可随时还原，应用与还原都需要重启。会检测 ROOT 的 App 可能察觉 ROOT 模块。</string>
     <string name="google_assistant_title">将 Google 设为助理</string>
     <string name="google_assistant_text">一次设置好 Android 存储助理的所有位置，不只是看得到的那一个。使用圈定即搜也需要这项。</string>
     <string name="google_power_title">长按电源键打开助理</string>

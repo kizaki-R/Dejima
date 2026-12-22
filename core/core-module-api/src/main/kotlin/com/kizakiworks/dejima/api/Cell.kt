@@ -27,6 +27,9 @@ sealed interface Cell {
     /** The system manages this value itself once nobody touches it, and writing the old one back would pin it. */
     val leftToSystem: Boolean get() = false
 
+    /** The system drops this value from time to time, so even one that is already right has to be looked after. */
+    val droppedBySystem: Boolean get() = false
+
     /** Writing it makes the system change other values a moment later. */
     val hasSideEffects: Boolean get() = false
 
@@ -231,7 +234,8 @@ data class RoleCell(val role: String, val user: Int = 0) : CommandCell {
 
     override fun parse(result: CommandResult): CellRead {
         if (!result.isSuccess) return failed(result)
-        if ("ROLE STATE" in result.stdout) return parseDump(result.stdout)
+        // Titled "ROLE MANAGER STATE" up to Android 11 and "ROLE STATE" after that.
+        if ("(dumpsys role)" in result.stdout) return parseDump(result.stdout)
         val holder = result.stdout.trim().split('\n', ';').map { it.trim() }.firstOrNull { it.isNotEmpty() }
         if (holder != null && !Identifiers.isPackage(holder)) return CellRead.Unknown("unrecognised role output")
         return CellRead.Known(holder)
@@ -328,6 +332,7 @@ data class SettingListItemCell(val list: SettingCell, val item: String) : Cell {
 
     /** The system rebuilds these lists on its own. */
     override val volatile get() = true
+    override val droppedBySystem get() = true
 }
 
 /** An app on one of the lists the LSPosed side reads. Values: "1" or null. */

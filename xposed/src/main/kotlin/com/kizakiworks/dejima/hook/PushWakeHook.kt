@@ -74,16 +74,23 @@ class PushWakeHook(private val callers: Callers) : SystemHook(HookFlags.PUSH_WAK
     private fun Method.takesIntent() = parameterTypes.any { it == Intent::class.java }
 
     private fun hookHyperOs(loader: ClassLoader) {
-        val queue = loader.find("com.android.server.am.BroadcastQueueModernStubImpl") ?: return
-        val start = queue.methods("checkApplicationAutoStart") { it.returnsBoolean() && it.takesRecord() }
-        val restricted = queue.methods("checkReceiverIfRestricted") { it.returnsBoolean() && it.takesRecord() }
+        // The gate moved twice: MIUI 12, MIUI 13 and 14, HyperOS.
+        val queues = HYPEROS_QUEUES.mapNotNull(loader::find)
+        val start = queues.flatMap { queue -> queue.methods("checkApplicationAutoStart") { it.returnsBoolean() && it.takesRecord() } }
+        val restricted = queues.flatMap { queue -> queue.methods("checkReceiverIfRestricted") { it.returnsBoolean() && it.takesRecord() } }
+        // Said even when nothing was found, because then the switch is on without any effect.
+        if (queues.isEmpty() && systemProperty("ro.miui.ui.version.name").isNullOrEmpty()) return
         allow(start, true)
         allow(restricted, false)
         runtime.note("hyperos", "autostart=${start.size} restricted=${restricted.size}")
     }
 
     private fun hookColorOsStartup(loader: ClassLoader) {
-        val manager = loader.find("com.android.server.am.OplusAppStartupManager") ?: return
+        val manager = loader.find("com.android.server.am.OplusAppStartupManager")
+        if (manager == null) {
+            if (!systemProperty("ro.build.version.oplusrom").isNullOrEmpty()) runtime.note("coloros", "startup manager not found")
+            return
+        }
         val receivers = (manager.methods("shouldPreventSendReceiverReal") + manager.methods("shouldPreventSendReceiver"))
             .filter { it.returnsBoolean() && (it.takesRecord() || it.takesIntent()) }
         // Despite its name this returns true to block the start.
@@ -95,8 +102,7 @@ class PushWakeHook(private val callers: Callers) : SystemHook(HookFlags.PUSH_WAK
             .orEmpty()
         classify.forEach { method ->
             runtime.before(method, "push_wake/classify") { call ->
-                val target = wanted(call.args[5] as? Intent)
-                val ok = target != null && target == call.args[1] && callers.isKnownGms(call.args[3] as Int)
+                val ok = wanted(call.args[5] as? Intent) != null && callers.isKnownGms(call.args[3] as Int)
                 if (ok) Decision.Return(false) else Decision.Continue
             }
         }
@@ -115,6 +121,8 @@ class PushWakeHook(private val callers: Callers) : SystemHook(HookFlags.PUSH_WAK
 
     private companion object {
         const val RECORD = "com.android.server.am.BroadcastRecord"
+        val HYPEROS_QUEUES = listOf("BroadcastQueueModernStubImpl", "BroadcastQueueImpl", "BroadcastQueueInjector")
+            .map { "com.android.server.am.$it" }
         val CLASSIFY = listOf(
             "java.lang.String", "java.lang.String", "java.lang.String", "int", "int", "android.content.Intent",
         )

@@ -213,6 +213,19 @@ class ChangeEngineTest {
         assertTrue(SnapshotStore(file).entries.isEmpty())
     }
 
+    @Test fun listEntriesAreWatchedEvenWhenAlreadyThere() = runTest {
+        val item = SettingListItemCell(a, "a.b")
+        val io = FakeIo(mutableMapOf(item to "1"))
+        val engine = ChangeEngine(io, store())
+        engine.apply("f", listOf(Change(item, "1")))
+        io.state[item] = null
+        engine.reassert { true }
+        assertEquals("1", io.state[item])
+        // It was there before Dejima, so undoing leaves it alone.
+        assertTrue(engine.rollback("f").isSuccess)
+        assertEquals("1", io.state[item])
+    }
+
     @Test fun droppedValuesComeBackButNotAfterUndo() = runTest {
         val io = FakeIo(mutableMapOf(a to "1", b to "1"))
         val engine = ChangeEngine(io, store())

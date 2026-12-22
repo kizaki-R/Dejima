@@ -3,6 +3,7 @@ package com.kizakiworks.dejima.hook
 import android.os.Build
 import android.os.Handler
 import android.os.HandlerThread
+import android.os.Message
 import android.util.Log
 import com.kizakiworks.dejima.prefs.HookConfig
 import com.kizakiworks.dejima.prefs.HookContract
@@ -50,7 +51,16 @@ class ModuleEntry : XposedModule() {
 
 /** @param module where Dejima is installed, which changes with every update */
 private class SystemServer(private val runtime: HookRuntime, private val loader: ClassLoader, private val module: String) {
-    private val worker = Handler(HandlerThread("dejima").apply { start() }.looper)
+    private val worker = object : Handler(HandlerThread("dejima").apply { start() }.looper) {
+        /** Everything Dejima does later runs through here. An error that gets out would take the whole system down. */
+        override fun dispatchMessage(msg: Message) {
+            try {
+                super.dispatchMessage(msg)
+            } catch (t: Throwable) {
+                runtime.note("worker", t)
+            }
+        }
+    }
     private val callers = Callers()
     private val guard = BootGuard(File(BootGuard.PATH), BootGuard.currentBootId())
     @Volatile private var level = BootLevel.NOTHING
@@ -72,7 +82,7 @@ private class SystemServer(private val runtime: HookRuntime, private val loader:
 
     /** The status channel is only needed by the app, so it stays out of the critical part of the start. */
     private fun waitForBoot() {
-        if (!bootCompleted()) {
+        if (!systemReady()) {
             worker.postDelayed(::waitForBoot, 3_000)
             return
         }
@@ -134,8 +144,8 @@ private class SystemServer(private val runtime: HookRuntime, private val loader:
     private fun statusText() = HookStatus.encode(runtime.status(safeMode = level != BootLevel.FULL))
 
     private companion object {
-        /** Long enough to switch a feature off by hand. */
-        const val STABLE_AFTER_MS = 10 * 60_000L
+        /** Longer than a crash during the start takes, shorter than a user needs to restart the system on purpose again. */
+        const val STABLE_AFTER_MS = 2 * 60_000L
         val FAILURES = setOf(HookState.NOT_FOUND, HookState.FAILED)
     }
 }
@@ -144,4 +154,11 @@ internal fun systemProperty(name: String): String? = runCatching {
     Class.forName("android.os.SystemProperties").getMethod("get", String::class.java).invoke(null, name) as? String
 }.getOrNull()
 
-internal fun bootCompleted() = systemProperty("sys.boot_completed") == "1"
+/**
+ * The property alone is not enough: it stays set when only system_server restarts, and then says "ready" while the
+ * new process has no services yet.
+ */
+internal fun systemReady(): Boolean = systemProperty("sys.boot_completed") == "1" && runCatching {
+    val check = Class.forName("android.os.ServiceManager").getMethod("checkService", String::class.java)
+    listOf("package", "activity", "content", "notification").all { check.invoke(null, it) != null }
+}.getOrDefault(false)

@@ -75,7 +75,7 @@ class PushUnfreezeHook(private val worker: Handler) : SystemHook(HookFlags.PUSH_
         worker.post(object : Runnable {
             override fun run() {
                 val resolver = systemContext()?.contentResolver
-                if (resolver == null || !bootCompleted()) {
+                if (resolver == null || !systemReady()) {
                     worker.postDelayed(this, 10_000)
                     return
                 }
@@ -91,15 +91,19 @@ class PushUnfreezeHook(private val worker: Handler) : SystemHook(HookFlags.PUSH_
                     runtime.hit(flag)
                 }
                 val guarded = { runCatching { complete() }.onFailure { runtime.note("hyperos_list", it) } }
-                resolver.registerContentObserver(
-                    Settings.System.getUriFor(ListSetting.HYPEROS_NO_FREEZE), false,
-                    object : ContentObserver(worker) {
-                        override fun onChange(selfChange: Boolean, uri: Uri?) {
-                            // PowerKeeper writes in bursts; wait until it is done.
-                            worker.postDelayed({ guarded() }, 2_500)
-                        }
-                    },
-                )
+                val observer = object : ContentObserver(worker) {
+                    override fun onChange(selfChange: Boolean, uri: Uri?) {
+                        // PowerKeeper writes in bursts; wait until it is done.
+                        worker.postDelayed({ guarded() }, 2_500)
+                    }
+                }
+                try {
+                    resolver.registerContentObserver(Settings.System.getUriFor(ListSetting.HYPEROS_NO_FREEZE), false, observer)
+                } catch (e: Exception) {
+                    runtime.note("hyperos_observer", e)
+                    worker.postDelayed(this, 30_000)
+                    return
+                }
                 guarded()
             }
         })

@@ -33,7 +33,8 @@ class HookBridge @Inject constructor(@param:ApplicationContext private val conte
     val framework: StateFlow<FrameworkInfo?> = _framework.asStateFlow()
 
     init {
-        XposedServiceHelper.registerListener(object : XposedServiceHelper.OnServiceListener {
+        // A copy in a second space has its own, empty configuration, which must not replace the real one.
+        if (ModeStore.isMainUser) XposedServiceHelper.registerListener(object : XposedServiceHelper.OnServiceListener {
             override fun onServiceBind(bound: XposedService) {
                 service = bound
                 refreshFramework()

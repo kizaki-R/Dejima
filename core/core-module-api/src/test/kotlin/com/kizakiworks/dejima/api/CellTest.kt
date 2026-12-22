@@ -87,6 +87,7 @@ class CellTest {
             |      holders=a.sms""".trimMargin()
         assertEquals(CellRead.Known("a.b"), role.parse(dump.format("holders=a.b")))
         assertEquals(CellRead.Known(null), role.parse(dump.format("")))
+        assertEquals(CellRead.Known("a.b"), role.parse(dump.replace("ROLE STATE", "ROLE MANAGER STATE").format("holders=a.b")))
         assertTrue(RoleCell("android.app.role.NONE").parse(dump.format("")) is CellRead.Unknown)
         val ime = ImeEnabledCell("com.a/.Ime")
         assertEquals(CellRead.Known("1"), ime.parse("com.b/.X\ncom.a/.Ime\n"))

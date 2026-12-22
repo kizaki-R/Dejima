@@ -61,6 +61,10 @@ class PowerKeyHook : SystemHook(HookFlags.POWER_KEY_ASSISTANT) {
                 Decision.Return(true)
             }
         }
+        // The class in front of it has a method of the same name, which may contain a copy of this one.
+        if (methods.isNotEmpty()) {
+            runtime.callersOf(loader.find("com.android.server.policy.VivoPhoneWindowManagerImpl"), "startJoviVoiceByPowerKey")
+        }
         return methods.size
     }
 

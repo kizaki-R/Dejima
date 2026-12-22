@@ -58,7 +58,7 @@ class ChangeEngine(
             val foreign = others[change.cell]
             val done = change.cell.satisfies(read, change.target)
             // Record a claim when another feature set this value, so that feature's rollback keeps it for us.
-            if (done && foreign == null) return@mapNotNull null
+            if (done && foreign == null && !change.cell.droppedBySystem) return@mapNotNull null
             SnapshotEntry(owner, change.cell, foreign?.before ?: read.value, change.target, now(), transient, boot())
         }
         val targets = changes.associate { it.cell to it.target }

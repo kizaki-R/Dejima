@@ -116,6 +116,7 @@
     <string name="preview_untested">Nobody has confirmed this on your system yet. It can be undone.</string>
     <string name="preview_reboot">The phone must restart afterwards.</string>
     <string name="preview_text">Dejima will run these steps and keep the original values so you can undo them:</string>
+    <string name="preview_restores">No longer selected, will be put back:</string>
     <string name="preview_all_done">Everything is already set.</string>
     <string name="step_marker">Prepare copies of the system files that hold the marker, with the marker switched off. The module puts them in place while the phone starts. The originals are never changed.</string>
     <string name="step_shizuku">Tell the module to start Shizuku after each restart.</string>

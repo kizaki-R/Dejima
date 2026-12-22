@@ -112,6 +112,7 @@
     <string name="preview_untested">这项功能尚未在你的系统上得到确认，但可以还原。</string>
     <string name="preview_reboot">应用后需要重启。</string>
     <string name="preview_text">Dejima 会执行下列步骤，并保留原始值供你还原：</string>
+    <string name="preview_restores">以下项目已不在选择范围，将还原：</string>
     <string name="preview_all_done">所有项目都已设置完成。</string>
     <string name="step_marker">为含有标记的系统文件制作副本，并在副本中关闭标记。开机时由模块应用副本，原始文件不会被改动。</string>
     <string name="step_shizuku">让模块在每次开机后启动 Shizuku。</string>
