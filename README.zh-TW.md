@@ -1,0 +1,82 @@
+# Dejima（出島）
+
+**為陸版系統開一扇窗**
+
+[English](README.md)
+
+陸版手機硬體不錯，但系統在海外處處受限：通知延遲或收不到、Google 功能缺漏、電源鍵只能叫出品牌自家助理。Dejima 會找出這些限制並逐項解除，每項變更都會先讓你看過，也都能還原。
+
+一個 APK 涵蓋四種權限，依你的手機條件使用：
+
+| 權限 | 可使用的內容 |
+|---|---|
+| 無 | 檢查這支手機受到哪些限制 |
+| [Shizuku](https://shizuku.rikka.app/) | 背景限制、預設助理、私人 DNS、網路檢查、預載 App 與大部分工具 |
+| ROOT（Magisk、KernelSU、APatch） | 上述功能不需 Shizuku，另外可在開機過程中進行變更 |
+| LSPosed（API 101 以上） | 搭配 Shizuku 或 ROOT，直接修改系統行為 |
+
+需要 Android 10 以上。
+
+## 功能
+
+| | Shizuku | ROOT | LSPosed |
+|---|:-:|:-:|:-:|
+| 讓 Google Play 服務保持運作 | ✓ | ✓ | |
+| 允許所選 App 在背景執行 | ✓ | ✓ | |
+| 讓推播能喚醒所選 App | | | ✓ |
+| 待機時維持推播連線 | | | ✓ |
+| 移除 Google App 用來判斷的陸版標記 | | ✓ | ✓ |
+| 將 Google 設為助理，電源鍵也能使用 | ✓ | ✓ | ✓ |
+| 圈選搜尋 | ✓ | ✓ | |
+| Google 文字轉語音 | ✓ | ✓ | |
+| 停用預載 App | ✓ | ✓ | |
+| 開機自動啟動 Shizuku | | ✓ | |
+| 對所選 App 隱藏開發者選項或無障礙服務 | | | ✓ |
+| 私人 DNS、網路檢查、時間伺服器、鍵盤、個別 App 語言、平板顯示 | ✓ | ✓ | |
+| 不經品牌安裝程式安裝 APK | ✓ | ✓ | |
+
+每張卡片都會標示該功能是 Android 標準機制、可能可用，還是此系統不支援。
+
+## 測試狀況
+
+目前是早期版本。Android 標準功能與 ROOT 模組已在 Android 模擬器（13 與 16）上測試。**各品牌專屬的部分，以及所有需要 LSPosed 的功能，尚未在實機上確認。** 這些做法整理自他人的研究，App 內會標示「可能可用，尚未實測」。歡迎回報結果。
+
+| 系統 | 可辨識 | 品牌專屬處理 |
+|---|:-:|---|
+| 小米 HyperOS | ✓ | 自啟動、防止凍結、推播送達、電源鍵 |
+| OPPO、一加、realme（ColorOS 系列） | ✓ | 防止凍結、推播送達、電源鍵 |
+| vivo OriginOS | ✓ | 電源鍵 |
+| 榮耀 MagicOS | ✓ | 防止凍結 |
+| 其他 | | 僅 Android 標準功能 |
+
+## 安全機制
+
+- 變更前先將原始值寫入儲存空間，變更後再讀回確認。
+- 若某項設定之後被你自己改過，還原時會先詢問，不會直接覆蓋。
+- ROOT 模組不修改任何系統檔案，只在開機時以處理過的副本覆蓋其上；系統更新後若不相符就不會套用。
+- 開機失敗後，ROOT 模組與 LSPosed 部分會自動停用。
+- 原始值儲存在 App 內，解除安裝前請先到「關於」頁面全部還原。
+- 若要自行關閉所有 Hook，請執行 `su -c 'setprop persist.dejima.off 1'` 並重新開機。
+
+修改系統必然有風險。請先備份，並了解如何在停用模組的狀態下開機。
+
+## 隱私
+
+Dejima 沒有網路權限。問題報告是一份文字檔，由你自行儲存、檢查與分享。
+
+## 建置
+
+需要 JDK 21 與 Android SDK。
+
+```sh
+./gradlew :app:assembleDebug
+./gradlew test testDebugUnitTest :app:lintDebug :app:verifyXposedApkDebug
+```
+
+正式版預設不簽章。設定下列環境變數後才會簽章：`DEJIMA_KEYSTORE_PATH`、`DEJIMA_KEYSTORE_PASSWORD`、`DEJIMA_KEY_ALIAS`、`DEJIMA_KEY_PASSWORD`。
+
+專案架構與新增機型的方式見 [CONTRIBUTING.md](CONTRIBUTING.md)（英文）。
+
+## 授權
+
+[GPL-3.0](LICENSE)。Dejima 建立在許多專案的研究成果上，完整名單見 [NOTICE](NOTICE)。本專案與 Google 及各手機廠商無關。

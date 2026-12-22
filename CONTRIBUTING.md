@@ -1,0 +1,55 @@
+# Contributing
+
+## Report how it works on your phone
+
+This is the most useful contribution right now. Open an issue with the “Phone report” template. Save the report from the About page, read it, and attach it. Accounts, numbers, app names and your own settings are removed first, but please check.
+
+Please say whether you tried a feature for real. “The switch turned green” and “a message arrived with the screen off for an hour” are different results.
+
+## Add or correct a system
+
+`rom-rules/rom_profiles.json` holds how each brand is recognised:
+
+| Field | Meaning |
+|---|---|
+| `match` | System properties that identify the brand. One is enough. |
+| `versionProps` | Where the version is read from, first match wins |
+| `regionRules` | Which property tells a mainland system from an international one. Use what describes the installed system, not the hardware. |
+| `assistantPackages` | The brand's own assistant, with a source |
+| `protectedPackages` | Packages that must never be switched off. They are protected on every phone. |
+
+Add the output of `getprop` that your rule is based on to the pull request, without serial numbers.
+
+`rom-rules/preinstalled_apps.json` is generated from another project's list. To lock a package, add it to `protectedPackages`. Do not add new entries that can be switched off without a source.
+
+## Structure
+
+| Module | Purpose |
+|---|---|
+| `core/core-module-api` | What a feature, a way to apply it and a single setting (`Cell`) are |
+| `core/core-safety` | Snapshot, write, read back, undo; removing personal data from reports |
+| `core/core-privilege` | Shizuku, root, the commands and the current state |
+| `core/core-rom` | Recognising the system |
+| `core/core-rootmodule` | The Magisk, KernelSU and APatch module |
+| `core/core-prefs` | What the app and the hooks share |
+| `features` | All features, as declarations |
+| `xposed` | Hooks, running inside the system |
+| `app` | User interface |
+
+## Rules for changes
+
+- A feature declares target values. Only `ChangeEngine` writes to the system.
+- Commands are argument lists. Never build a shell line from a value.
+- A hook checks the signature of a method before it uses it, and does nothing if it does not match. An error must always end in the behaviour of the unmodified system.
+- Hooks for messages only let through what the real Google Play services sent, to apps the user picked.
+- Mark a feature as verified only for a system where someone has confirmed it on a real phone.
+- All text goes into `values`, `values-zh-rTW` and `values-zh-rCN`.
+- Name the source and its license when you use what another project found out. Do not copy code from projects without a license or with one that does not fit GPL-3.0.
+
+## Before a pull request
+
+```sh
+./gradlew test testDebugUnitTest :app:lintDebug :app:verifyXposedApkDebug :app:verifyXposedApkRelease
+```
+
+`features` and `xposed` also have device tests. They change real settings, so only run them on an emulator. The hook test looks up every target in the system code of that Android version and needs `am instrument --no-hidden-api-checks`.

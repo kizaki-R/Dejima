@@ -1,0 +1,50 @@
+Dejima
+Licensed under the GNU General Public License, version 3. See LICENSE.
+
+Data included
+-------------
+rom-rules/preinstalled_apps.json is derived from the package list of
+Universal Android Debloater Next Generation, commit 61fda8ba7b07.
+https://github.com/Universal-Debloater-Alliance/universal-android-debloater-next-generation
+GPL-3.0
+
+Projects whose findings Dejima is based on
+------------------------------------------
+The code in this repository was written for Dejima. Which system methods and
+settings matter on which brand was learned from these projects:
+
+fcmfix, by kooritea                              MIT
+  https://github.com/kooritea/fcmfix
+fcmfix-coloros, by kooritea and ByteJuno         MIT
+  https://github.com/Artifical0/fcmfix-coloros
+mos-fcmfix-magicos, by superboyyy                MIT
+  https://github.com/superboyyy/mos-fcmfix-magicos
+hyperos-cn-notification-fix, by waleed46shah     MIT
+  https://github.com/Le0n1Dos/hyperos-cn-notification-fix
+yunluo-hyperos4-cts, by ayankarmakar913          MIT
+  https://github.com/ayankarmakar913/yunluo-hyperos4-cts
+MiCTS, by parallelcc                             GPL-3.0
+  https://github.com/parallelcc/MiCTS
+Eta, by Mangi-11                                 GPL-3.0
+  https://github.com/Mangi-11/Eta
+Oplus-Assistant-Hook, by Andrea-lyz              Apache-2.0
+  https://github.com/Andrea-lyz/Oplus-Assistant-Hook
+OriginCTS, by bonelag                            Apache-2.0
+  https://github.com/bonelag/origincts
+
+Libraries in the app
+--------------------
+Shizuku API, by RikkaApps                        MIT
+  https://github.com/RikkaApps/Shizuku-API
+libsu, by topjohnwu                              Apache-2.0
+  https://github.com/topjohnwu/libsu
+libxposed API and service                        Apache-2.0
+  https://github.com/libxposed
+AndroidHiddenApiBypass, by LSPosed               Apache-2.0
+  https://github.com/LSPosed/AndroidHiddenApiBypass
+AndroidX, Jetpack Compose, Material Icons        Apache-2.0
+Kotlin, kotlinx.coroutines, kotlinx.serialization Apache-2.0
+Dagger and Hilt                                  Apache-2.0
+
+Dejima is not affiliated with Google, Xiaomi, OPPO, OnePlus, realme, vivo,
+HONOR or any other company. Names are used only to describe compatibility.

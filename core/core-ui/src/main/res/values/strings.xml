@@ -1,0 +1,21 @@
+<resources>
+    <string name="health_healthy">Good</string>
+    <string name="health_warning">Needs attention</string>
+    <string name="health_critical">Problem</string>
+    <string name="health_unknown">Could not check</string>
+    <string name="health_unsupported">Not available here</string>
+    <string name="health_not_needed">Nothing to do</string>
+    <string name="support_verified">Tested on this system</string>
+    <string name="support_standard">Standard Android feature</string>
+    <string name="support_possible">May work, not tested here</string>
+    <string name="support_unsupported">Not available here</string>
+    <string name="support_not_needed">Nothing to do</string>
+    <string name="risk_low">Low risk</string>
+    <string name="risk_medium">Medium risk</string>
+    <string name="risk_high">High risk</string>
+    <string name="cap_app">App</string>
+    <string name="cap_shell">Needs Shizuku</string>
+    <string name="cap_root">Needs root</string>
+    <string name="cap_boot_module">Needs the root module</string>
+    <string name="cap_hook">Needs LSPosed</string>
+</resources>

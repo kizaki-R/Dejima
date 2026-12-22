@@ -1,0 +1,89 @@
+{
+  "schemaVersion": 1,
+  "profiles": [
+    {
+      "id": "magicos", "displayName": "HONOR MagicOS",
+      "match": [ { "prop": "ro.build.version.magic" }, { "prop": "msc.config.magic.version" } ],
+      "versionProps": [ "ro.build.version.magic", "msc.config.magic.version" ],
+      "regionRules": [
+        { "prop": "msc.config.optb", "regex": "^156$", "region": "CHINA" },
+        { "prop": "msc.sys.country", "regex": "^cn$", "region": "CHINA" },
+        { "prop": "msc.config.optb", "regex": ".+", "region": "GLOBAL" }
+      ],
+      "assistantPackages": [
+        { "name": "com.hihonor.magicvoice", "source": "https://github.com/jackbayliss/bar-search" }
+      ],
+      "protectedPackages": [
+        "com.hihonor.android.launcher", "com.hihonor.systemserver", "com.hihonor.ouc", "com.hihonor.powergenie",
+        "com.hihonor.systemmanager", "com.hihonor.android.packageinstaller", "com.hihonor.id", "com.hihonor.push",
+        "com.hihonor.android.internal.app"
+      ]
+    },
+    {
+      "id": "hyperos", "displayName": "Xiaomi HyperOS",
+      "match": [ { "prop": "ro.mi.os.version.name" }, { "prop": "ro.miui.ui.version.name" } ],
+      "versionProps": [ "ro.mi.os.version.incremental", "ro.mi.os.version.name", "ro.miui.ui.version.name" ],
+      "regionRules": [
+        { "prop": "ro.miui.build.region", "regex": "^cn$", "region": "CHINA" },
+        { "prop": "ro.miui.build.region", "regex": ".+", "region": "GLOBAL" },
+        { "prop": "ro.mi.os.version.incremental", "regex": "CNXM$", "region": "CHINA" },
+        { "prop": "ro.product.mod_device", "regex": "_global", "region": "GLOBAL" }
+      ],
+      "assistantPackages": [
+        { "name": "com.miui.voiceassist", "source": "https://github.com/Mangi-11/Eta" }
+      ],
+      "protectedPackages": [
+        "com.miui.packageinstaller", "com.miui.securitycenter", "com.miui.securitycore", "com.miui.securityadd",
+        "com.android.updater", "com.xiaomi.finddevice", "com.miui.home", "com.miui.core", "com.miui.powerkeeper", "com.xiaomi.xmsf",
+        "com.miui.guardprovider", "com.xiaomi.account"
+      ]
+    },
+    {
+      "id": "coloros", "displayName": "ColorOS",
+      "match": [ { "prop": "ro.build.version.oplusrom" }, { "prop": "ro.build.version.opporom" } ],
+      "versionProps": [ "ro.build.version.oplusrom", "ro.build.version.opporom" ],
+      "regionRules": [
+        { "prop": "ro.vendor.oplus.regionmark", "regex": "^CN$", "region": "CHINA" },
+        { "prop": "ro.vendor.oplus.regionmark", "regex": ".+", "region": "GLOBAL" },
+        { "prop": "ro.oplus.pipeline.region", "regex": "^CN$", "region": "CHINA" },
+        { "prop": "ro.build.display.id", "regex": "\\(CN01\\)", "region": "CHINA" },
+        { "prop": "ro.build.display.id", "regex": "\\(EX01\\)", "region": "GLOBAL" }
+      ],
+      "assistantPackages": [
+        { "name": "com.heytap.speechassist", "source": "https://github.com/joeyandu/ColorGoogle" }
+      ],
+      "protectedPackages": [
+        "com.oplus.sau", "com.oplus.deepthinker", "com.coloros.weather2", "com.android.launcher", "com.oppo.launcher",
+        "com.oplus.battery", "com.oplus.athena", "com.oplus.ota", "com.oplus.exsystemservice", "com.oplus.safecenter",
+        "com.heytap.mcs", "com.coloros.mcs", "com.oplus.subsys", "com.oplus.nas", "com.oplus.virtualcomm",
+        "com.coloros.phonemanager", "com.oplus.phonemanager", "com.oplus.encryption"
+      ]
+    },
+    {
+      "id": "originos", "displayName": "vivo OriginOS",
+      "match": [ { "prop": "ro.vivo.os.build.display.id" }, { "prop": "ro.vivo.os.version" } ],
+      "versionProps": [ "ro.vivo.os.build.display.id", "ro.vivo.os.version" ],
+      "regionRules": [
+        { "prop": "ro.vivo.product.overseas", "regex": "^no$", "region": "CHINA" },
+        { "prop": "ro.vivo.product.overseas", "regex": "^yes$", "region": "GLOBAL" }
+      ],
+      "assistantPackages": [
+        { "name": "com.vivo.ai.copilot", "source": "https://github.com/imwangwang/vivo-service" },
+        { "name": "com.vivo.agent", "source": "https://github.com/kaiser10669-svg/gemini-origin-os" }
+      ],
+      "protectedPackages": [
+        "com.bbk.launcher2", "com.iqoo.secure", "com.vivo.pem", "com.bbk.updater", "com.bbk.account", "com.vivo.daemonService",
+        "com.vivo.upslide", "com.vivo.setupwizard", "com.vivo.permissionmanager", "com.vivo.packageinstaller", "com.vivo.pushservice", "com.vivo.abe"
+      ]
+    },
+    {
+      "id": "generic", "displayName": "Android",
+      "protectedPackages": [
+        "com.huawei.hwid", "com.huawei.android.launcher", "com.huawei.powergenie", "com.huawei.systemmanager",
+        "com.huawei.android.internal.app", "com.huawei.android.pushagent", "com.sec.android.app.launcher", "com.sec.spp.push",
+        "com.samsung.android.spayfw", "com.samsung.sdm", "com.samsung.sec.android.application.csc", "com.samsung.android.lool",
+        "com.samsung.android.sm.devicesecurity", "com.meizu.cloud"
+      ]
+    }
+  ]
+}

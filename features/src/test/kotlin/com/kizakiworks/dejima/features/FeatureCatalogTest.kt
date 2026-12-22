@@ -1,0 +1,123 @@
+package com.kizakiworks.dejima.features
+
+import com.kizakiworks.dejima.api.Capability
+import com.kizakiworks.dejima.api.Cell
+import com.kizakiworks.dejima.api.CellRead
+import com.kizakiworks.dejima.api.CommandCell
+import com.kizakiworks.dejima.api.DeviceInfo
+import com.kizakiworks.dejima.api.EnvironmentStatus
+import com.kizakiworks.dejima.api.Feature
+import com.kizakiworks.dejima.api.FeatureContext
+import com.kizakiworks.dejima.api.PackageStateCell
+import com.kizakiworks.dejima.api.RoleCell
+import com.kizakiworks.dejima.api.RomRegion
+import com.kizakiworks.dejima.api.SettingCell
+import com.kizakiworks.dejima.api.ShizukuState
+import com.kizakiworks.dejima.api.StrategySelector
+import com.kizakiworks.dejima.api.SupportLevel
+import com.kizakiworks.dejima.api.WorkingMode
+import kotlinx.coroutines.test.runTest
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertTrue
+import org.junit.Test
+
+class FeatureCatalogTest {
+    private class Phone(
+        val rom: String = "generic",
+        val region: RomRegion = RomRegion.UNKNOWN,
+        val sdk: Int = 36,
+        override val env: EnvironmentStatus = ALL,
+        val picks: Set<String> = setOf("jp.naver.line.android"),
+        val installed: (String) -> Boolean = { true },
+        val features: Set<String> = setOf(Google.CN_MARKER),
+        val options: Map<String, String> = emptyMap(),
+        val values: Map<Cell, String?> = emptyMap(),
+        val locked: Set<String> = emptySet(),
+    ) : FeatureContext {
+        override val device = DeviceInfo("m", "b", "x", sdk, "f", rom, rom, "1", region, 1200)
+        override fun selection(key: String) = picks
+        override fun option(featureId: String, key: String) = options["$featureId/$key"]
+        override fun isInstalled(pkg: String) = installed(pkg)
+        override fun hasSystemFeature(name: String) = name in features
+        override fun hasService(component: String) = installed(component.substringBefore('/'))
+        override fun mayDisable(pkg: String) = pkg !in locked
+        override suspend fun read(cell: Cell): CellRead = CellRead.Known(values[cell])
+    }
+
+    private fun feature(id: String): Feature = allFeatures().single { it.id == id }
+
+    @Test fun everyCombinationProducesValidUniqueChanges() = runTest {
+        for (rom in listOf("generic", "hyperos", "coloros", "originos", "magicos")) for (region in RomRegion.entries) for (sdk in 29..37) {
+            val phone = Phone(rom, region, sdk)
+            allFeatures().forEach { feature ->
+                feature.diagnose(phone)
+                feature.strategies.forEach { way ->
+                    way.support(phone)
+                    val changes = way.changes(phone)
+                    assertTrue("${feature.id}/${way.id} is empty", changes.isNotEmpty())
+                    assertEquals("${feature.id}/${way.id} repeats a cell", changes.size, changes.map { it.cell }.toSet().size)
+                    changes.forEach { c -> (c.cell as? CommandCell)?.let { it.readCommand(); it.writeCommand(c.target) } }
+                }
+            }
+        }
+    }
+
+    @Test fun idsAreUniqueAndEveryFeatureHasAWay() {
+        val all = allFeatures()
+        assertEquals(all.size, all.map { it.id }.toSet().size)
+        assertTrue(all.all { f -> f.strategies.isNotEmpty() && f.strategies.map { it.id }.toSet().size == f.strategies.size })
+    }
+
+    @Test fun basicModeCanChangeNothing() {
+        val phone = Phone(env = EnvironmentStatus(mode = WorkingMode.BASIC, shizuku = ShizukuState.READY, rootGranted = true))
+        assertTrue(allFeatures().all { StrategySelector.select(it, phone) == null })
+    }
+
+    @Test fun globalSystemsAreLeftAlone() {
+        val support = feature("push_connection").strategies.map { it.support(Phone("hyperos", RomRegion.GLOBAL)) }
+        assertTrue(support.all { it == SupportLevel.NOT_NEEDED })
+    }
+
+    @Test fun userChoiceOfWayWins() {
+        val connection = feature("push_connection")
+        assertEquals("list", StrategySelector.select(connection, Phone("hyperos"))?.id)
+        val phone = Phone("hyperos", options = mapOf("push_connection/strategy" to "hook"))
+        assertEquals("hook", StrategySelector.select(connection, phone)?.id)
+        assertEquals("hook", StrategySelector.select(connection, Phone("coloros"))?.id)
+    }
+
+    @Test fun assistantWritesSettingsAfterTheRole() = runTest {
+        val changes = feature("google_assistant").strategies.single().changes(Phone())
+        val role = changes.indexOfFirst { it.cell is RoleCell }
+        val service = changes.indexOfFirst { (it.cell as? SettingCell)?.key == "voice_interaction_service" }
+        assertTrue(role in 0 until service)
+        assertFalse(changes.any { (it.cell as? SettingCell)?.key == "assist_structure_enabled" })
+        val blocked = Phone(values = mapOf(secure("assist_structure_enabled") to "0"))
+        assertTrue(feature("google_assistant").strategies.single().changes(blocked).any { (it.cell as? SettingCell)?.key == "assist_structure_enabled" })
+    }
+
+    @Test fun lockedAppsNeverReachThePlan() = runTest {
+        val phone = Phone(picks = setOf("a.ok", "com.android.phone"), locked = setOf("com.android.phone"))
+        val cells = feature("system_debloat").strategies.single().changes(phone).map { it.cell }
+        assertEquals(listOf(PackageStateCell("a.ok")), cells)
+    }
+
+    @Test fun tabletDensityReachesTheLimit() {
+        for (px in listOf(720, 1080, 1200, 1216, 1264, 1280, 1440)) {
+            assertTrue("$px", px * 160 / tabletDensity(px) >= 640)
+        }
+    }
+
+    @Test fun editedBackupCannotInjectAServer() = runTest {
+        val phone = Phone(options = mapOf("tool_dns/host" to "evil.example"))
+        assertEquals("dns.google", feature("tool_dns").strategies.first().changes(phone).first().target)
+    }
+
+    private companion object {
+        val ALL = EnvironmentStatus(
+            mode = WorkingMode.ROOT, shizuku = ShizukuState.READY, rootGranted = true, hasSecureSettings = true,
+            bootModuleActive = true, lsposedConnected = true, systemHookLoaded = true,
+        ).also { check(it.capabilities == Capability.entries.toSet()) }
+    }
+}

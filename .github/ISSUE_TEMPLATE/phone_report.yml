@@ -1,0 +1,30 @@
+name: Phone report / 機型回報
+description: How Dejima works on your phone / Dejima 在你的手機上運作的情況
+labels: [phone]
+body:
+  - type: input
+    id: phone
+    attributes:
+      label: Phone and system / 機型與系統版本
+      placeholder: K90 Ultra, HyperOS 3.0.x, Android 16, mainland
+    validations: { required: true }
+  - type: checkboxes
+    id: access
+    attributes:
+      label: Access / 使用的權限
+      options:
+        - label: Shizuku
+        - label: Root (Magisk / KernelSU / APatch)
+        - label: LSPosed
+  - type: textarea
+    id: result
+    attributes:
+      label: What did you try, and what really happened? / 試了哪些功能，實際結果如何？
+      description: For notifications, say how long the screen was off. / 推播請註明螢幕關閉多久。
+    validations: { required: true }
+  - type: textarea
+    id: report
+    attributes:
+      label: Report from the About page / 「關於」頁面產生的報告
+      description: Read it before you paste it. / 貼上前請先自行檢查內容。
+      render: text

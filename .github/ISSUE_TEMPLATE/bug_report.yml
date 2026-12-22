@@ -1,0 +1,21 @@
+name: Problem / 問題回報
+description: Something does not work or cannot be undone / 功能異常或無法還原
+labels: [bug]
+body:
+  - type: textarea
+    id: steps
+    attributes:
+      label: Steps and result / 操作步驟與結果
+    validations: { required: true }
+  - type: dropdown
+    id: boot
+    attributes:
+      label: Does the phone still start normally? / 手機能正常開機嗎？
+      options: ["Yes / 可以", "Only without modules / 停用模組後可以", "No / 不行"]
+    validations: { required: true }
+  - type: textarea
+    id: report
+    attributes:
+      label: Report from the About page / 「關於」頁面產生的報告
+      description: Read it before you paste it. / 貼上前請先自行檢查內容。
+      render: text

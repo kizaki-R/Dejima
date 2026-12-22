@@ -1,0 +1,210 @@
+package com.kizakiworks.dejima.privilege
+
+import android.content.Context
+import com.kizakiworks.dejima.api.Capability
+import com.kizakiworks.dejima.api.Cell
+import com.kizakiworks.dejima.api.CellRead
+import com.kizakiworks.dejima.api.Change
+import com.kizakiworks.dejima.api.CommandCell
+import com.kizakiworks.dejima.api.Feature
+import com.kizakiworks.dejima.api.FeatureContext
+import com.kizakiworks.dejima.api.Health
+import com.kizakiworks.dejima.api.HealthState
+import com.kizakiworks.dejima.api.ModuleComponentCell
+import com.kizakiworks.dejima.api.Risk
+import com.kizakiworks.dejima.api.SettingCell
+import com.kizakiworks.dejima.api.SettingListItemCell
+import com.kizakiworks.dejima.api.Strategy
+import com.kizakiworks.dejima.api.StrategySelector
+import com.kizakiworks.dejima.api.SupportLevel
+import com.kizakiworks.dejima.safety.ApplyReport
+import com.kizakiworks.dejima.safety.ChangeEngine
+import com.kizakiworks.dejima.safety.RestoreReport
+import dagger.hilt.android.qualifiers.ApplicationContext
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.update
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
+import javax.inject.Inject
+import javax.inject.Singleton
+
+@Singleton
+class DejimaContext @Inject constructor(
+    @param:ApplicationContext private val app: Context,
+    private val devices: DeviceRepository,
+    private val environment: EnvironmentRepository,
+    private val choices: UserChoices,
+    private val io: SystemCellIo,
+    private val packages: PackageGuard,
+) : FeatureContext {
+    override val device get() = devices.info
+    override val env get() = environment.status.value
+    override fun selection(key: String) = choices.selection(key).filterTo(mutableSetOf(), ::isInstalled)
+    override fun option(featureId: String, key: String) = choices.option(featureId, key)
+    override fun isInstalled(pkg: String) = runCatching { app.packageManager.getPackageInfo(pkg, 0) }.isSuccess
+    override fun hasSystemFeature(name: String) = app.packageManager.hasSystemFeature(name)
+    override fun hasService(component: String) = packages.hasService(component)
+    override fun mayDisable(pkg: String) = packages.mayDisable(pkg)
+    override suspend fun read(cell: Cell): CellRead = io.read(cell)
+}
+
+data class StrategyInfo(
+    val id: String,
+    val titleRes: Int,
+    val support: SupportLevel,
+    val risk: Risk,
+    val needsReboot: Boolean,
+    val missing: Set<Capability>,
+)
+
+data class FeatureState(
+    val health: Health = Health(HealthState.UNKNOWN),
+    /** What would be used now, or what could be unlocked when [StrategyInfo.missing] is not empty. */
+    val strategy: StrategyInfo? = null,
+    /** More than one means the user may choose. */
+    val alternatives: List<StrategyInfo> = emptyList(),
+    val applied: Boolean = false,
+    val busy: Boolean = false,
+    val needsSelection: Boolean = false,
+    val rebootPending: Boolean = false,
+)
+
+data class PlannedStep(val change: Change, val command: String?, val alreadyOk: Boolean)
+
+data class Plan(val featureId: String, val strategy: StrategyInfo, val steps: List<PlannedStep>)
+
+@Singleton
+class FeatureRuntime @Inject constructor(
+    val features: List<@JvmSuppressWildcards Feature>,
+    val context: DejimaContext,
+    private val environment: EnvironmentRepository,
+    val snapshots: Originals,
+    devices: DeviceRepository,
+    io: SystemCellIo,
+    private val direct: DirectSettings,
+) {
+    val engine = ChangeEngine(io, snapshots, boot = devices::bootCount)
+
+    private val lock = Mutex()
+    private val _states = MutableStateFlow(features.associate { it.id to FeatureState() })
+    val states: StateFlow<Map<String, FeatureState>> = _states.asStateFlow()
+
+    fun feature(id: String): Feature = features.first { it.id == id }
+
+    suspend fun refreshAll() {
+        environment.refresh()
+        refreshFeatures()
+    }
+
+    /** With the access found by the last refresh. */
+    suspend fun refreshFeatures() = features.forEach { refresh(it) }
+
+    suspend fun refresh(id: String) = refresh(feature(id))
+
+    private suspend fun refresh(feature: Feature) = lock.withLock {
+        val state = try {
+            evaluate(feature)
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            FeatureState(Health(HealthState.UNKNOWN, e.message))
+        }
+        // Something may have been applied while this was being worked out.
+        _states.update {
+            val old = it.getValue(feature.id)
+            it + (feature.id to state.copy(busy = old.busy, rebootPending = old.rebootPending && (state.applied || old.busy)))
+        }
+    }
+
+    private suspend fun evaluate(feature: Feature): FeatureState {
+        val usable = StrategySelector.select(feature, context)
+        val shown = usable ?: StrategySelector.locked(feature, context)
+        val applied = snapshots.entriesOf(feature.id).isNotEmpty()
+        val supports = feature.strategies.map { it.support(context) }
+        val needsSelection = feature.picksApps && context.selection(feature.selectionKey).isEmpty()
+        val health = feature.diagnose(context) ?: when {
+            supports.isNotEmpty() && supports.all { it == SupportLevel.NOT_NEEDED } -> Health(HealthState.NOT_NEEDED)
+            supports.none { it.canApply } -> Health(HealthState.UNSUPPORTED)
+            needsSelection || shown == null -> Health(HealthState.UNKNOWN)
+            // Many values can be read without the access needed to change them.
+            else -> healthOf(shown.changes(context))
+        }
+        return FeatureState(
+            health = health, strategy = shown?.let(::describe),
+            alternatives = StrategySelector.usable(feature, context).map(::describe), applied = applied, needsSelection = needsSelection,
+        )
+    }
+
+    private suspend fun healthOf(changes: List<Change>): Health {
+        if (changes.isEmpty()) return Health(HealthState.NOT_NEEDED)
+        val reads = changes.map { it to context.read(it.cell) }
+        val open = reads.count { (c, r) -> r is CellRead.Known && !c.cell.satisfies(r, c.target) }
+        return when {
+            open > 0 -> Health(HealthState.WARNING, progress = reads.size - open to reads.size)
+            reads.any { it.second is CellRead.Unknown } -> Health(HealthState.UNKNOWN)
+            else -> Health(HealthState.HEALTHY)
+        }
+    }
+
+    private fun describe(s: Strategy) =
+        StrategyInfo(s.id, s.titleRes, s.support(context), s.risk, s.needsReboot, s.requires - context.env.capabilities)
+
+    suspend fun plan(id: String): Plan? {
+        val strategy = StrategySelector.select(feature(id), context) ?: return null
+        val steps = strategy.changes(context).map { change ->
+            val read = context.read(change.cell)
+            PlannedStep(
+                change, (change.cell as? CommandCell)?.writeCommand(change.target)?.display(),
+                read is CellRead.Known && change.cell.satisfies(read, change.target),
+            )
+        }
+        return Plan(id, describe(strategy), steps)
+    }
+
+    /** Runs exactly the steps the user saw, not a freshly computed list. */
+    suspend fun apply(plan: Plan): ApplyReport = busy(plan.featureId) {
+        engine.prune(plan.featureId, plan.steps.mapTo(mutableSetOf()) { it.change.cell })
+        val report = engine.apply(plan.featureId, plan.steps.map { it.change }, feature(plan.featureId).temporary)
+        if (plan.strategy.needsReboot && report.isSuccess) {
+            _states.update { it + (plan.featureId to it.getValue(plan.featureId).copy(rebootPending = true)) }
+        }
+        report
+    }
+
+    /** Features whose changes cannot be undone with the current access. */
+    fun stuckFeatures(): List<Feature> {
+        val access = context.env.capabilities
+        return snapshots.entries.filter { entry ->
+            when (val cell = entry.cell) {
+                is ModuleComponentCell -> Capability.ROOT !in access
+                is SettingCell -> Capability.SHELL !in access && !direct.handles(cell)
+                is CommandCell -> Capability.SHELL !in access && !cell.leftToSystem
+                is SettingListItemCell -> Capability.SHELL !in access
+                else -> false
+            }
+        }.map { it.owner }.distinct().mapNotNull { id -> features.firstOrNull { it.id == id } }
+    }
+
+    suspend fun rollbackAll(): RestoreReport {
+        // The newest feature first, so that nested changes unwind in order.
+        val owners = snapshots.entries.map { it.owner }.asReversed().distinct()
+        val steps = owners.flatMap { id -> if (features.any { it.id == id }) rollback(id).steps else engine.rollback(id).steps }
+        return RestoreReport(steps)
+    }
+
+    suspend fun rollback(id: String, force: Boolean = false): RestoreReport = busy(id) { engine.rollback(id, force) }
+
+    private suspend fun <T> busy(id: String, block: suspend () -> T): T {
+        fun mark(value: Boolean) = _states.update { it + (id to it.getValue(id).copy(busy = value)) }
+        mark(true)
+        try {
+            return block()
+        } finally {
+            mark(false)
+            refresh(id)
+        }
+    }
+}

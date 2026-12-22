@@ -1,0 +1,113 @@
+package com.kizakiworks.dejima.features
+
+import com.kizakiworks.dejima.api.Capability
+import com.kizakiworks.dejima.api.CellRead
+import com.kizakiworks.dejima.api.Change
+import com.kizakiworks.dejima.api.Feature
+import com.kizakiworks.dejima.api.FeatureCategory.GOOGLE
+import com.kizakiworks.dejima.api.FeatureContext
+import com.kizakiworks.dejima.api.Health
+import com.kizakiworks.dejima.api.HealthState
+import com.kizakiworks.dejima.api.HookFlagCell
+import com.kizakiworks.dejima.api.ModuleComponentCell
+import com.kizakiworks.dejima.api.PackageStateCell
+import com.kizakiworks.dejima.api.Risk
+import com.kizakiworks.dejima.api.RoleCell
+import com.kizakiworks.dejima.api.SupportLevel
+import com.kizakiworks.dejima.prefs.HookFlags
+import com.kizakiworks.dejima.rootmodule.ModuleLayout
+
+internal fun googleFeatures(): List<Feature> = listOf(
+    Definition(
+        "google_core", GOOGLE, R.string.google_core_title, R.string.google_core_text, partOfCheckup = true,
+        diagnose = { ctx ->
+            val missing = CORE.filterNot(ctx::isInstalled)
+            if (missing.isEmpty()) null
+            else Health(HealthState.CRITICAL, missing.joinToString("\n"), R.string.google_core_missing)
+        },
+        strategies = listOf(
+            Way("shell", R.string.way_shell, setOf(Capability.SHELL)) { ctx ->
+                CORE.filter(ctx::isInstalled).map { Change(PackageStateCell(it), "enabled") }
+            },
+        ),
+    ),
+    Definition(
+        "google_region", GOOGLE, R.string.google_region_title, R.string.google_region_text, partOfCheckup = true,
+        warningRes = R.string.google_region_warning,
+        diagnose = { ctx ->
+            if (ctx.hasSystemFeature(Google.CN_MARKER)) Health(HealthState.WARNING, detailRes = R.string.google_region_present)
+            else Health(HealthState.HEALTHY)
+        },
+        strategies = listOf(
+            Way(
+                "module", R.string.way_module, setOf(Capability.ROOT, Capability.BOOT_MODULE), Risk.MEDIUM,
+                needsReboot = true, support = ::markerSupport,
+            ) { listOf(Change(ModuleComponentCell(ModuleLayout.CN_MARKER), "1")) },
+            Way(
+                "hook", R.string.way_hook, setOf(Capability.HOOK_SYSTEM), Risk.MEDIUM,
+                needsReboot = true, support = ::markerSupport,
+            ) { listOf(Change(HookFlagCell(HookFlags.REMOVE_CN_MARKER), "1")) },
+        ),
+    ),
+    Definition(
+        "google_assistant", GOOGLE, R.string.google_assistant_title, R.string.google_assistant_text,
+        strategies = listOf(Way("shell", R.string.way_shell, setOf(Capability.SHELL), support = ::assistantSupport, changes = ::assistant)),
+    ),
+    Definition(
+        "google_power_key", GOOGLE, R.string.google_power_title, R.string.google_power_text,
+        strategies = listOf(
+            Way("shell", R.string.way_shell, setOf(Capability.SHELL), support = ::powerSettingSupport) { ctx ->
+                buildList {
+                    // 5 means "start the default assistant".
+                    add(Change(global("power_button_long_press"), "5"))
+                    if (ctx.device.romId == "hyperos") add(Change(system("long_press_power_key"), "launch_google_search"))
+                }
+            },
+            Way(
+                "hook", R.string.way_hook, setOf(Capability.HOOK_SYSTEM), Risk.MEDIUM,
+                support = {
+                    if (it.device.romId in setOf("hyperos", "coloros", "originos") && it.hasService(Google.VOICE)) SupportLevel.POSSIBLE
+                    else SupportLevel.UNSUPPORTED
+                },
+            ) { listOf(Change(HookFlagCell(HookFlags.POWER_KEY_ASSISTANT), "1")) },
+        ),
+    ),
+    Definition(
+        "google_tts", GOOGLE, R.string.google_tts_title, R.string.google_tts_text,
+        strategies = settingWays(
+            support = { if (it.isInstalled(Google.TTS)) SupportLevel.STANDARD else SupportLevel.UNSUPPORTED },
+        ) { listOf(Change(secure("tts_default_synth"), Google.TTS)) },
+    ),
+)
+
+private val CORE = listOf(Google.GMS, Google.GSF, Google.PLAY)
+
+private fun markerSupport(ctx: FeatureContext) =
+    // Once removed the marker is gone, which must not hide the switch that removed it.
+    if (ctx.hasSystemFeature(Google.CN_MARKER)) SupportLevel.POSSIBLE else SupportLevel.NOT_NEEDED
+
+private fun assistantSupport(ctx: FeatureContext) =
+    if (ctx.hasService(Google.VOICE)) SupportLevel.STANDARD else SupportLevel.UNSUPPORTED
+
+private fun powerSettingSupport(ctx: FeatureContext) = when (ctx.device.romId) {
+    "generic" -> SupportLevel.STANDARD
+    "hyperos", "magicos" -> SupportLevel.POSSIBLE
+    // These start their own assistant without looking at the setting.
+    else -> SupportLevel.UNSUPPORTED
+}
+
+/**
+ * The role alone is not enough: Android copies it into the settings only when the holder changes, so a phone can
+ * have Google as role holder and still start the brand's assistant. All values are therefore written.
+ */
+private suspend fun assistant(ctx: FeatureContext): List<Change> = buildList {
+    // Without a valid recogniser Android picks a new assistant on the next start.
+    if (ctx.hasService(Google.RECOGNIZER)) add(Change(secure("voice_recognition_service"), Google.RECOGNIZER))
+    add(Change(RoleCell("android.app.role.ASSISTANT"), Google.APP))
+    add(Change(secure("assistant"), Google.VOICE))
+    add(Change(secure("voice_interaction_service"), Google.VOICE))
+    // Missing means "on"; only an explicit 0 is in the way.
+    listOf("assist_structure_enabled", "assist_screenshot_enabled").forEach { key ->
+        if ((ctx.read(secure(key)) as? CellRead.Known)?.value == "0") add(Change(secure(key), "1"))
+    }
+}

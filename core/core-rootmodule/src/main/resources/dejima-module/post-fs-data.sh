@@ -1,0 +1,60 @@
+#!/system/bin/sh
+# Runs before zygote and blocks the start, so it only compares and mounts. It never waits for anything.
+MODDIR=${0%/*}
+DATA=/data/adb/dejima
+mkdir -p "$DATA/on" "$DATA/overlay"
+chmod 700 "$DATA"
+
+# Starts that never finished switch the module off. A change that has not proven itself gets one attempt only.
+COUNT=$(cat "$DATA/boot_count" 2>/dev/null)
+case "$COUNT" in ''|*[!0-9]*) COUNT=0 ;; esac
+LIMIT=2
+if [ -f "$DATA/pending" ]; then
+  # Made by the user in a running system, so this is its first attempt, no matter what was counted before.
+  mv -f "$DATA/pending" "$DATA/trying"
+  COUNT=0
+elif [ -f "$DATA/trying" ]; then
+  LIMIT=1
+fi
+if [ "$COUNT" -ge "$LIMIT" ]; then
+  touch "$MODDIR/disable"
+  echo rescued > "$DATA/state"
+  rm -f "$DATA/boot_count" "$DATA/trying"
+  sync
+  exit 0
+fi
+echo $((COUNT + 1)) > "$DATA/boot_count" || exit 0
+sync
+
+echo "active $(cat /proc/sys/kernel/random/boot_id)" > "$DATA/state"
+: > "$DATA/overlay.log"
+
+if [ -f "$DATA/on/cn_marker" ] && [ -f "$DATA/overlay/manifest" ]; then
+  # Each line: SHA-256 of the copy, SHA-256 of the original, path. After a system update the hash differs and the file is
+  # left alone, because an outdated copy could take away something the new system needs.
+  while read -r OWN HASH TARGET; do
+    [ -n "$TARGET" ] || continue
+    COPY="$DATA/overlay/$OWN.xml"
+    if [ ! -f "$COPY" ] || [ ! -f "$TARGET" ]; then
+      echo "missing $TARGET" >> "$DATA/overlay.log"
+      continue
+    fi
+    NOW=$(sha256sum "$TARGET" | cut -d ' ' -f 1)
+    if [ "$NOW" != "$HASH" ]; then
+      echo "stale $TARGET" >> "$DATA/overlay.log"
+      continue
+    fi
+    if [ "$(sha256sum "$COPY" | cut -d ' ' -f 1)" != "$OWN" ]; then
+      echo "damaged $TARGET" >> "$DATA/overlay.log"
+      continue
+    fi
+    # The copy must carry the label of the original, or the system cannot read the file at all.
+    LABEL=$(/system/bin/ls -Zd "$TARGET" | cut -d ' ' -f 1)
+    if chown 0:0 "$COPY" && chmod 644 "$COPY" && /system/bin/chcon "$LABEL" "$COPY" && mount -o bind "$COPY" "$TARGET"; then
+      echo "mounted $TARGET" >> "$DATA/overlay.log"
+    else
+      echo "failed $TARGET" >> "$DATA/overlay.log"
+    fi
+  done < "$DATA/overlay/manifest"
+fi
+exit 0

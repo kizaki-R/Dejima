@@ -1,0 +1,21 @@
+<resources>
+    <string name="health_healthy">正常</string>
+    <string name="health_warning">需要注意</string>
+    <string name="health_critical">有問題</string>
+    <string name="health_unknown">無法檢查</string>
+    <string name="health_unsupported">此系統不支援</string>
+    <string name="health_not_needed">不需要處理</string>
+    <string name="support_verified">已在此系統實測</string>
+    <string name="support_standard">Android 標準機制</string>
+    <string name="support_possible">可能可用，尚未實測</string>
+    <string name="support_unsupported">此系統不支援</string>
+    <string name="support_not_needed">不需要處理</string>
+    <string name="risk_low">低風險</string>
+    <string name="risk_medium">中風險</string>
+    <string name="risk_high">高風險</string>
+    <string name="cap_app">一般</string>
+    <string name="cap_shell">需 Shizuku</string>
+    <string name="cap_root">需 Root</string>
+    <string name="cap_boot_module">需 ROOT 模組</string>
+    <string name="cap_hook">需 LSPosed</string>
+</resources>

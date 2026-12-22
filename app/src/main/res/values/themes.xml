@@ -1,0 +1,12 @@
+<resources>
+    <style name="Theme.Dejima" parent="android:Theme.Material.Light.NoActionBar">
+        <item name="android:windowBackground">@color/window_background</item>
+    </style>
+    <style name="Theme.Dejima.Invisible" parent="android:Theme.Translucent.NoTitleBar">
+        <item name="android:windowAnimationStyle">@null</item>
+        <item name="android:windowIsFloating">true</item>
+        <item name="android:backgroundDimEnabled">false</item>
+    </style>
+    <color name="window_background">#F4F7F9</color>
+    <color name="icon_background">#1C5A73</color>
+</resources>

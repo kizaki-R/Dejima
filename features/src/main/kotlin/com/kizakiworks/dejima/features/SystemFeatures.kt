@@ -1,0 +1,61 @@
+package com.kizakiworks.dejima.features
+
+import com.kizakiworks.dejima.api.AppFilter
+import com.kizakiworks.dejima.api.Capability
+import com.kizakiworks.dejima.api.Change
+import com.kizakiworks.dejima.api.Feature
+import com.kizakiworks.dejima.api.FeatureCategory.SYSTEM
+import com.kizakiworks.dejima.api.FeatureContext
+import com.kizakiworks.dejima.api.Health
+import com.kizakiworks.dejima.api.HealthState
+import com.kizakiworks.dejima.api.HookAppCell
+import com.kizakiworks.dejima.api.HookFlagCell
+import com.kizakiworks.dejima.api.HookList
+import com.kizakiworks.dejima.api.ModuleComponentCell
+import com.kizakiworks.dejima.api.PackageStateCell
+import com.kizakiworks.dejima.api.Risk
+import com.kizakiworks.dejima.api.SupportLevel
+import com.kizakiworks.dejima.prefs.HookFlags
+import com.kizakiworks.dejima.privilege.ShizukuConnection
+import com.kizakiworks.dejima.rootmodule.ModuleLayout
+
+internal fun systemFeatures(): List<Feature> = listOf(
+    Definition(
+        "system_shizuku", SYSTEM, R.string.system_shizuku_title, R.string.system_shizuku_text, warningRes = R.string.system_shizuku_warning,
+        diagnose = { ctx ->
+            if (ctx.isInstalled(ShizukuConnection.MANAGER_PACKAGE)) null
+            else Health(HealthState.UNSUPPORTED, detailRes = R.string.system_shizuku_missing)
+        },
+        strategies = listOf(
+            Way(
+                "module", R.string.way_module, setOf(Capability.ROOT, Capability.BOOT_MODULE), Risk.HIGH, needsReboot = true,
+                support = {
+                    if (it.isInstalled(ShizukuConnection.MANAGER_PACKAGE)) SupportLevel.POSSIBLE else SupportLevel.UNSUPPORTED
+                },
+            ) { listOf(Change(ModuleComponentCell(ModuleLayout.START_SHIZUKU), "1")) },
+        ),
+    ),
+    hiding("system_hide_developer", R.string.system_developer_title, R.string.system_developer_text, null, Risk.MEDIUM, HookList.STEALTH),
+    hiding(
+        "system_hide_accessibility", R.string.system_accessibility_title, R.string.system_accessibility_text,
+        R.string.system_accessibility_warning, Risk.HIGH, HookList.STEALTH_ACCESSIBILITY,
+    ),
+    Definition(
+        "system_debloat", SYSTEM, R.string.system_debloat_title, R.string.system_debloat_text,
+        picksApps = true, appFilter = AppFilter.SYSTEM, warningRes = R.string.system_debloat_warning,
+        strategies = listOf(
+            Way("shell", R.string.way_shell, setOf(Capability.SHELL), Risk.MEDIUM) { ctx ->
+                ctx.selection("system_debloat").filter(ctx::mayDisable).sorted().map { Change(PackageStateCell(it), "disabled") }
+            },
+        ),
+    ),
+)
+
+private fun hiding(id: String, title: Int, text: Int, warning: Int?, risk: Risk, list: HookList) = Definition(
+    id, SYSTEM, title, text, picksApps = true, warningRes = warning,
+    strategies = listOf(
+        Way("hook", R.string.way_hook, setOf(Capability.HOOK_SYSTEM), risk, support = { SupportLevel.POSSIBLE }) { ctx: FeatureContext ->
+            ctx.selection(id).sorted().map { Change(HookAppCell(list, it), "1") } + Change(HookFlagCell(HookFlags.HIDE_DEVELOPER), "1")
+        },
+    ),
+)

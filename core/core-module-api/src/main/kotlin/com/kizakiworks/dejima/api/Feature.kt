@@ -1,0 +1,139 @@
+package com.kizakiworks.dejima.api
+
+enum class FeatureCategory { PUSH, GOOGLE, SYSTEM, TOOLBOX }
+
+enum class Risk { LOW, MEDIUM, HIGH }
+
+enum class HealthState { HEALTHY, WARNING, CRITICAL, UNKNOWN, UNSUPPORTED, NOT_NEEDED }
+
+/** How sure we are that a strategy works on this exact system. Shown to the user as is. */
+enum class SupportLevel {
+    /** Confirmed on a real device running this ROM version. */
+    VERIFIED,
+
+    /** Uses a documented Android mechanism that is shared by all brands. */
+    STANDARD,
+
+    /** The needed parts exist, but nobody has confirmed the result here. Off by default. */
+    POSSIBLE,
+    UNSUPPORTED,
+    NOT_NEEDED;
+
+    val canApply: Boolean get() = this == VERIFIED || this == STANDARD || this == POSSIBLE
+}
+
+data class DeviceInfo(
+    val manufacturer: String,
+    val brand: String,
+    val model: String,
+    val sdk: Int,
+    val fingerprint: String,
+    val romId: String,
+    val romName: String,
+    val romVersion: String?,
+    val region: RomRegion,
+    /** Physical pixels of the shorter screen edge. */
+    val shortEdgePx: Int = 0,
+)
+
+/** The region of the installed system, which may differ from the hardware's market. */
+enum class RomRegion { CHINA, GLOBAL, UNKNOWN }
+
+interface FeatureContext {
+    val device: DeviceInfo
+    val env: EnvironmentStatus
+
+    /** User picks for list based features, for example which apps to protect. */
+    fun selection(key: String): Set<String>
+    fun option(featureId: String, key: String): String?
+    fun isInstalled(pkg: String): Boolean
+    fun hasSystemFeature(name: String): Boolean
+
+    /** The service exists and is switched on. */
+    fun hasService(component: String): Boolean
+
+    /** False for everything the phone needs to start, to be unlocked or to stay reachable. */
+    fun mayDisable(pkg: String): Boolean
+    suspend fun read(cell: Cell): CellRead
+}
+
+data class Health(
+    val state: HealthState,
+    val detail: String? = null,
+    val detailRes: Int? = null,
+    /** Settings in place and settings in total. */
+    val progress: Pair<Int, Int>? = null,
+)
+
+enum class AppFilter { USER, SYSTEM, ALL }
+
+/** A setting of a feature. The first choice is the default. */
+data class OptionSpec(val key: String, val titleRes: Int, val choices: List<OptionChoice>)
+
+/** [label] is for names that are the same in every language, such as a server address. */
+data class OptionChoice(val value: String, val label: String? = null, val labelRes: Int? = null)
+
+interface Strategy {
+    val id: String
+    val titleRes: Int
+    val requires: Set<Capability>
+    val risk: Risk get() = Risk.LOW
+    val needsReboot: Boolean get() = false
+
+    fun support(ctx: FeatureContext): SupportLevel = SupportLevel.STANDARD
+
+    /** Everything this strategy would change. Empty means nothing to do with the current selection. */
+    suspend fun changes(ctx: FeatureContext): List<Change>
+}
+
+interface Feature {
+    val id: String
+    val category: FeatureCategory
+    val titleRes: Int
+    val descriptionRes: Int
+
+    /** Ordered from least to most invasive. */
+    val strategies: List<Strategy>
+
+    /** Needs the user to pick apps first. */
+    val picksApps: Boolean get() = false
+
+    /** Features with the same key share one list of picked apps. */
+    val selectionKey: String get() = id
+
+    val options: List<OptionSpec> get() = emptyList()
+
+    /** Shown before applying, for side effects the user would not expect. */
+    val warningRes: Int? get() = null
+
+    /** Put back on the next start even if the user forgets. */
+    val temporary: Boolean get() = false
+
+    /** The pick list for this feature, for example only system apps. */
+    val appFilter: AppFilter get() = AppFilter.USER
+
+    /** Counts towards the check-up. Optional extras must not lower anyone's result. */
+    val partOfCheckup: Boolean get() = false
+
+    /** Null lets the default check (are all changes already in place) decide. */
+    suspend fun diagnose(ctx: FeatureContext): Health? = null
+}
+
+object StrategySelector {
+    const val OPTION = "strategy"
+
+    fun usable(feature: Feature, ctx: FeatureContext): List<Strategy> = feature.strategies
+        .filter { ctx.env.capabilities.containsAll(it.requires) && it.support(ctx).canApply }
+
+    /** The user's own choice, else the lowest risk; ties go to the better supported, then the declared order. */
+    fun select(feature: Feature, ctx: FeatureContext): Strategy? {
+        val usable = usable(feature, ctx)
+        val wanted = ctx.option(feature.id, OPTION)
+        return usable.firstOrNull { it.id == wanted } ?: usable.minWithOrNull(compareBy({ it.risk }, { it.support(ctx) }))
+    }
+
+    /** The best strategy the user could unlock, used to explain what is missing. */
+    fun locked(feature: Feature, ctx: FeatureContext): Strategy? = feature.strategies
+        .filter { it.support(ctx).canApply && !ctx.env.capabilities.containsAll(it.requires) }
+        .minByOrNull { (it.requires - ctx.env.capabilities).size }
+}
