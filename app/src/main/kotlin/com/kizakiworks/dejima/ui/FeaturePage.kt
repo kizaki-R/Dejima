@@ -226,6 +226,7 @@ private fun HookPanel(model: MainViewModel) {
 private fun hookName(flag: String): String = when (flag) {
     com.kizakiworks.dejima.prefs.HookFlags.PUSH_WAKE -> stringResource(com.kizakiworks.dejima.features.R.string.push_wake_title)
     com.kizakiworks.dejima.prefs.HookFlags.PUSH_UNFREEZE -> stringResource(com.kizakiworks.dejima.features.R.string.push_connection_title)
+    com.kizakiworks.dejima.prefs.HookFlags.KEEP_ASSISTANT -> stringResource(com.kizakiworks.dejima.features.R.string.google_assistant_title)
     com.kizakiworks.dejima.prefs.HookFlags.REMOVE_CN_MARKER -> stringResource(com.kizakiworks.dejima.features.R.string.google_region_title)
     com.kizakiworks.dejima.prefs.HookFlags.HIDE_DEVELOPER -> stringResource(com.kizakiworks.dejima.features.R.string.system_developer_title)
     com.kizakiworks.dejima.prefs.HookFlags.POWER_KEY_ASSISTANT -> stringResource(com.kizakiworks.dejima.features.R.string.google_power_title)

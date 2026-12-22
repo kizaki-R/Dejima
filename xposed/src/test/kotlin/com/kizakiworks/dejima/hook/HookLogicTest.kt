@@ -17,6 +17,16 @@ class HookLogicTest {
 
     private fun guard(boot: String) = BootGuard(File(dir.root, "boot"), boot)
 
+    @Test fun onlyTheBrandAssistantPuttingItselfBackIsStopped() {
+        val yoyo = setOf("com.hihonor.magicvoice")
+        val itself = "com.hihonor.magicvoice/com.hihonor.magicvoice.voiceui.service.MagicVoiceInteractionService"
+        assertTrue(AssistantGuardHook.takesItself(yoyo, itself))
+        assertFalse(AssistantGuardHook.takesItself(setOf("com.android.settings"), itself))
+        assertFalse(AssistantGuardHook.takesItself(emptySet(), itself))
+        assertFalse(AssistantGuardHook.takesItself(yoyo, "com.google.android.googlequicksearchbox/x.Y"))
+        assertFalse(AssistantGuardHook.takesItself(yoyo, null))
+    }
+
     @Test fun restartsByTheUserNeverBlock() {
         repeat(10) {
             assertEquals(BootLevel.FULL, guard("boot$it").onStart(3))

@@ -352,6 +352,9 @@ enum class HookList { PUSH, STEALTH, STEALTH_ACCESSIBILITY }
 @SerialName("hook")
 data class HookFlagCell(val flag: String) : Cell {
     override val id get() = "hook/$flag"
+
+    /** The system process loads the hook a moment later, and what follows may rely on it. */
+    override val hasSideEffects get() = true
 }
 
 /** A component inside the Dejima root module. Values: "1" or null. */

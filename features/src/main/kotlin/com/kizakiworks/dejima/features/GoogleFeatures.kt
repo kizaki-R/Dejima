@@ -54,9 +54,13 @@ internal fun googleFeatures(): List<Feature> = listOf(
         strategies = listOf(
             Way("shell", R.string.way_shell, setOf(Capability.SHELL), support = ::assistantSupport, changes = ::assistant),
             Way(
+                "keep", R.string.way_hook, setOf(Capability.SHELL, Capability.HOOK_SYSTEM), Risk.MEDIUM,
+                support = ::yoyoSupport,
+            ) { ctx -> listOf(Change(HookFlagCell(HookFlags.KEEP_ASSISTANT), "1")) + assistant(ctx) },
+            Way(
                 "without_yoyo", R.string.way_without_yoyo, setOf(Capability.SHELL), Risk.MEDIUM,
                 warningRes = R.string.google_assistant_yoyo_warning,
-                support = { if (it.hasYoyo() && it.hasService(Google.VOICE)) SupportLevel.POSSIBLE else SupportLevel.UNSUPPORTED },
+                support = ::yoyoSupport,
             ) { ctx -> listOf(Change(PackageStateCell(YOYO), "disabled")) + assistant(ctx) },
         ),
     ),
@@ -95,11 +99,14 @@ private fun markerSupport(ctx: FeatureContext) =
 
 /**
  * HONOR's assistant watches the setting and puts itself back within milliseconds, whatever the user chose. Seen on
- * MagicOS 11. There is no switch for it, so the values only stay while it is disabled.
+ * MagicOS 11. There is no switch for it, so either a hook drops that write or it has to be disabled.
  */
 private const val YOYO = "com.hihonor.magicvoice"
 
 private fun FeatureContext.hasYoyo() = device.romId == "magicos" && isInstalled(YOYO)
+
+private fun yoyoSupport(ctx: FeatureContext) =
+    if (ctx.hasYoyo() && ctx.hasService(Google.VOICE)) SupportLevel.POSSIBLE else SupportLevel.UNSUPPORTED
 
 private fun assistantSupport(ctx: FeatureContext) =
     if (ctx.hasService(Google.VOICE) && !ctx.hasYoyo()) SupportLevel.STANDARD else SupportLevel.UNSUPPORTED

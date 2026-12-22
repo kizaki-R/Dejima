@@ -9,6 +9,7 @@ import com.kizakiworks.dejima.api.DozeWhitelistCell
 import com.kizakiworks.dejima.api.EnvironmentStatus
 import com.kizakiworks.dejima.api.Feature
 import com.kizakiworks.dejima.api.FeatureContext
+import com.kizakiworks.dejima.api.HookFlagCell
 import com.kizakiworks.dejima.api.PackageStateCell
 import com.kizakiworks.dejima.api.RoleCell
 import com.kizakiworks.dejima.api.RomRegion
@@ -17,6 +18,7 @@ import com.kizakiworks.dejima.api.ShizukuState
 import com.kizakiworks.dejima.api.StrategySelector
 import com.kizakiworks.dejima.api.SupportLevel
 import com.kizakiworks.dejima.api.WorkingMode
+import com.kizakiworks.dejima.prefs.HookFlags
 import kotlinx.coroutines.test.runTest
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -99,8 +101,12 @@ class FeatureCatalogTest {
     }
 
     @Test fun yoyoIsTurnedOffBeforeTheAssistantIsSet() = runTest {
-        val way = StrategySelector.select(feature("google_assistant"), Phone("magicos"))!!
-        assertEquals(PackageStateCell("com.hihonor.magicvoice"), way.changes(Phone("magicos")).first().cell)
+        val shizuku = Phone("magicos", env = EnvironmentStatus(mode = WorkingMode.SHIZUKU, shizuku = ShizukuState.READY))
+        val way = StrategySelector.select(feature("google_assistant"), shizuku)!!
+        assertEquals(PackageStateCell("com.hihonor.magicvoice"), way.changes(shizuku).first().cell)
+        // With LSPosed it can stay.
+        val hooked = StrategySelector.select(feature("google_assistant"), Phone("magicos"))!!
+        assertEquals(HookFlagCell(HookFlags.KEEP_ASSISTANT), hooked.changes(Phone("magicos")).first().cell)
         val without = Phone("magicos", installed = { it != "com.hihonor.magicvoice" })
         assertEquals("shell", StrategySelector.select(feature("google_assistant"), without)?.id)
         assertEquals("shell", StrategySelector.select(feature("google_assistant"), Phone("hyperos"))?.id)

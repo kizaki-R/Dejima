@@ -66,7 +66,7 @@ private class SystemServer(private val runtime: HookRuntime, private val loader:
     @Volatile private var level = BootLevel.NOTHING
     private val installed = mutableSetOf<SystemHook>()
 
-    private val hooks = listOf(CnMarkerHook(), PushWakeHook(callers), PushUnfreezeHook(worker), PowerKeyHook())
+    private val hooks = listOf(CnMarkerHook(), PushWakeHook(callers), PushUnfreezeHook(worker), PowerKeyHook(), AssistantGuardHook(callers))
     private val settings = SettingsHook(callers, mayHide = { level == BootLevel.FULL }, onConfig = { worker.post { update(it) } }, status = ::statusText)
 
     fun start() {

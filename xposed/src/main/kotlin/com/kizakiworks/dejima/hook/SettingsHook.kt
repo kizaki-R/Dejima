@@ -12,6 +12,7 @@ import com.kizakiworks.dejima.prefs.HookChannel
 import com.kizakiworks.dejima.prefs.HookConfig
 import com.kizakiworks.dejima.prefs.HookContract
 import com.kizakiworks.dejima.prefs.HookFlags
+import java.lang.reflect.Method
 
 /** What selected apps get to see instead of the real settings. */
 object StealthRules {
@@ -46,6 +47,14 @@ object StealthRules {
     }
 }
 
+internal fun providerTransport(): Class<*> = Class.forName("android.content.ContentProvider\$Transport")
+
+/** Leading parameters differ between Android versions; authority, method, arg and extras always come last. */
+internal fun settingsCall(): Method? = providerTransport().methods("call") { m ->
+    m.returnType == Bundle::class.java && m.parameterCount >= 4 && m.parameterTypes.last() == Bundle::class.java &&
+        m.parameterTypes.takeLast(4).dropLast(1).all { it == String::class.java }
+}.singleOrNull()
+
 /**
  * Sits on the settings provider. It answers Dejima's own two methods and, when asked to, hides the developer
  * switches from the apps the user picked. Nothing is changed in the settings themselves.
@@ -67,12 +76,7 @@ class SettingsHook(
 
     override fun install(runtime: HookRuntime, loader: ClassLoader): Int {
         signer()
-        val transport = Class.forName("android.content.ContentProvider\$Transport")
-        // Leading parameters differ between Android versions; authority, method, arg and extras always come last.
-        val method = transport.methods("call") { m ->
-            m.returnType == Bundle::class.java && m.parameterCount >= 4 && m.parameterTypes.last() == Bundle::class.java &&
-                m.parameterTypes.takeLast(4).dropLast(1).all { it == String::class.java }
-        }.singleOrNull() ?: return 0
+        val method = settingsCall() ?: return 0
         val last = method.parameterCount - 1
         runtime.before(method, "settings") { call ->
             if (call.args[last - 3] != HookChannel.AUTHORITY) return@before Decision.Continue
@@ -89,7 +93,7 @@ class SettingsHook(
         // After repeated crashes only the status channel is worth the risk.
         if (!mayHide()) return 1
         // Optional extras: other ways to read the same values.
-        runCatching { hookQuery(runtime, transport) }.onFailure { runtime.note("settings/query", it) }
+        runCatching { hookQuery(runtime, providerTransport()) }.onFailure { runtime.note("settings/query", it) }
         runCatching { hookAccessibility(runtime, loader) }.onFailure { runtime.note("settings/accessibility", it) }
         return 1
     }
