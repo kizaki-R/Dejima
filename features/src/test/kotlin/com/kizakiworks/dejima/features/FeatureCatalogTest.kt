@@ -4,13 +4,17 @@ import com.kizakiworks.dejima.api.AppFlagCell
 import com.kizakiworks.dejima.api.Capability
 import com.kizakiworks.dejima.api.Cell
 import com.kizakiworks.dejima.api.CellRead
+import com.kizakiworks.dejima.api.Change
 import com.kizakiworks.dejima.api.CommandCell
+import com.kizakiworks.dejima.api.DefaultImeCell
 import com.kizakiworks.dejima.api.DeviceInfo
 import com.kizakiworks.dejima.api.DozeWhitelistCell
 import com.kizakiworks.dejima.api.EnvironmentStatus
 import com.kizakiworks.dejima.api.Feature
 import com.kizakiworks.dejima.api.FeatureContext
+import com.kizakiworks.dejima.api.HealthState
 import com.kizakiworks.dejima.api.HookFlagCell
+import com.kizakiworks.dejima.api.ImeEnabledCell
 import com.kizakiworks.dejima.api.PackageStateCell
 import com.kizakiworks.dejima.api.RoleCell
 import com.kizakiworks.dejima.api.RomRegion
@@ -39,13 +43,19 @@ class FeatureCatalogTest {
         val options: Map<String, String> = emptyMap(),
         val values: Map<Cell, String?> = emptyMap(),
         val locked: Set<String> = emptySet(),
+        val privileged: Boolean = true,
+        val missingConfig: List<String>? = emptyList(),
+        val version: String = "1",
     ) : FeatureContext {
-        override val device = DeviceInfo("m", "b", "x", sdk, "f", rom, rom, "1", region, 1200)
+        override val device = DeviceInfo("m", "b", "x", sdk, "f", rom, rom, version, region, 1200)
         override fun selection(key: String) = picks
         override fun option(featureId: String, key: String) = options["$featureId/$key"]
         override fun isInstalled(pkg: String) = installed(pkg)
         override fun hasSystemFeature(name: String) = name in features
         override fun hasService(component: String) = installed(component.substringBefore('/'))
+        override fun holdsPermission(pkg: String, permission: String) = privileged
+        override val missingGoogleConfig = missingConfig
+        override fun keyboards(pkg: String) = listOf("$pkg/.Ime")
         override fun mayDisable(pkg: String) = pkg !in locked
         override suspend fun read(cell: Cell): CellRead = CellRead.Known(values[cell])
     }
@@ -165,5 +175,38 @@ class FeatureCatalogTest {
             mode = WorkingMode.ROOT, shizuku = ShizukuState.READY, rootGranted = true, hasSecureSettings = true,
             bootModuleActive = true, lsposedConnected = true, systemHookLoaded = true,
         ).also { check(it.capabilities == Capability.entries.toSet()) }
+    }
+
+    @Test fun googleConfigSaysWhatIsMissing() = runTest {
+        val config = feature("google_config")
+        assertEquals(HealthState.HEALTHY, config.diagnose(Phone())?.state)
+        assertEquals(HealthState.UNKNOWN, config.diagnose(Phone(missingConfig = null))?.state)
+        val open = Phone(missingConfig = listOf("allow-in-power-save"))
+        assertEquals("allow-in-power-save", config.diagnose(open)?.detail)
+        assertEquals(SupportLevel.POSSIBLE, config.strategies.single().support(open))
+        // Permissions cannot be added, so there is nothing to offer.
+        val plain = Phone(privileged = false)
+        assertEquals(HealthState.WARNING, config.diagnose(plain)?.state)
+        assertEquals(SupportLevel.NOT_NEEDED, config.strategies.single().support(plain))
+    }
+
+    @Test fun theCurrentKeyboardIsNeverHidden() = runTest {
+        val way = feature("tool_keyboard_hide").strategies.single()
+        val phone = Phone(picks = setOf("a.one", "b.two"), values = mapOf(DefaultImeCell to "a.one/.Ime"))
+        assertEquals(listOf(Change(ImeEnabledCell("b.two/.Ime"), null)), way.changes(phone))
+    }
+
+    @Test fun hidingWorksWithoutLsposed() {
+        val shizuku = Phone("coloros", env = EnvironmentStatus(mode = WorkingMode.SHIZUKU, shizuku = ShizukuState.READY))
+        listOf("system_hide_developer", "system_hide_accessibility").forEach {
+            assertEquals("watch", StrategySelector.select(feature(it), shizuku)?.id)
+            assertEquals("hook", StrategySelector.select(feature(it), Phone("coloros"))?.id)
+        }
+    }
+
+    @Test fun onlyTheTriedVersionCountsAsConfirmed() {
+        val way = feature("google_power_key").strategies.first()
+        assertEquals(SupportLevel.VERIFIED, way.support(Phone("magicos", version = "MagicOS_11.0.0")))
+        assertEquals(SupportLevel.POSSIBLE, way.support(Phone("magicos", version = "MagicOS_10.0.0")))
     }
 }

@@ -21,7 +21,9 @@ object HookFlags {
     const val HIDE_DEVELOPER = "hide_developer"
     const val POWER_KEY_ASSISTANT = "power_key_assistant"
     const val KEEP_ASSISTANT = "keep_assistant"
-    val ALL = setOf(PUSH_WAKE, PUSH_UNFREEZE, REMOVE_CN_MARKER, HIDE_DEVELOPER, POWER_KEY_ASSISTANT, KEEP_ASSISTANT)
+    const val NAVIGATION_SEARCH = "navigation_search"
+
+    val ALL = setOf(PUSH_WAKE, PUSH_UNFREEZE, REMOVE_CN_MARKER, HIDE_DEVELOPER, POWER_KEY_ASSISTANT, KEEP_ASSISTANT, NAVIGATION_SEARCH)
 }
 
 /** The full configuration, published as one JSON value so a hook never sees a half written state. */

@@ -14,7 +14,6 @@ import com.topjohnwu.superuser.ipc.RootService
 import java.io.ByteArrayOutputStream
 import java.io.InputStream
 import java.util.concurrent.ConcurrentHashMap
-import java.util.concurrent.TimeUnit
 import kotlin.concurrent.thread
 import kotlin.system.exitProcess
 
@@ -64,7 +63,10 @@ open class PrivilegedServiceImpl internal constructor(private val ownerUid: Int)
         val feeder = thread(name = "dejima-stdin") {
             runCatching { process.outputStream.use { sink -> input?.copyTo(sink) } }
         }
-        val finished = process.waitFor(timeoutMs, TimeUnit.MILLISECONDS)
+        // With a time limit, Android's own waitFor only looks every 100 ms. A check-up runs dozens of commands.
+        val waiter = thread(name = "dejima-wait") { process.waitFor() }
+        waiter.join(timeoutMs.coerceAtLeast(1))
+        val finished = !waiter.isAlive
         if (!finished) process.destroyForcibly()
         feeder.join(JOIN_MS)
         val exit = if (finished) process.exitValue() else CommandResult.EXIT_TIMEOUT

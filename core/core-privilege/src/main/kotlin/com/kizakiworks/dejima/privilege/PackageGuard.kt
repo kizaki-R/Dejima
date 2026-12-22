@@ -9,6 +9,7 @@ import android.net.Uri
 import android.provider.Settings
 import android.provider.Telephony
 import android.telecom.TelecomManager
+import android.view.inputmethod.InputMethodManager
 import android.webkit.WebView
 import com.kizakiworks.dejima.api.Identifiers
 import com.kizakiworks.dejima.rom.PreinstalledApps
@@ -34,6 +35,10 @@ class PackageGuard @Inject constructor(
         return runCatching { pm.getServiceInfo(name, 0).isEnabled && pm.getApplicationInfo(name.packageName, 0).enabled }
             .getOrDefault(false)
     }
+
+    /** As Android itself lists them, which leaves out what a system uses on its own, such as a password keyboard. */
+    fun keyboards(pkg: String? = null): List<String> =
+        context.getSystemService(InputMethodManager::class.java).inputMethodList.filter { pkg == null || it.packageName == pkg }.map { it.id }
 
     /** Every installed app that may be switched off. */
     fun candidates(): Map<String, DisableLevel> {

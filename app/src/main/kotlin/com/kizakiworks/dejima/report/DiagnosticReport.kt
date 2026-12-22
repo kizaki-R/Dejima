@@ -10,6 +10,7 @@ import com.kizakiworks.dejima.api.HookAppCell
 import com.kizakiworks.dejima.api.PackageStateCell
 import com.kizakiworks.dejima.api.SettingListItemCell
 import com.kizakiworks.dejima.api.StandbyBucketCell
+import com.kizakiworks.dejima.api.WatchAppCell
 import com.kizakiworks.dejima.privilege.DeviceRepository
 import com.kizakiworks.dejima.privilege.EnvironmentRepository
 import com.kizakiworks.dejima.privilege.FeatureRuntime
@@ -31,6 +32,7 @@ class DiagnosticReport @Inject constructor(
     private val rootModule: RootModuleManager,
     private val executor: ModeAwareExecutor,
     private val choices: UserChoices,
+    private val crashes: CrashLog,
     @param:ApplicationContext private val context: Context,
 ) {
     fun create(): String {
@@ -60,17 +62,29 @@ class DiagnosticReport @Inject constructor(
                 appendLine("written by another version: ${runtime.snapshots.unreadable}")
             }.onFailure { appendLine("unreadable: ${it.message}") }
             appendLine()
+            appendLine("[last crash]")
+            appendLine(crashes.last() ?: "none")
+            appendLine()
             appendLine("[commands]")
-            executor.auditLog.value.forEach { r ->
-                appendLine("${r.timestamp} exit=${r.exitCode} ${r.durationMs}ms ${r.command.display().replace('\n', ' ').take(200)}")
-                val output = r.stderr.ifBlank { r.stdout }.trim()
-                if (!r.isSuccess && output.isNotEmpty()) appendLine("    ${output.take(300)}")
-            }
+            append(commandLines())
         }
-        return Redactor(
-            sensitivePackages = privateApps(), keep = setOfNotNull(device.romVersion, device.fingerprint), values = privateValues(),
-        ).redact(text)
+        return redact(text)
     }
+
+    /** Only the command log, with the same things removed. */
+    fun commands(): String = redact(commandLines())
+
+    private fun commandLines() = buildString {
+        executor.auditLog.value.forEach { r ->
+            appendLine("${r.timestamp} exit=${r.exitCode} ${r.durationMs}ms ${r.command.display().replace('\n', ' ').take(200)}")
+            val output = r.stderr.ifBlank { r.stdout }.trim()
+            if (!r.isSuccess && output.isNotEmpty()) appendLine("    ${output.take(300)}")
+        }
+    }
+
+    private fun redact(text: String) = Redactor(
+        sensitivePackages = privateApps(), keep = setOfNotNull(devices.info.romVersion, devices.info.fingerprint), values = privateValues(),
+    ).redact(text)
 
     /** Which apps someone uses is private, no matter how a name got into the text. */
     private fun privateApps(): Set<String> {
@@ -84,6 +98,7 @@ class DiagnosticReport @Inject constructor(
                 is PackageStateCell -> cell.pkg
                 is AppLocaleCell -> cell.pkg
                 is HookAppCell -> cell.pkg
+                is WatchAppCell -> cell.pkg
                 is SettingListItemCell -> cell.item
                 else -> null
             }

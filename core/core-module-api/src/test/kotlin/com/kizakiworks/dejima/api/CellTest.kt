@@ -34,9 +34,9 @@ class CellTest {
     @Test fun appOpParsesAllKnownShapes() {
         val cell = AppOpCell("a.b", "RUN_ANY_IN_BACKGROUND")
         val default = cell.parse("No operations.\nDefault mode: allow\n") as CellRead.Known
-        assertEquals("default", default.value)
+        assertEquals("allow", default.value)
+        assertEquals("default", (cell.parse("RUN_ANY_IN_BACKGROUND: default") as CellRead.Known).effective)
         assertTrue(cell.satisfies(default, "allow"))
-        assertTrue(cell.satisfies(default, null))
         val own = cell.parse("RUN_ANY_IN_BACKGROUND: ignore; rejectTime=+1s ago") as CellRead.Known
         assertEquals("ignore", own.value)
         assertFalse(cell.satisfies(own, "allow"))

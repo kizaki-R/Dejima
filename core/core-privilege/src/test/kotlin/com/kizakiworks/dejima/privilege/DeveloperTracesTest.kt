@@ -1,0 +1,104 @@
+package com.kizakiworks.dejima.privilege
+
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
+import org.junit.Before
+import org.junit.Rule
+import org.junit.Test
+import org.junit.rules.TemporaryFolder
+import java.io.File
+
+class DeveloperTracesTest {
+    @get:Rule val folder = TemporaryFolder()
+    private lateinit var file: File
+    private val phone = mutableMapOf(
+        DeveloperTraces.DEVELOPER to "1", DeveloperTraces.ADB to "1",
+        DeveloperTraces.ACCESSIBILITY to "a.b/.C", DeveloperTraces.ACCESSIBILITY_ON to "1",
+    )
+    private val before get() = phone.toMap()
+    private var refuses: String? = null
+    private val settings = object : TraceSettings {
+        override fun read(key: String) = phone[key]
+        override fun write(key: String, value: String): Boolean {
+            if (key == refuses) return false
+            phone[key] = value
+            return true
+        }
+    }
+
+    private fun traces(adb: Boolean = true) = DeveloperTraces(settings, file) { adb }
+
+    @Before fun setUp() { file = File(folder.root, "state") }
+
+    @Test fun hidesOnlyWhatWasAskedAndPutsItBack() {
+        val start = before
+        val traces = traces()
+        traces.hide(developer = true, accessibility = false)
+        assertEquals("0", phone[DeveloperTraces.DEVELOPER])
+        assertEquals("0", phone[DeveloperTraces.ADB])
+        assertEquals("a.b/.C", phone[DeveloperTraces.ACCESSIBILITY])
+        assertTrue(traces.isHiding)
+        traces.hide(developer = false, accessibility = true)
+        assertEquals("", phone[DeveloperTraces.ACCESSIBILITY])
+        traces.restore()
+        assertEquals(start, phone)
+        assertFalse(traces.isHiding || file.exists())
+    }
+
+    @Test fun usbDebuggingStaysOnWhereEverythingDependsOnIt() {
+        traces(adb = false).hide(developer = true, accessibility = false)
+        assertEquals("1", phone[DeveloperTraces.ADB])
+        assertEquals("0", phone[DeveloperTraces.DEVELOPER])
+    }
+
+    @Test fun whatWasOffStaysOff() {
+        phone[DeveloperTraces.ADB] = "0"
+        val traces = traces()
+        traces.hide(developer = true, accessibility = false)
+        traces.restore()
+        assertEquals("0", phone[DeveloperTraces.ADB])
+        assertEquals("1", phone[DeveloperTraces.DEVELOPER])
+    }
+
+    @Test fun aNewProcessFinishesTheWork() {
+        val start = before
+        traces().hide(developer = true, accessibility = true)
+        val next = traces()
+        assertTrue(next.isHiding)
+        next.restore()
+        assertEquals(start, phone)
+    }
+
+    @Test fun servicesSwitchedOnMeanwhileAreKept() {
+        val traces = traces()
+        traces.hide(developer = false, accessibility = true)
+        phone[DeveloperTraces.ACCESSIBILITY] = "x.y/.Z"
+        traces.hide(developer = false, accessibility = true)
+        assertEquals("", phone[DeveloperTraces.ACCESSIBILITY])
+        phone[DeveloperTraces.ACCESSIBILITY] = "p.q/.R"
+        traces.restore()
+        assertEquals("a.b/.C:x.y/.Z:p.q/.R", phone[DeveloperTraces.ACCESSIBILITY])
+    }
+
+    @Test fun aRefusedRestoreIsTriedAgain() {
+        val traces = traces()
+        traces.hide(developer = true, accessibility = false)
+        refuses = DeveloperTraces.ADB
+        traces.restore()
+        assertTrue(traces.isHiding)
+        refuses = null
+        traces.restore()
+        assertEquals("1", phone[DeveloperTraces.ADB])
+        assertFalse(traces.isHiding)
+    }
+
+    @Test fun readsTheAppFromEventLines() {
+        assertEquals("com.example.bank", DeveloperTraces.openedApp("[0,28717155,1156,com.example.bank/.Main,android.intent.action.VIEW,NULL,http://a.b/c,1]"))
+        assertEquals("com.example.bank", DeveloperTraces.openedApp("[0,com.example.bank/com.example.Main,resumeTopActivity - onActivityStateChanged]"))
+        assertNull(DeveloperTraces.openedApp("--------- beginning of events"))
+        assertTrue("--uid=1000" in DeveloperTraces.logCommand(0, 33))
+        assertFalse("--uid=1000" in DeveloperTraces.logCommand(0, 32))
+    }
+}

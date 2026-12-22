@@ -16,6 +16,7 @@ Please say whether you tried a feature for real. “The switch turned green” a
 | `versionProps` | Where the version is read from, first match wins |
 | `regionRules` | Which property tells a mainland system from an international one. Use what describes the installed system, not the hardware. |
 | `assistantPackages` | The brand's own assistant, with a source |
+| `settingsScreens` | Pages of the brand's own background limits, with a source. The first one that exists is offered. |
 | `protectedPackages` | Packages that must never be switched off. They are protected on every phone. |
 
 Add the output of `getprop` that your rule is based on to the pull request, without serial numbers.

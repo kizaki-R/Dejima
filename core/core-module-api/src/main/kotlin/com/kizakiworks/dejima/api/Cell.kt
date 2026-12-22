@@ -122,8 +122,10 @@ data class AppOpCell(val pkg: String, val op: String, val user: Int = 0) : Comma
         val own = lines.firstNotNullOfOrNull { l -> PKG_MODE.find(l)?.takeIf { sameOp(it.groupValues[1]) }?.groupValues?.get(2) }
         return when {
             own != null -> CellRead.Known(own, uid ?: own)
-            uid != null -> CellRead.Known("default", uid)
-            fallback != null -> CellRead.Known("default", fallback)
+            // Writing "default" would not undo anything: it is a mode of its own, which counts as "not allowed" for
+            // background limits. The mode Android falls back to is what has to be put back.
+            uid != null -> CellRead.Known(fallback ?: "default", uid)
+            fallback != null -> CellRead.Known(fallback)
             lines.any { it == "No operations." } -> CellRead.Known("default")
             else -> CellRead.Unknown("unrecognised appops output")
         }
@@ -369,6 +371,18 @@ data class ModuleComponentCell(val component: String) : Cell {
 @SerialName("app_flag")
 data class AppFlagCell(val flag: String) : Cell {
     override val id get() = "app/$flag"
+}
+
+/** What the background part does for an app while it is in use. */
+@Serializable
+enum class WatchList { DEVELOPER, ACCESSIBILITY }
+
+/** An app the background part looks out for. Values: "1" or null. */
+@Serializable
+@SerialName("watch_app")
+data class WatchAppCell(val list: WatchList, val pkg: String) : Cell {
+    init { requirePackage(pkg) }
+    override val id get() = "watch/$list/$pkg"
 }
 
 /** Notification access for one listener service. Values: "1" or null. */

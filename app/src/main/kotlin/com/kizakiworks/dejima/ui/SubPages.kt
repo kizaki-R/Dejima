@@ -1,9 +1,11 @@
 package com.kizakiworks.dejima.ui
 
+import android.content.Intent
 import android.os.Build
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
@@ -14,19 +16,23 @@ import androidx.compose.foundation.text.selection.SelectionContainer
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.unit.dp
+import androidx.core.net.toUri
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.kizakiworks.dejima.BuildConfig
 import com.kizakiworks.dejima.MainViewModel
@@ -37,9 +43,22 @@ import com.kizakiworks.dejima.api.HealthState
 @Composable
 fun CommandsPage(model: MainViewModel, insets: PaddingValues) {
     val log by model.executor.auditLog.collectAsStateWithLifecycle()
+    var query by rememberSaveable { mutableStateOf("") }
+    val save = rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("text/plain")) { it?.let(model::saveCommands) }
+    val shown = remember(log, query) {
+        val text = query.trim()
+        log.asReversed().filter { r -> text.isEmpty() || listOf(r.command.display(), r.stdout, r.stderr).any { it.contains(text, true) } }
+    }
     PanelGrid(pagePadding(insets)) {
         fullWidth("intro") { BodyText(stringResource(if (log.isEmpty()) R.string.commands_empty else R.string.commands_text)) }
-        log.asReversed().forEach { result ->
+        if (log.isNotEmpty()) fullWidth("search") {
+            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                OutlinedTextField(query, { query = it }, Modifier.fillMaxWidth(), label = { Text(stringResource(R.string.commands_search)) }, singleLine = true)
+                OutlinedButton({ save.launch("dejima-commands.txt") }) { Text(stringResource(R.string.action_save)) }
+                if (shown.isEmpty()) BodyText(stringResource(R.string.commands_none))
+            }
+        }
+        shown.forEach { result ->
             item {
                 Panel {
                     SelectionContainer { CodeText(result.command.display()) }
@@ -54,6 +73,7 @@ fun CommandsPage(model: MainViewModel, insets: PaddingValues) {
 
 @Composable
 fun AboutPage(model: MainViewModel, insets: PaddingValues) {
+    val context = LocalContext.current
     val dynamic by model.dynamicColor.collectAsStateWithLifecycle()
     val saveReport = rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("text/plain")) { it?.let(model::saveReport) }
     val saveBackup = rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("application/json")) { it?.let(model::saveBackup) }
@@ -66,6 +86,10 @@ fun AboutPage(model: MainViewModel, insets: PaddingValues) {
                 FactRow(stringResource(R.string.about_version), "${BuildConfig.VERSION_NAME} (${BuildConfig.VERSION_CODE})")
                 FactRow(stringResource(R.string.about_license), "GPL-3.0")
                 BodyText(stringResource(R.string.about_privacy))
+                BodyText(stringResource(R.string.about_updates))
+                OutlinedButton({ runCatching { context.startActivity(Intent(Intent.ACTION_VIEW, PROJECT.toUri())) } }) {
+                    Text(stringResource(R.string.about_project))
+                }
             }
         }
         item("report") {
@@ -129,6 +153,8 @@ fun AboutPage(model: MainViewModel, insets: PaddingValues) {
         }
     }
 }
+
+private const val PROJECT = "https://github.com/kizaki-R/Dejima"
 
 /** Names and licences are the same in every language. The full texts are in NOTICE. */
 private const val CREDITS = """fcmfix (kooritea), MIT

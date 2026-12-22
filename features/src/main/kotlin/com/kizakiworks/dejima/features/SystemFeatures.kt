@@ -15,6 +15,8 @@ import com.kizakiworks.dejima.api.ModuleComponentCell
 import com.kizakiworks.dejima.api.PackageStateCell
 import com.kizakiworks.dejima.api.Risk
 import com.kizakiworks.dejima.api.SupportLevel
+import com.kizakiworks.dejima.api.WatchAppCell
+import com.kizakiworks.dejima.api.WatchList
 import com.kizakiworks.dejima.prefs.HookFlags
 import com.kizakiworks.dejima.privilege.ShizukuConnection
 import com.kizakiworks.dejima.rootmodule.ModuleLayout
@@ -35,10 +37,14 @@ internal fun systemFeatures(): List<Feature> = listOf(
             ) { listOf(Change(ModuleComponentCell(ModuleLayout.START_SHIZUKU), "1")) },
         ),
     ),
-    hiding("system_hide_developer", R.string.system_developer_title, R.string.system_developer_text, null, Risk.MEDIUM, HookList.STEALTH),
+    hiding(
+        "system_hide_developer", R.string.system_developer_title, R.string.system_developer_text, null, Risk.MEDIUM,
+        HookList.STEALTH, WatchList.DEVELOPER, R.string.system_developer_watch,
+    ),
     hiding(
         "system_hide_accessibility", R.string.system_accessibility_title, R.string.system_accessibility_text,
-        R.string.system_accessibility_warning, Risk.HIGH, HookList.STEALTH_ACCESSIBILITY,
+        R.string.system_accessibility_warning, Risk.HIGH,
+        HookList.STEALTH_ACCESSIBILITY, WatchList.ACCESSIBILITY, R.string.system_accessibility_watch,
     ),
     Definition(
         "system_debloat", SYSTEM, R.string.system_debloat_title, R.string.system_debloat_text,
@@ -51,11 +57,19 @@ internal fun systemFeatures(): List<Feature> = listOf(
     ),
 )
 
-private fun hiding(id: String, title: Int, text: Int, warning: Int?, risk: Risk, list: HookList) = Definition(
+private fun hiding(
+    id: String, title: Int, text: Int, warning: Int?, risk: Risk, list: HookList, watch: WatchList, watchWarning: Int,
+) = Definition(
     id, SYSTEM, title, text, picksApps = true, warningRes = warning,
     strategies = listOf(
         Way("hook", R.string.way_hook, setOf(Capability.HOOK_SYSTEM), risk, support = { SupportLevel.POSSIBLE }) { ctx: FeatureContext ->
             ctx.selection(id).sorted().map { Change(HookAppCell(list, it), "1") } + Change(HookFlagCell(HookFlags.HIDE_DEVELOPER), "1")
+        },
+        Way(
+            "watch", R.string.way_watch, setOf(Capability.SHELL), risk, warningRes = watchWarning,
+            support = { if (it.seenOnMagicOs11()) SupportLevel.VERIFIED else SupportLevel.POSSIBLE },
+        ) { ctx ->
+            ctx.selection(id).sorted().map { Change(WatchAppCell(watch, it), "1") }
         },
     ),
 )

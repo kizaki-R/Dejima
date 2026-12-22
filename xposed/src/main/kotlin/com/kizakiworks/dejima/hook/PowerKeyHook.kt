@@ -3,7 +3,6 @@ package com.kizakiworks.dejima.hook
 import android.content.ContentResolver
 import android.os.Binder
 import android.os.Bundle
-import android.os.IBinder
 import android.os.SystemClock
 import android.provider.Settings
 import com.kizakiworks.dejima.prefs.HookFlags
@@ -89,7 +88,8 @@ class PowerKeyHook : SystemHook(HookFlags.POWER_KEY_ASSISTANT) {
             if (Settings.Global.getInt(resolver, Settings.Global.DEVICE_PROVISIONED, 0) == 0) return false
             val service = assistantOfCurrentUser(resolver)
             if (service?.startsWith("$GOOGLE_APP/") != true) return false
-            if (!showSession()) return false
+            val extras = Bundle().apply { putInt("invocation_type", LONG_PRESS_POWER) }
+            if (!VoiceSession.show("showSessionForActiveService", extras, WITH_ASSIST_AND_SCREENSHOT)) return false
             lastPress.set(now)
             runtime.hit(flag)
             return true
@@ -107,23 +107,6 @@ class PowerKeyHook : SystemHook(HookFlags.POWER_KEY_ASSISTANT) {
             .getMethod("getStringForUser", ContentResolver::class.java, String::class.java, Int::class.javaPrimitiveType)
             .invoke(null, resolver, "voice_interaction_service", user) as? String
     }.getOrElse { Settings.Secure.getString(resolver, "voice_interaction_service") }
-
-    private fun showSession(): Boolean {
-        val binder = Class.forName("android.os.ServiceManager").getMethod("getService", String::class.java)
-            .invoke(null, "voiceinteraction") as? IBinder ?: return false
-        val type = Class.forName("com.android.internal.app.IVoiceInteractionManagerService")
-        val service = Class.forName("${type.name}\$Stub").getMethod("asInterface", IBinder::class.java).invoke(null, binder)
-        // Later versions insert an attribution tag. Everything besides the bundle and the flags may be null.
-        val method = type.methods.single { it.name == "showSessionForActiveService" }
-        val args = method.parameterTypes.map { p ->
-            when (p) {
-                Bundle::class.java -> Bundle().apply { putInt("invocation_type", LONG_PRESS_POWER) }
-                Int::class.javaPrimitiveType -> WITH_ASSIST_AND_SCREENSHOT
-                else -> null
-            }
-        }
-        return method.invoke(service, *args.toTypedArray()) == true
-    }
 
     private companion object {
         const val GOOGLE_APP = "com.google.android.googlequicksearchbox"

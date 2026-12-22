@@ -10,6 +10,7 @@ import android.provider.Settings
 import androidx.core.content.edit
 import com.kizakiworks.dejima.api.SettingListItemCell
 import com.kizakiworks.dejima.api.ShizukuState
+import com.kizakiworks.dejima.api.WatchList
 import com.kizakiworks.dejima.api.WorkingMode
 import com.kizakiworks.dejima.prefs.ListSetting
 import com.kizakiworks.dejima.safety.SnapshotEntry
@@ -22,6 +23,7 @@ import kotlinx.coroutines.cancel
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withTimeoutOrNull
+import java.util.UUID
 import javax.inject.Inject
 import javax.inject.Singleton
 
@@ -36,6 +38,22 @@ class AppFlags @Inject constructor(@param:ApplicationContext private val context
         prefs.edit(commit = true) { putBoolean(flag, on) }
         if (flag == LIST_GUARD) if (on) armListGuard() else scheduler.cancel(JOB_ID)
     }
+
+    /** What the background part should be doing. */
+    var tasks: WatchTasks
+        get() = WatchTasks(isOn(NAVIGATION_SEARCH), WatchList.entries.associateWith { prefs.getStringSet(it.key, null).orEmpty().toSet() })
+        set(value) = prefs.edit(commit = true) {
+            putBoolean(NAVIGATION_SEARCH, value.navigation)
+            WatchList.entries.forEach { putStringSet(it.key, value.apps(it)) }
+        }
+
+    /** The shell and the app both reach this folder, and other apps cannot list it, so the name must not be known. */
+    val watchFile: String by lazy {
+        val name = prefs.getString(WATCH_FILE, null) ?: UUID.randomUUID().toString().also { prefs.edit(commit = true) { putString(WATCH_FILE, it) } }
+        "/data/local/tmp/$name"
+    }
+
+    private val WatchList.key get() = "watch_${name.lowercase()}"
 
     private val scheduler get() = context.getSystemService(JobScheduler::class.java)
 
@@ -55,6 +73,7 @@ class AppFlags @Inject constructor(@param:ApplicationContext private val context
         const val LIST_GUARD = "list_guard"
         const val DEVELOPER_NOTICES = "developer_notices"
         const val NAVIGATION_SEARCH = "navigation_search"
+        private const val WATCH_FILE = "watch_file"
         private const val JOB_ID = 4201
     }
 }

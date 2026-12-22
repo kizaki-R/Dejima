@@ -17,6 +17,7 @@ import java.util.concurrent.atomic.AtomicBoolean
 
 class ModuleEntry : XposedModule() {
     private val batteryDone = AtomicBoolean()
+    private val systemUiDone = AtomicBoolean()
 
     private fun switchedOff(): Boolean = (systemProperty(HookContract.KILL_SWITCH_PROP) == "1").also {
         if (it) log(Log.WARN, HookContract.LOG_TAG, "switched off by ${HookContract.KILL_SWITCH_PROP}")
@@ -33,20 +34,30 @@ class ModuleEntry : XposedModule() {
     }
 
     override fun onPackageReady(param: XposedModuleInterface.PackageReadyParam) {
-        // This package shares a process with others, so it is usually not the first one to load.
-        if (param.packageName != BATTERY || !batteryDone.compareAndSet(false, true)) return
+        // The battery package shares a process with others, so it is usually not the first one to load.
+        when (param.packageName) {
+            BATTERY -> once(batteryDone, "battery component") { ColorOsBatteryHook(Callers()).install(it, param.classLoader) }
+            SYSTEM_UI -> once(systemUiDone, "system interface") { NavigationSearchHook().install(it, param.classLoader) }
+        }
+    }
+
+    private fun once(done: AtomicBoolean, name: String, install: (HookRuntime) -> Int) {
+        if (!done.compareAndSet(false, true)) return
         try {
             if (switchedOff() || BootGuard(File(BootGuard.PATH), "").isBlocked()) return
             val runtime = HookRuntime(this)
             runtime.loadConfig { runtime.accept(it) }
-            val count = ColorOsBatteryHook(Callers()).install(runtime, param.classLoader)
-            runtime.log(Log.INFO, "battery component: $count hooks")
+            val count = install(runtime)
+            runtime.log(Log.INFO, "$name: $count hooks")
         } catch (t: Throwable) {
-            log(Log.ERROR, HookContract.LOG_TAG, "battery hook failed", t)
+            log(Log.ERROR, HookContract.LOG_TAG, "$name: hook failed", t)
         }
     }
 
-    private companion object { const val BATTERY = "com.oplus.battery" }
+    private companion object {
+        const val BATTERY = "com.oplus.battery"
+        const val SYSTEM_UI = "com.android.systemui"
+    }
 }
 
 /** @param module where Dejima is installed, which changes with every update */

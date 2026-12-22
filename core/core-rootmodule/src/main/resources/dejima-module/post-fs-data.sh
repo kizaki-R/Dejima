@@ -29,12 +29,14 @@ sync
 echo "active $(cat /proc/sys/kernel/random/boot_id)" > "$DATA/state"
 : > "$DATA/overlay.log"
 
-if [ -f "$DATA/on/cn_marker" ] && [ -f "$DATA/overlay/manifest" ]; then
+# $1: folder with the prepared copies and their list
+put_in_place() {
+  [ -f "$1/manifest" ] || return 0
   # Each line: SHA-256 of the copy, SHA-256 of the original, path. After a system update the hash differs and the file is
   # left alone, because an outdated copy could take away something the new system needs.
   while read -r OWN HASH TARGET; do
     [ -n "$TARGET" ] || continue
-    COPY="$DATA/overlay/$OWN.xml"
+    COPY="$1/$OWN.xml"
     if [ ! -f "$COPY" ] || [ ! -f "$TARGET" ]; then
       echo "missing $TARGET" >> "$DATA/overlay.log"
       continue
@@ -55,6 +57,8 @@ if [ -f "$DATA/on/cn_marker" ] && [ -f "$DATA/overlay/manifest" ]; then
     else
       echo "failed $TARGET" >> "$DATA/overlay.log"
     fi
-  done < "$DATA/overlay/manifest"
-fi
+  done < "$1/manifest"
+}
+[ -f "$DATA/on/cn_marker" ] && put_in_place "$DATA/overlay"
+[ -f "$DATA/on/google_config" ] && put_in_place "$DATA/overlay_google"
 exit 0

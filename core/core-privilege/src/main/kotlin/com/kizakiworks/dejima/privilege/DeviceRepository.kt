@@ -9,6 +9,7 @@ import android.view.Display
 import com.kizakiworks.dejima.api.DeviceInfo
 import com.kizakiworks.dejima.rom.DetectedRom
 import com.kizakiworks.dejima.rom.RomProfiles
+import com.kizakiworks.dejima.rom.SettingsScreen
 import dagger.hilt.android.qualifiers.ApplicationContext
 import javax.inject.Inject
 import javax.inject.Singleton
@@ -24,6 +25,9 @@ class DeviceRepository @Inject constructor(@param:ApplicationContext private val
 
     /** Of every brand, so a system that was not recognised is not left without protection. */
     val protectedPackages: Set<String> by lazy { rules.profiles.flatMapTo(mutableSetOf()) { it.protectedPackages } }
+
+    /** The brand's own pages for limits that Android does not know about. */
+    val settingsScreens: List<SettingsScreen> by lazy { rom.profile.settingsScreens }
 
     /** Goes up with every start of the phone. */
     val bootCount: Int get() = Settings.Global.getInt(context.contentResolver, Settings.Global.BOOT_COUNT, 0)

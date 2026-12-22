@@ -21,32 +21,37 @@ Requires Android 10 or newer.
 
 | | Shizuku | Root | LSPosed |
 |---|:-:|:-:|:-:|
+| Show the notification connection and reconnect it | ✓ | ✓ | |
 | Keep Google Play services running | ✓ | ✓ | |
 | Let chosen apps run in the background | ✓ | ✓ | |
 | Let notifications start chosen apps | | | ✓ |
 | Hold the notification connection while the phone sleeps | | | ✓ |
+| Check the system exceptions of Google Play services, and add missing ones | check | ✓ | |
 | Remove the mainland marker that Google apps look for | | ✓ | ✓ |
 | Google as the assistant, also on the power key | ✓ | ✓ | ✓ |
 | Circle to Search | ✓ | ✓ | |
+| Hold the navigation bar for Circle to Search (HONOR) | ✓ | ✓ | ✓ |
 | Google text to speech | ✓ | ✓ | |
 | Switch off preinstalled apps | ✓ | ✓ | |
 | Start Shizuku after every restart | | ✓ | |
-| Hide developer options or accessibility services from chosen apps | | | ✓ |
-| Private DNS, connection check, time server, keyboard, language per app, tablet view | ✓ | ✓ | |
+| Hide developer options or accessibility services from chosen apps | ✓¹ | ✓¹ | ✓ |
+| Private DNS, connection check, time server, keyboards, language per app, tablet view | ✓ | ✓ | |
 | Install an APK without the brand's installer | ✓ | ✓ | |
+
+¹ Without LSPosed they are switched off for the whole phone while such an app is in use, and come back once the screen is off.
 
 Dejima shows on each card whether a feature uses standard Android, may work on your system, or is not supported.
 
 ## State of testing
 
-This is an early version. The standard Android features and the root module were tested on the Android emulator (13 and 16). **Brand specific parts and everything that needs LSPosed have not been confirmed on real phones yet.** They come from reading the work of others and are marked “May work, not tested here” in the app. Reports are very welcome.
+This is an early version. The standard Android features and the root module were tested on the Android emulator (13 and 16). On a real phone, the parts that need Shizuku were tried on an HONOR WIN RT2 with MagicOS 11. **All other brand specific parts and everything that needs LSPosed have not been confirmed on real phones yet.** They come from reading the work of others and are marked “May work, not tested here” in the app. Reports are very welcome.
 
 | System | Recognised | Brand specific changes |
 |---|:-:|---|
 | Xiaomi HyperOS | ✓ | Autostart, protection from freezing, delivery of notifications, power key |
 | OPPO, OnePlus, realme (ColorOS and relatives) | ✓ | Protection from freezing, delivery of notifications, power key |
 | vivo OriginOS | ✓ | Power key |
-| HONOR MagicOS | ✓ | Protection from freezing |
+| HONOR MagicOS | ✓ | Protection from freezing, assistant, navigation bar |
 | Others | | Standard Android features only |
 
 ## Safety

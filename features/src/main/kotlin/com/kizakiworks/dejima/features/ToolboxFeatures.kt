@@ -1,8 +1,10 @@
 package com.kizakiworks.dejima.features
 
+import com.kizakiworks.dejima.api.AppFilter
 import com.kizakiworks.dejima.api.AppFlagCell
 import com.kizakiworks.dejima.api.AppLocaleCell
 import com.kizakiworks.dejima.api.Capability
+import com.kizakiworks.dejima.api.CellRead
 import com.kizakiworks.dejima.api.Change
 import com.kizakiworks.dejima.api.DefaultImeCell
 import com.kizakiworks.dejima.api.DensityCell
@@ -64,6 +66,18 @@ internal fun toolboxFeatures(): List<Feature> = listOf(
             ) {
                 // The short form is how Android prints this keyboard.
                 listOf(Change(ImeEnabledCell(Google.KEYBOARD), "1"), Change(DefaultImeCell, Google.KEYBOARD))
+            },
+        ),
+    ),
+    Definition(
+        "tool_keyboard_hide", TOOLBOX, R.string.tool_keyboard_hide_title, R.string.tool_keyboard_hide_text,
+        picksApps = true, appFilter = AppFilter.KEYBOARD,
+        strategies = listOf(
+            Way("shell", R.string.way_shell, setOf(Capability.SHELL)) { ctx ->
+                // Without a current keyboard nothing could be typed any more.
+                val current = (ctx.read(DefaultImeCell) as? CellRead.Known)?.value
+                ctx.selection("tool_keyboard_hide").sorted().flatMap(ctx::keyboards).filter { it != current }
+                    .map { Change(ImeEnabledCell(it), null) }
             },
         ),
     ),

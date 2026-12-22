@@ -1,0 +1,103 @@
+package com.kizakiworks.dejima.privilege
+
+import java.io.File
+
+/** The settings this part reads and writes, apart so that it can be tested. Keys look like `global/adb_enabled`. */
+internal interface TraceSettings {
+    fun read(key: String): String?
+    fun write(key: String, value: String): Boolean
+}
+
+/**
+ * Switches the traces of developer use off while an app the user picked is in use, and back on once the screen is off.
+ * Waiting for the screen matters: many bank apps sign the user out when these values change while they are running.
+ *
+ * @param file what was changed, so that a new process can finish what an old one could not
+ */
+internal class DeveloperTraces(
+    private val settings: TraceSettings,
+    private val file: File,
+    private val mayStopAdb: () -> Boolean,
+) {
+    private val hidden = LinkedHashMap<String, String>()
+
+    val isHiding: Boolean @Synchronized get() = hidden.isNotEmpty()
+
+    init {
+        runCatching { file.readLines() }.getOrDefault(emptyList()).filter { '=' in it }
+            .forEach { hidden[it.substringBefore('=')] = it.substringAfter('=') }
+    }
+
+    @Synchronized
+    fun hide(developer: Boolean, accessibility: Boolean) {
+        if (developer) {
+            hide(DEVELOPER, "0")
+            // Where Shizuku was started over USB, this would take it down and nothing could be put back.
+            if (mayStopAdb()) hide(ADB, "0")
+        }
+        if (accessibility) {
+            hide(ACCESSIBILITY, "")
+            hide(ACCESSIBILITY_ON, "0")
+        }
+    }
+
+    private fun hide(key: String, off: String) {
+        val now = settings.read(key)
+        if (now.isNullOrEmpty() || now == "null" || now == off) return
+        // Saved first: a phone that dies right after the change must still be able to go back.
+        hidden[key] = hidden[key]?.takeIf { key == ACCESSIBILITY }?.let { join(it, now) } ?: now
+        save()
+        settings.write(key, off)
+    }
+
+    @Synchronized
+    fun restore() {
+        if (hidden.isEmpty()) return
+        val left = hidden.filterNot { (key, before) ->
+            val now = settings.read(key).takeUnless { it == "null" }
+            when {
+                // An app may have switched its own service back on in the meantime.
+                key == ACCESSIBILITY -> settings.write(key, join(before, now.orEmpty()))
+                now == before -> true
+                else -> settings.write(key, before)
+            }
+        }
+        hidden.clear()
+        hidden += left
+        save()
+    }
+
+    private fun join(first: String, second: String) = (first.split(':') + second.split(':')).filter { it.isNotEmpty() }.distinct().joinToString(":")
+
+    private fun save() {
+        runCatching {
+            if (hidden.isEmpty()) file.delete() else {
+                file.writeText(hidden.entries.joinToString("") { "${it.key}=${it.value}\n" })
+                // After a restart the app may have to finish this without Shizuku.
+                file.setReadable(true, false)
+                // Whoever could write here could have settings changed.
+                file.setWritable(false, false)
+                file.setWritable(true, true)
+            }
+        }
+    }
+
+    companion object {
+        const val DEVELOPER = "global/development_settings_enabled"
+        const val ADB = "global/adb_enabled"
+        const val ACCESSIBILITY = "secure/enabled_accessibility_services"
+        const val ACCESSIBILITY_ON = "secure/accessibility_enabled"
+
+        // "am" up to Android 10, "wm" after that. The first is written before the app's own process has started.
+        private val OPENED = listOf("create_activity", "restart_activity", "set_resumed_activity").flatMap { listOf("am_$it", "wm_$it") }
+        private val COMPONENT = Regex("[\\[,]([A-Za-z0-9_.]+)/")
+
+        fun logCommand(sinceMs: Long, sdk: Int): List<String> =
+            listOf("logcat", "-b", "events", "-v", "raw", "-T", LogFollower.since(sinceMs)) +
+                // Older versions cannot filter by writer. The worst a forged line can do is to hide these values.
+                (if (sdk >= 33) listOf("--uid=1000") else emptyList()) + "-s" + OPENED.map { "$it:I" }
+
+        /** The app a line is about, such as `[0,28717155,1156,com.example/.Main,NULL]`. */
+        fun openedApp(line: String): String? = COMPONENT.find(line)?.groupValues?.get(1)
+    }
+}

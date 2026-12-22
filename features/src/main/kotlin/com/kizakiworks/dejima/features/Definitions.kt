@@ -74,6 +74,9 @@ internal fun FeatureContext.brandSupport(vararg roms: String): SupportLevel = wh
     else -> SupportLevel.UNSUPPORTED
 }
 
+/** Ways that were tried on a phone with exactly this system. */
+internal fun FeatureContext.seenOnMagicOs11() = device.romId == "magicos" && "11.0.0" in device.romVersion.orEmpty()
+
 internal object Google {
     const val GMS = "com.google.android.gms"
     const val GSF = "com.google.android.gsf"

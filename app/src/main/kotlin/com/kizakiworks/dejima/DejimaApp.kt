@@ -5,15 +5,16 @@ import com.kizakiworks.dejima.api.ShizukuState
 import com.kizakiworks.dejima.privilege.HookBridge
 import com.kizakiworks.dejima.privilege.Maintenance
 import com.kizakiworks.dejima.privilege.ShizukuConnection
+import com.kizakiworks.dejima.report.CrashLog
 import com.topjohnwu.superuser.Shell
 import dagger.Lazy
 import dagger.hilt.android.HiltAndroidApp
+import javax.inject.Inject
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.flow.filter
 import kotlinx.coroutines.launch
-import javax.inject.Inject
 
 @HiltAndroidApp
 class DejimaApp : Application() {
@@ -27,6 +28,7 @@ class DejimaApp : Application() {
         super.onCreate()
         // The privileged helper runs in its own process and must not start any of this.
         if (getProcessName() != packageName) return
+        CrashLog(this).install()
         Shell.setDefaultBuilder(Shell.Builder.create().setFlags(Shell.FLAG_MOUNT_MASTER).setTimeout(20))
         hooks.get()
         scope.launch {

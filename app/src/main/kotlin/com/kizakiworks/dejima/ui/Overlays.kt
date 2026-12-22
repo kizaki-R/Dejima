@@ -57,7 +57,9 @@ import com.kizakiworks.dejima.api.ModuleComponentCell
 import com.kizakiworks.dejima.api.Risk
 import com.kizakiworks.dejima.api.SettingListItemCell
 import com.kizakiworks.dejima.api.SupportLevel
+import com.kizakiworks.dejima.api.WatchAppCell
 import com.kizakiworks.dejima.privilege.DisableLevel
+import com.kizakiworks.dejima.privilege.PlannedStep
 import com.kizakiworks.dejima.rootmodule.ModuleLayout
 import com.kizakiworks.dejima.safety.StepOutcome
 
@@ -72,6 +74,8 @@ fun Overlays(model: MainViewModel) {
         null -> Unit
         is Overlay.Preview -> PreviewDialog(model, o, busy)
         is Overlay.Applied -> AppliedDialog(model, o)
+        is Overlay.FixPreview -> FixDialog(model, o, busy)
+        is Overlay.Fixed -> FixedDialog(model, o)
         is Overlay.Restored -> RestoredDialog(model, o, busy)
         is Overlay.Picker -> AppPicker(model, o.feature)
         is Overlay.InstallApk -> InstallDialog(model, o)
@@ -103,16 +107,7 @@ private fun PreviewDialog(model: MainViewModel, o: Overlay.Preview, busy: Boolea
                 if (way.risk != Risk.LOW) Tag(riskLabel(way.risk), emphasized = true)
                 if (way.needsReboot) BodyText(stringResource(R.string.preview_reboot))
                 if (open.isNotEmpty() || o.plan.restores.isEmpty()) BodyText(stringResource(if (open.isEmpty()) R.string.preview_all_done else R.string.preview_text))
-                open.forEach { step ->
-                    when (val cell = step.change.cell) {
-                        is ModuleComponentCell -> BodyText(stringResource(if (cell.component == ModuleLayout.CN_MARKER) R.string.step_marker else R.string.step_shizuku))
-                        is HookFlagCell -> BodyText(stringResource(R.string.step_hook))
-                        is AppFlagCell -> BodyText(stringResource(R.string.step_app))
-                        is HookAppCell -> CodeText(cell.pkg)
-                        is SettingListItemCell -> CodeText("${cell.list.id} + ${cell.item}")
-                        else -> CodeText(step.command.orEmpty())
-                    }
-                }
+                PlanSteps(open)
                 if (o.plan.restores.isNotEmpty()) {
                     BodyText(stringResource(R.string.preview_restores))
                     o.plan.restores.forEach { CodeText(it.id) }
@@ -121,6 +116,62 @@ private fun PreviewDialog(model: MainViewModel, o: Overlay.Preview, busy: Boolea
         },
     )
 }
+
+@Composable
+private fun PlanSteps(steps: List<PlannedStep>) {
+    steps.forEach { step ->
+        when (val cell = step.change.cell) {
+            is ModuleComponentCell -> BodyText(
+                stringResource(
+                    when (cell.component) {
+                        ModuleLayout.CN_MARKER -> R.string.step_marker
+                        ModuleLayout.GOOGLE_CONFIG -> R.string.step_google_config
+                        else -> R.string.step_shizuku
+                    },
+                ),
+            )
+            is HookFlagCell -> BodyText(stringResource(R.string.step_hook))
+            is AppFlagCell -> BodyText(stringResource(R.string.step_app))
+            is HookAppCell -> CodeText(cell.pkg)
+            is WatchAppCell -> CodeText(cell.pkg)
+            is SettingListItemCell -> CodeText("${cell.list.id} + ${cell.item}")
+            else -> CodeText(step.command.orEmpty())
+        }
+    }
+}
+
+@Composable
+private fun FixDialog(model: MainViewModel, o: Overlay.FixPreview, busy: Boolean) = AlertDialog(
+    onDismissRequest = { if (!busy) model.close() },
+    confirmButton = { Button({ model.applyAll(o.plans) }, enabled = !busy) { Text(stringResource(R.string.action_apply)) } },
+    dismissButton = { TextButton(model::close, enabled = !busy) { Text(stringResource(R.string.action_cancel)) } },
+    title = { Text(stringResource(R.string.fix_action)) },
+    text = {
+        Column(Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+            BodyText(stringResource(R.string.fix_text))
+            o.plans.forEach { plan ->
+                Text(stringResource(model.runtime.feature(plan.featureId).titleRes), style = MaterialTheme.typography.titleSmall)
+                PlanSteps(plan.steps.filterNot { it.alreadyOk })
+            }
+        }
+    },
+)
+
+@Composable
+private fun FixedDialog(model: MainViewModel, o: Overlay.Fixed) = AlertDialog(
+    onDismissRequest = model::close,
+    confirmButton = { TextButton(model::close) { Text(stringResource(R.string.action_close)) } },
+    title = { Text(stringResource(if (o.results.all { it.second.isSuccess }) R.string.applied_done else R.string.applied_partly)) },
+    text = {
+        Column(Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            o.results.forEach { (plan, report) ->
+                val state = if (report.isSuccess) HealthState.HEALTHY else HealthState.WARNING
+                StatusLine(state, text = stringResource(model.runtime.feature(plan.featureId).titleRes))
+                report.failed.forEach { step -> CodeText(listOfNotNull(step.change.cell.id, step.detail).joinToString("\n")) }
+            }
+        }
+    },
+)
 
 @Composable
 private fun AppliedDialog(model: MainViewModel, o: Overlay.Applied) {
@@ -231,7 +282,7 @@ private fun AppPicker(model: MainViewModel, feature: Feature) {
     val before = remember(feature) { model.choices.selection(feature.selectionKey) }
     var picked by rememberSaveable(feature.id) { mutableStateOf(before) }
     var query by rememberSaveable { mutableStateOf("") }
-    val apps by produceState<List<AppEntry>?>(null, feature) { value = model.appsFor(feature.appFilter) }
+    val apps by produceState<List<AppEntry>?>(null, feature) { value = model.appsFor(feature) }
     val limited = feature.appFilter == AppFilter.SYSTEM
     val full = limited && (picked - before).size >= MAX_SYSTEM_APPS_PER_ROUND
     Scaffold(
@@ -264,7 +315,11 @@ private fun AppPicker(model: MainViewModel, feature: Feature) {
                     val on = app.pkg in picked
                     CheckRow(
                         app.label, app.pkg, on, enabled = on || !full,
-                        trailing = if (app.level == DisableLevel.CAREFUL) stringResource(R.string.picker_careful) else null,
+                        trailing = when {
+                            app.level == DisableLevel.CAREFUL -> stringResource(R.string.picker_careful)
+                            app.usesPush -> stringResource(R.string.picker_push)
+                            else -> null
+                        },
                     ) { picked = if (it) picked + app.pkg else picked - app.pkg }
                 }
             }

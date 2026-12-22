@@ -18,6 +18,10 @@
     <string name="google_core_title">Google 服务完整</string>
     <string name="google_core_text">检查 Google Play 服务、服务框架与 Play 商店是否已安装并启用。</string>
     <string name="google_core_missing">缺少下列组件，Dejima 无法代为安装。请先在手机设置中查找“Google 服务”开关。</string>
+    <string name="google_config_title">Google 服务的系统例外</string>
+    <string name="google_config_text">检查系统文件是否让 Google Play 服务不受省电与流量限制，以及唤醒手机所需的特殊权限是否齐全。有 ROOT 时可以补上缺少的项目。</string>
+    <string name="google_config_missing">系统文件缺少下列项目。没有 ROOT 时，“让 Google 服务保持运行”可以补上最重要的一项。</string>
+    <string name="google_config_privileges">Google Play 服务缺少下列项目。其中的权限只能由系统授予，请在手机设置中查找“Google 服务”开关。</string>
     <string name="google_region_title">移除国行标记</string>
     <string name="google_region_text">国行系统会向 Google App 标明身份，使时间轴、Quick Share、手表配对等功能被关闭。此功能移除该标记。</string>
     <string name="google_region_present">检测到国行标记</string>
@@ -30,7 +34,7 @@
     <string name="google_power_text">打开默认助理，而不是品牌自家助理。关机与紧急手势保持原样。</string>
     <string name="way_watch">后台监听</string>
     <string name="google_navigation_title">长按导航条启动圈定即搜</string>
-    <string name="google_navigation_text">荣耀手机长按底部导航条固定会呼叫 YOYO，这项功能改为打开圈定即搜。请先将 Google 设为助理。会有一个小程序在后台运行；重启后，等 Shizuku 或 Root 可用时就会恢复。</string>
+    <string name="google_navigation_text">荣耀手机长按底部导航条固定会呼叫 YOYO，这项功能改为打开圈定即搜。请先将 Google 设为助理。未使用 LSPosed 时，会有一个小程序在后台运行；重启后，等 Shizuku 或 Root 可用时就会恢复。</string>
     <string name="google_navigation_yoyo">YOYO 仍在启用，会抢先响应。请先用“停用 YOYO”的方式将 Google 设为助理。</string>
     <string name="google_navigation_hidden">导航条目前隐藏，无法长按。请在手机的系统导航设置中开启显示。</string>
     <string name="google_tts_title">使用 Google 语音输出</string>
@@ -40,9 +44,11 @@
     <string name="system_shizuku_warning">Shizuku 会以 ROOT 身份运行，因此你在 Shizuku 中授权的每个 App 都等于取得 ROOT。更新 Shizuku 后请打开一次 Dejima。</string>
     <string name="system_shizuku_missing">请先安装 Shizuku App。</string>
     <string name="system_developer_title">隐藏开发者选项</string>
-    <string name="system_developer_text">你选择的 App 会看到开发者选项与 USB 调试为关闭。应用后请将该 App 完全关闭再打开。若 App 改用其他线索检测，仍可能察觉。</string>
+    <string name="system_developer_text">适用于开发者选项或 USB 调试开启时就无法使用的 App。应用后请将该 App 完全关闭再打开。若 App 改用其他线索检测，仍可能察觉。</string>
+    <string name="system_developer_watch">每当你打开这些 App，整部手机的开发者选项与 USB 调试会真的关闭，屏幕关闭后才会恢复，期间电脑无法通过 USB 访问手机。若 Shizuku 是由电脑启动且无线调试未开启，则 USB 调试会保持开启，以免 Shizuku 中断。Dejima 会一并获得更改系统设置的权限，以便重启后也能恢复。</string>
     <string name="system_accessibility_title">隐藏无障碍服务</string>
-    <string name="system_accessibility_text">你选择的 App 不再看得到开启了哪些无障碍服务。服务在这些 App 内仍可使用，因此 App 仍可能察觉有服务在运行。应用后请将该 App 完全关闭再打开。</string>
+    <string name="system_accessibility_text">适用于无障碍服务开启时就无法使用的 App。应用后请将该 App 完全关闭再打开。若 App 改用其他线索检测，仍可能察觉。</string>
+    <string name="system_accessibility_watch">每当你打开这些 App，所有无障碍服务（包括屏幕阅读器）会真的关闭，屏幕关闭后才会恢复。Dejima 会一并获得更改系统设置的权限，以便重启后也能恢复。</string>
     <string name="system_accessibility_warning">银行用这项检查保护你，避免恶意 App 操控屏幕。请确认你认得这部手机上的每一个无障碍服务再使用。</string>
     <string name="system_debloat_title">停用预装 App</string>
     <string name="system_debloat_text">停用你不需要的 App。不会删除任何东西，随时可以恢复。手机运行所需的 App 无法选取。</string>
@@ -56,6 +62,8 @@
     <string name="tool_time_text">使用各地都能连接的服务器校正时间。</string>
     <string name="tool_keyboard_title">使用 Gboard</string>
     <string name="tool_keyboard_text">启用 Gboard 并设为默认键盘，即使系统把它藏起来也能设置。</string>
+    <string name="tool_keyboard_hide_title">隐藏输入法</string>
+    <string name="tool_keyboard_hide_text">将你选择的输入法从切换列表中移除。当前使用中的输入法一定会保留。</string>
     <string name="tool_language_title">单个 App 语言</string>
     <string name="tool_language_text">为你选择的 App 指定语言。需要 Android 13 以上。</string>
     <string name="tool_tablet_title">暂时使用平板显示</string>

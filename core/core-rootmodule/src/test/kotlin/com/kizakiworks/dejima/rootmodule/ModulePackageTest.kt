@@ -1,13 +1,13 @@
 package com.kizakiworks.dejima.rootmodule
 
+import java.io.ByteArrayInputStream
+import java.io.ByteArrayOutputStream
+import java.util.zip.ZipInputStream
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
-import java.io.ByteArrayInputStream
-import java.io.ByteArrayOutputStream
-import java.util.zip.ZipInputStream
 
 class ModulePackageTest {
     private val path = "/my_region/etc/permissions/com.oplus.features.cn_google_features.xml"
@@ -70,5 +70,26 @@ class ModulePackageTest {
         assertNull(FeatureOverlay.create("/system/etc/permissions/../../x.xml", xml))
         assertNull(FeatureOverlay.create(path, "<permissions/>"))
         assertNull(FeatureOverlay.create(path, "<permissions><feature name=\"cn.google.services\">odd</feature></permissions>"))
+    }
+
+    @Test fun missingGoogleEntriesAreFoundAndAdded() {
+        val plain = "<?xml version=\"1.0\"?>\n<config>\n    <allow-in-power-save package=\"com.android.shell\" />\n</config>\n"
+        val partly = "<config><allow-in-power-save package='com.google.android.gms'/>" +
+            "<!-- <allow-in-data-usage-save package=\"com.google.android.gms\" /> --></config>"
+        assertEquals(GoogleConfig.TAGS, GoogleConfig.missing(listOf(plain)))
+        val missing = GoogleConfig.missing(listOf(plain, partly))
+        assertEquals(listOf("allow-in-data-usage-save", "allow-unthrottled-location"), missing)
+        val copy = GoogleConfig.extend("/system/etc/sysconfig/a.xml", plain, missing)!!
+        assertEquals(emptyList<String>(), GoogleConfig.missing(listOf(copy.content, partly)))
+        assertTrue(copy.content.trim().endsWith("</config>") && "com.android.shell" in copy.content)
+        assertEquals(FeatureOverlay.sha256(plain.toByteArray()), copy.originalHash)
+    }
+
+    @Test fun onlyPlainFilesOfTheSystemPartitionAreExtended() {
+        val config = "<config></config>"
+        assertNull(GoogleConfig.extend("/product/etc/sysconfig/a.xml", config, GoogleConfig.TAGS))
+        assertNull(GoogleConfig.extend("/system/etc/sysconfig/a.xml", "<permissions></permissions>", GoogleConfig.TAGS))
+        assertNull(GoogleConfig.extend("/system/etc/sysconfig/a.xml", "<config><feature name=\"cn.google.services\"/></config>", GoogleConfig.TAGS))
+        assertNull(GoogleConfig.extend("/system/etc/sysconfig/a.xml", config, emptyList()))
     }
 }

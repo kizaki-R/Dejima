@@ -13,6 +13,10 @@
       "assistantPackages": [
         { "name": "com.hihonor.magicvoice", "source": "https://github.com/jackbayliss/bar-search" }
       ],
+      "settingsScreens": [
+        { "kind": "autostart", "packageName": "com.hihonor.systemmanager", "className": "com.hihonor.systemmanager.startupmgr.ui.StartupNormalAppListActivity",
+          "source": "https://github.com/kizaki-R/Dejima" }
+      ],
       "protectedPackages": [
         "com.hihonor.android.launcher", "com.hihonor.systemserver", "com.hihonor.ouc", "com.hihonor.powergenie",
         "com.hihonor.systemmanager", "com.hihonor.android.packageinstaller", "com.hihonor.id", "com.hihonor.push",
@@ -31,6 +35,10 @@
       ],
       "assistantPackages": [
         { "name": "com.miui.voiceassist", "source": "https://github.com/Mangi-11/Eta" }
+      ],
+      "settingsScreens": [
+        { "kind": "autostart", "packageName": "com.miui.securitycenter", "className": "com.miui.permcenter.autostart.AutoStartManagementActivity",
+          "source": "https://github.com/judemanutd/AutoStarter" }
       ],
       "protectedPackages": [
         "com.miui.packageinstaller", "com.miui.securitycenter", "com.miui.securitycore", "com.miui.securityadd",
@@ -52,6 +60,16 @@
       "assistantPackages": [
         { "name": "com.heytap.speechassist", "source": "https://github.com/joeyandu/ColorGoogle" }
       ],
+      "settingsScreens": [
+        { "kind": "autostart", "packageName": "com.oplus.battery", "className": "com.oplus.startupapp.view.StartupAppListActivity",
+          "source": "https://github.com/cr1437/Shizako" },
+        { "kind": "autostart", "packageName": "com.coloros.safecenter", "className": "com.coloros.safecenter.startupapp.StartupAppListActivity",
+          "source": "https://github.com/judemanutd/AutoStarter" },
+        { "kind": "autostart", "packageName": "com.coloros.safecenter", "className": "com.coloros.safecenter.permission.startup.StartupAppListActivity",
+          "source": "https://github.com/judemanutd/AutoStarter" },
+        { "kind": "autostart", "packageName": "com.oneplus.security", "className": "com.oneplus.security.chainlaunch.view.ChainLaunchAppListActivity",
+          "source": "https://github.com/judemanutd/AutoStarter" }
+      ],
       "protectedPackages": [
         "com.oplus.sau", "com.oplus.deepthinker", "com.coloros.weather2", "com.android.launcher", "com.oppo.launcher",
         "com.oplus.battery", "com.oplus.athena", "com.oplus.ota", "com.oplus.exsystemservice", "com.oplus.safecenter",
@@ -70,6 +88,12 @@
       "assistantPackages": [
         { "name": "com.vivo.ai.copilot", "source": "https://github.com/imwangwang/vivo-service" },
         { "name": "com.vivo.agent", "source": "https://github.com/kaiser10669-svg/gemini-origin-os" }
+      ],
+      "settingsScreens": [
+        { "kind": "autostart", "packageName": "com.vivo.permissionmanager", "className": "com.vivo.permissionmanager.activity.BgStartUpManagerActivity",
+          "source": "https://github.com/judemanutd/AutoStarter" },
+        { "kind": "autostart", "packageName": "com.iqoo.secure", "className": "com.iqoo.secure.ui.phoneoptimize.BgStartUpManager",
+          "source": "https://github.com/judemanutd/AutoStarter" }
       ],
       "protectedPackages": [
         "com.bbk.launcher2", "com.iqoo.secure", "com.vivo.pem", "com.bbk.updater", "com.bbk.account", "com.vivo.daemonService",

@@ -1,6 +1,7 @@
 package com.kizakiworks.dejima.privilege
 
 import android.content.Context
+import android.content.pm.PackageManager
 import com.kizakiworks.dejima.api.Capability
 import com.kizakiworks.dejima.api.Cell
 import com.kizakiworks.dejima.api.CellRead
@@ -17,10 +18,13 @@ import com.kizakiworks.dejima.api.SettingListItemCell
 import com.kizakiworks.dejima.api.Strategy
 import com.kizakiworks.dejima.api.StrategySelector
 import com.kizakiworks.dejima.api.SupportLevel
+import com.kizakiworks.dejima.rootmodule.GoogleConfig
 import com.kizakiworks.dejima.safety.ApplyReport
 import com.kizakiworks.dejima.safety.ChangeEngine
 import com.kizakiworks.dejima.safety.RestoreReport
 import dagger.hilt.android.qualifiers.ApplicationContext
+import javax.inject.Inject
+import javax.inject.Singleton
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -28,8 +32,6 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
-import javax.inject.Inject
-import javax.inject.Singleton
 
 @Singleton
 class DejimaContext @Inject constructor(
@@ -47,6 +49,12 @@ class DejimaContext @Inject constructor(
     override fun isInstalled(pkg: String) = runCatching { app.packageManager.getPackageInfo(pkg, 0) }.isSuccess
     override fun hasSystemFeature(name: String) = app.packageManager.hasSystemFeature(name)
     override fun hasService(component: String) = packages.hasService(component)
+    override fun holdsPermission(pkg: String, permission: String) =
+        app.packageManager.checkPermission(permission, pkg) == PackageManager.PERMISSION_GRANTED
+
+    // These files only change with a restart.
+    override val missingGoogleConfig by lazy { SystemConfigFiles.read().takeIf { it.isNotEmpty() }?.let(GoogleConfig::missing) }
+    override fun keyboards(pkg: String) = packages.keyboards(pkg)
     override fun mayDisable(pkg: String) = packages.mayDisable(pkg)
     override suspend fun read(cell: Cell): CellRead = io.read(cell)
 }

@@ -2,6 +2,7 @@ package com.kizakiworks.dejima.ui
 
 import android.content.ComponentName
 import android.content.Intent
+import android.provider.Settings
 import android.widget.Toast
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
@@ -9,6 +10,7 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.lazy.staggeredgrid.items
 import androidx.compose.material3.Button
 import androidx.compose.material3.FilterChip
@@ -18,6 +20,7 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.pluralStringResource
@@ -34,20 +37,31 @@ import com.kizakiworks.dejima.api.HealthState
 import com.kizakiworks.dejima.api.OptionSpec
 import com.kizakiworks.dejima.api.SupportLevel
 import com.kizakiworks.dejima.api.WorkingMode
-import com.kizakiworks.dejima.privilege.CircleToSearch
 import com.kizakiworks.dejima.prefs.HookState
+import com.kizakiworks.dejima.privilege.CircleToSearch
 import com.kizakiworks.dejima.privilege.FeatureState
 import com.kizakiworks.dejima.privilege.ModuleState
 
 @Composable
 fun FeaturePage(model: MainViewModel, category: FeatureCategory, insets: PaddingValues) {
     val states by model.runtime.states.collectAsStateWithLifecycle()
+    val onlyUsable by model.onlyUsable.collectAsStateWithLifecycle()
     // Things that cannot work on this phone go to the end instead of vanishing without a reason.
     val features = model.runtime.features.filter { it.category == category }
         .sortedBy { states[it.id]?.health?.state == HealthState.UNSUPPORTED }
+        .filter { !onlyUsable || states[it.id]?.strategy?.run { missing.isEmpty() && support.canApply } == true || states[it.id]?.applied == true }
     PanelGrid(pagePadding(insets)) {
+        fullWidth("filter") {
+            Row {
+                FilterChip(onlyUsable, { model.setOnlyUsable(!onlyUsable) }, { Text(stringResource(R.string.filter_usable)) })
+            }
+        }
+        if (features.isEmpty()) fullWidth("empty") { BodyText(stringResource(R.string.filter_empty)) }
         when (category) {
-            FeatureCategory.PUSH -> item("diagnostics") { ConnectionPanel(model) }
+            FeatureCategory.PUSH -> {
+                item("diagnostics") { ConnectionPanel(model) }
+                item("limits") { LimitsPanel(model) }
+            }
             FeatureCategory.GOOGLE -> item("search") { SearchPanel() }
             FeatureCategory.SYSTEM -> {
                 item("module") { ModulePanel(model) }
@@ -149,13 +163,52 @@ private fun ChipRow(titleRes: Int, chips: @Composable () -> Unit) {
 @Composable
 private fun ConnectionPanel(model: MainViewModel) {
     val context = LocalContext.current
+    val env by model.environment.status.collectAsStateWithLifecycle()
+    val busy by model.busy.collectAsStateWithLifecycle()
+    val status by model.pushStatus.collectAsStateWithLifecycle()
     Panel {
         PanelTitle(stringResource(R.string.connection_title))
+        status?.let { answer ->
+            val push = answer.getOrNull()
+            when {
+                push == null -> StatusLine(HealthState.UNKNOWN, text = stringResource(R.string.connection_unknown))
+                push.connected -> StatusLine(HealthState.HEALTHY, text = stringResource(R.string.connection_up))
+                else -> StatusLine(HealthState.CRITICAL, text = stringResource(R.string.connection_down))
+            }
+            push?.server?.let { FactRow(stringResource(R.string.connection_server), it) }
+            push?.since?.let { FactRow(stringResource(R.string.connection_since), it) }
+            push?.failedLogins?.let { FactRow(stringResource(R.string.connection_failures), it.toString()) }
+        }
         BodyText(stringResource(R.string.connection_text))
-        OutlinedButton({
-            val page = Intent().setComponent(ComponentName("com.google.android.gms", "com.google.android.gms.gcm.GcmDiagnostics"))
-            runCatching { context.startActivity(page) }.onFailure { model.show(Overlay.Message(R.string.connection_failed, null)) }
-        }) { Text(stringResource(R.string.connection_open)) }
+        FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            if (Capability.SHELL in env.capabilities) {
+                OutlinedButton({ model.checkPush(false) }, enabled = !busy) { Text(stringResource(R.string.action_check)) }
+                OutlinedButton({ model.checkPush(true) }, enabled = !busy) { Text(stringResource(R.string.connection_retry)) }
+            }
+            OutlinedButton({
+                val page = Intent().setComponent(ComponentName("com.google.android.gms", "com.google.android.gms.gcm.GcmDiagnostics"))
+                runCatching { context.startActivity(page) }.onFailure { model.show(Overlay.Message(R.string.connection_failed, null)) }
+            }) { Text(stringResource(R.string.connection_open)) }
+        }
+    }
+}
+
+/** Pages of the phone itself. Brands move them around, so the first one that exists is taken. */
+@Composable
+private fun LimitsPanel(model: MainViewModel) {
+    val context = LocalContext.current
+    val autostart = remember {
+        model.devices.settingsScreens.map { Intent().setComponent(ComponentName(it.packageName, it.className)) }
+            .firstOrNull { page -> runCatching { context.packageManager.getActivityInfo(page.component!!, 0).exported }.getOrDefault(false) }
+    }
+    fun open(page: Intent) = runCatching { context.startActivity(page) }.onFailure { model.show(Overlay.Message(R.string.limits_failed, null)) }
+    Panel {
+        PanelTitle(stringResource(R.string.limits_title))
+        BodyText(stringResource(R.string.limits_text))
+        FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            if (autostart != null) OutlinedButton({ open(autostart) }) { Text(stringResource(R.string.limits_autostart)) }
+            OutlinedButton({ open(Intent(Settings.ACTION_IGNORE_BATTERY_OPTIMIZATION_SETTINGS)) }) { Text(stringResource(R.string.limits_battery)) }
+        }
     }
 }
 

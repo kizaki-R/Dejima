@@ -27,7 +27,7 @@ class Maintenance @Inject constructor(
     private val rootModule: RootModuleManager,
     private val flags: AppFlags,
     private val guard: ListGuard,
-    private val navigation: NavigationWatch,
+    private val watch: BackgroundWatch,
 ) {
     private val lock = Mutex()
 
@@ -48,7 +48,7 @@ class Maintenance @Inject constructor(
         if (Capability.SHELL in env.capabilities) runCatching { guard.complete() }
         flags.armListGuard()
         // Also stops it when the mode no longer allows it.
-        if (flags.isOn(AppFlags.NAVIGATION_SEARCH)) runCatching { navigation.sync(true) }
+        if (!flags.tasks.isEmpty) runCatching { watch.sync() }
         if (Capability.BOOT_MODULE in env.capabilities) {
             rootModule.renewStaleOverlay()
             rootModule.trustUpdatedShizuku()

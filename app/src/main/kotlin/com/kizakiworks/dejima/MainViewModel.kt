@@ -12,12 +12,16 @@ import com.kizakiworks.dejima.api.AppFilter
 import com.kizakiworks.dejima.api.Capability
 import com.kizakiworks.dejima.api.Command
 import com.kizakiworks.dejima.api.Feature
+import com.kizakiworks.dejima.api.FeatureCategory
 import com.kizakiworks.dejima.api.Identifiers
 import com.kizakiworks.dejima.api.StrategySelector
 import com.kizakiworks.dejima.api.WorkingMode
 import com.kizakiworks.dejima.features.ApkInstaller
 import com.kizakiworks.dejima.features.PhoneFact
 import com.kizakiworks.dejima.features.PhoneNetworkInfo
+import com.kizakiworks.dejima.features.PushConnection
+import com.kizakiworks.dejima.features.PushStatus
+import com.kizakiworks.dejima.features.SafeFix
 import com.kizakiworks.dejima.prefs.Choices
 import com.kizakiworks.dejima.privilege.DeviceRepository
 import com.kizakiworks.dejima.privilege.DisableLevel
@@ -37,22 +41,25 @@ import com.kizakiworks.dejima.safety.ApplyReport
 import com.kizakiworks.dejima.safety.RestoreReport
 import dagger.hilt.android.lifecycle.HiltViewModel
 import dagger.hilt.android.qualifiers.ApplicationContext
+import javax.inject.Inject
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.drop
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
-import javax.inject.Inject
 
-data class AppEntry(val pkg: String, val label: String, val level: DisableLevel?)
+data class AppEntry(val pkg: String, val label: String, val level: DisableLevel?, val usesPush: Boolean = false)
 
 /** What is shown on top of the current page. Only one at a time. */
 sealed interface Overlay {
     data class Preview(val plan: Plan) : Overlay
     data class Applied(val plan: Plan, val report: ApplyReport) : Overlay
+    data class FixPreview(val plans: List<Plan>) : Overlay
+    data class Fixed(val results: List<Pair<Plan, ApplyReport>>) : Overlay
     data class Restored(val report: RestoreReport) : Overlay
     data class Picker(val feature: Feature) : Overlay
     data class Message(val titleRes: Int, val text: String?) : Overlay
@@ -76,6 +83,7 @@ class MainViewModel @Inject constructor(
     private val packages: PackageGuard,
     private val installer: ApkInstaller,
     private val phone: PhoneNetworkInfo,
+    private val pushLine: PushConnection,
     private val report: DiagnosticReport,
     private val maintenance: Maintenance,
 ) : ViewModel() {
@@ -92,6 +100,12 @@ class MainViewModel @Inject constructor(
     private val _dynamicColor = MutableStateFlow(ui.getBoolean("dynamic_color", false))
     val dynamicColor: StateFlow<Boolean> = _dynamicColor.asStateFlow()
     val mode: StateFlow<WorkingMode> = modes.mode
+    private val _onlyUsable = MutableStateFlow(ui.getBoolean("only_usable", false))
+    val onlyUsable: StateFlow<Boolean> = _onlyUsable.asStateFlow()
+
+    /** Null until somebody asked. A failed answer is an entry without a status. */
+    private val _pushStatus = MutableStateFlow<Result<PushStatus>?>(null)
+    val pushStatus: StateFlow<Result<PushStatus>?> = _pushStatus.asStateFlow()
 
     private var refreshing: Job? = null
     private var refreshAgain = false
@@ -109,6 +123,11 @@ class MainViewModel @Inject constructor(
     fun setDynamicColor(on: Boolean) {
         ui.edit { putBoolean("dynamic_color", on) }
         _dynamicColor.value = on
+    }
+
+    fun setOnlyUsable(on: Boolean) {
+        ui.edit { putBoolean("only_usable", on) }
+        _onlyUsable.value = on
     }
 
     fun chooseMode(mode: WorkingMode, remember: Boolean) {
@@ -158,6 +177,15 @@ class MainViewModel @Inject constructor(
 
     fun apply(plan: Plan) = work { _overlay.value = Overlay.Applied(plan, runtime.apply(plan)) }
 
+    /** Everything that is open, harmless and possible right now. */
+    fun previewFix() = work {
+        val plans = runtime.features.filter { SafeFix.includes(it, runtime.states.value[it.id]) }.mapNotNull { runtime.plan(it.id) }
+            .filter { plan -> plan.steps.any { !it.alreadyOk } }
+        _overlay.value = if (plans.isEmpty()) Overlay.Message(R.string.nothing_to_do, null) else Overlay.FixPreview(plans)
+    }
+
+    fun applyAll(plans: List<Plan>) = work { _overlay.value = Overlay.Fixed(plans.map { it to runtime.apply(it) }) }
+
     fun undo(id: String) = work { _overlay.value = Overlay.Restored(runtime.rollback(id)) }
 
     fun undoAll() = work { _overlay.value = Overlay.Restored(runtime.rollbackAll()) }
@@ -191,8 +219,17 @@ class MainViewModel @Inject constructor(
 
     val isMainUser get() = ModeStore.isMainUser
 
-    suspend fun appsFor(filter: AppFilter): List<AppEntry> = withContext(Dispatchers.IO) {
+    suspend fun appsFor(feature: Feature): List<AppEntry> = withContext(Dispatchers.IO) {
         val pm = context.packageManager
+        val filter = feature.appFilter
+        if (filter == AppFilter.KEYBOARD) {
+            return@withContext packages.keyboards().map { it.substringBefore('/') }.distinct()
+                .map { AppEntry(it, pm.getApplicationInfo(it, 0).loadLabel(pm).toString(), null) }.sortedBy { it.label.lowercase() }
+        }
+        // Apps that asked for this permission get their notifications through Google.
+        val push = if (feature.category != FeatureCategory.PUSH) emptySet() else {
+            pm.getPackagesHoldingPermissions(arrayOf(PUSH_PERMISSION), 0).mapTo(mutableSetOf()) { it.packageName }
+        }
         val levels = if (filter == AppFilter.SYSTEM) packages.candidates() else emptyMap()
         pm.getInstalledApplications(0).mapNotNull { info ->
             val pkg = info.packageName
@@ -201,8 +238,8 @@ class MainViewModel @Inject constructor(
             val level = if (filter == AppFilter.SYSTEM) levels[pkg] ?: return@mapNotNull null else null
             val system = info.flags and ApplicationInfo.FLAG_SYSTEM != 0
             if (filter == AppFilter.USER && system && pm.getLaunchIntentForPackage(pkg) == null) return@mapNotNull null
-            AppEntry(pkg, info.loadLabel(pm).toString(), level)
-        }.sortedWith(compareBy({ it.level }, { it.label.lowercase() }))
+            AppEntry(pkg, info.loadLabel(pm).toString(), level, pkg in push)
+        }.sortedWith(compareBy({ it.level }, { !it.usesPush }, { it.label.lowercase() }))
     }
 
     fun installModule() = work {
@@ -229,7 +266,17 @@ class MainViewModel @Inject constructor(
 
     fun loadPhoneFacts() = work { _phoneFacts.value = phone.collect() }
 
+    fun checkPush(reconnect: Boolean) = work {
+        if (reconnect) {
+            pushLine.reconnect()
+            // Signing in takes a moment.
+            delay(3_000)
+        }
+        _pushStatus.value = pushLine.read()?.let { Result.success(it) } ?: Result.failure(IllegalStateException())
+    }
+
     fun saveReport(uri: Uri) = work { write(uri, report.create()) }
+    fun saveCommands(uri: Uri) = work { write(uri, report.commands()) }
     fun saveBackup(uri: Uri) = work { write(uri, Choices.encode(choices.state.value)) }
 
     fun loadBackup(uri: Uri) = work {
@@ -287,5 +334,8 @@ class MainViewModel @Inject constructor(
         }
     }
 
-    private companion object { const val MAX_BACKUP = 1_000_000 }
+    private companion object {
+        const val MAX_BACKUP = 1_000_000
+        const val PUSH_PERMISSION = "com.google.android.c2dm.permission.RECEIVE"
+    }
 }

@@ -18,6 +18,10 @@
     <string name="google_core_title">Google services are ready</string>
     <string name="google_core_text">Checks that Play services, the services framework and the Play Store are installed and switched on.</string>
     <string name="google_core_missing">Missing. Dejima cannot install these. Look for a Google services switch in the phone\'s settings first.</string>
+    <string name="google_config_title">Google services have their exceptions</string>
+    <string name="google_config_text">Checks the system files that exempt Google Play services from battery and data limits, and the special permissions it needs to wake the phone. With root, missing entries can be added.</string>
+    <string name="google_config_missing">The system files do not grant these. \u201cKeep Google services running\u201d covers the most important one without root.</string>
+    <string name="google_config_privileges">Google Play services lacks some of these. Permissions can only come from the system itself, so look for a Google services switch in the phone\'s settings.</string>
     <string name="google_region_title">Remove the mainland marker</string>
     <string name="google_region_text">Mainland systems announce themselves to Google apps, which then switch off features such as Timeline, Quick Share and watch pairing. This removes the announcement.</string>
     <string name="google_region_present">The marker is present</string>
@@ -30,7 +34,7 @@
     <string name="google_power_text">Opens the default assistant instead of the brand\'s own one. Shutting down and emergency gestures stay as they are.</string>
     <string name="way_watch">Background part</string>
     <string name="google_navigation_title">Hold the navigation bar for Circle to Search</string>
-    <string name="google_navigation_text">On HONOR phones, holding the bar at the bottom always calls YOYO. This opens Circle to Search instead. Make Google the assistant first. A small part keeps running in the background, and after a restart it works again once Shizuku or root is available.</string>
+    <string name="google_navigation_text">On HONOR phones, holding the bar at the bottom always calls YOYO. This opens Circle to Search instead. Make Google the assistant first. Without LSPosed, a small part keeps running in the background, and after a restart it works again once Shizuku or root is available.</string>
     <string name="google_navigation_yoyo">YOYO is still on and answers instead. Make Google the assistant with the way that turns off YOYO.</string>
     <string name="google_navigation_hidden">The navigation bar is hidden, so it cannot be held. Show it in the phone\'s system navigation settings.</string>
     <string name="google_tts_title">Use Google speech output</string>
@@ -40,9 +44,11 @@
     <string name="system_shizuku_warning">Shizuku then runs with root, so every app you allow in Shizuku gets root as well. Open Dejima once after updating Shizuku.</string>
     <string name="system_shizuku_missing">Install the Shizuku app first.</string>
     <string name="system_developer_title">Hide developer options</string>
-    <string name="system_developer_text">The apps you pick see developer options and USB debugging as switched off. Close the app completely once after applying. Apps that look for other traces may still notice.</string>
+    <string name="system_developer_text">For apps that refuse to work while developer options or USB debugging are on. Close the app completely once after applying. Apps that look for other traces may still notice.</string>
+    <string name="system_developer_watch">Whenever you open one of these apps, developer options and USB debugging are really switched off for the whole phone. They come back once the screen turns off. A computer connected by USB loses access until then. If Shizuku was started from a computer and wireless debugging is off, USB debugging stays on, because Shizuku might stop. Dejima also gets the permission to change system settings, so that it can put them back after a restart.</string>
     <string name="system_accessibility_title">Hide accessibility services</string>
-    <string name="system_accessibility_text">The apps you pick no longer see which accessibility services are on. The services keep working inside these apps, so an app may still notice that one is running. Close the app completely once after applying.</string>
+    <string name="system_accessibility_text">For apps that refuse to work while an accessibility service is on. Close the app completely once after applying. Apps that look for other traces may still notice.</string>
+    <string name="system_accessibility_watch">Whenever you open one of these apps, all accessibility services are really switched off, including screen readers. They come back once the screen turns off. Dejima also gets the permission to change system settings, so that it can put them back after a restart.</string>
     <string name="system_accessibility_warning">Banks use this check to protect you from malicious apps that control the screen. Only use it if you know every accessibility service on this phone.</string>
     <string name="system_debloat_title">Switch off preinstalled apps</string>
     <string name="system_debloat_text">Switches off apps you do not need. Nothing is deleted and you can bring them back at any time. Apps the phone depends on cannot be picked.</string>
@@ -56,6 +62,8 @@
     <string name="tool_time_text">Sets the clock with a server that is reachable everywhere.</string>
     <string name="tool_keyboard_title">Use Gboard</string>
     <string name="tool_keyboard_text">Turns Gboard on and makes it the default, also where the system hides it.</string>
+    <string name="tool_keyboard_hide_title">Hide keyboards</string>
+    <string name="tool_keyboard_hide_text">Takes the keyboards you pick out of the keyboard switcher. The one you are using now always stays.</string>
     <string name="tool_language_title">Language per app</string>
     <string name="tool_language_text">Gives the apps you pick their own language. Needs Android 13 or later.</string>
     <string name="tool_tablet_title">Tablet view for a moment</string>

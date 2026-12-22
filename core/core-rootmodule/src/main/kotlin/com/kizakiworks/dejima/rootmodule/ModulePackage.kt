@@ -13,11 +13,19 @@ object ModuleLayout {
     const val DATA_DIR = "/data/adb/dejima"
 
     /** Raise together with any change to the scripts. */
-    const val VERSION_CODE = 1
+    const val VERSION_CODE = 2
 
     const val CN_MARKER = "cn_marker"
     const val START_SHIZUKU = "start_shizuku"
-    val COMPONENTS = setOf(CN_MARKER, START_SHIZUKU)
+    const val GOOGLE_CONFIG = "google_config"
+    val COMPONENTS = setOf(CN_MARKER, START_SHIZUKU, GOOGLE_CONFIG)
+
+    /** Where the start script looks for the prepared files of a component. */
+    fun overlayDir(component: String) = when (component) {
+        CN_MARKER -> "$DATA_DIR/overlay"
+        GOOGLE_CONFIG -> "$DATA_DIR/overlay_google"
+        else -> error("no files for $component")
+    }
 
     fun flagPath(component: String): String {
         require(component in COMPONENTS) { "unknown component" }
@@ -87,7 +95,7 @@ object FeatureOverlay {
         return OverlayFile(target, sha256(original.toByteArray()), text)
     }
 
-    private fun withoutComments(xml: String) = xml.replace(Regex("<!--.*?-->", RegexOption.DOT_MATCHES_ALL), "")
+    internal fun withoutComments(xml: String) = xml.replace(Regex("<!--.*?-->", RegexOption.DOT_MATCHES_ALL), "")
 
     /**
      * One line per file: hash of the copy, hash of the original, path.
@@ -103,4 +111,36 @@ object FeatureOverlay {
 
     fun sha256(bytes: ByteArray): String =
         MessageDigest.getInstance("SHA-256").digest(bytes).joinToString("") { "%02x".format(it) }
+}
+
+/**
+ * Adds what Google Play services need from the system where a mainland system left it out. Android reads every file in
+ * the folder, but a start script cannot add one without replacing the folder, so the lines go into a copy of a file that
+ * is already there. Only files on the system partition may grant all of this.
+ */
+object GoogleConfig {
+    const val FOLDER = "/system/etc/sysconfig"
+    private const val GMS = "com.google.android.gms"
+
+    /** Exempt from battery optimisation, from data saver and from the limits on background location. */
+    val TAGS = listOf("allow-in-power-save", "allow-in-data-usage-save", "allow-unthrottled-location")
+
+    /** @return those of [TAGS] that none of the [files] grants */
+    fun missing(files: Collection<String>): List<String> {
+        val all = files.map(FeatureOverlay::withoutComments)
+        return TAGS.filter { tag -> all.none { grants(it, tag) } }
+    }
+
+    private fun grants(xml: String, tag: String) = Regex("<$tag\\s[^>]*package\\s*=\\s*([\"'])${Regex.escape(GMS)}\\1").containsMatchIn(xml)
+
+    /** @return null when the file is not a plain configuration file */
+    fun extend(target: String, original: String, tags: List<String>): OverlayFile? {
+        val end = original.lastIndexOf("</config>")
+        if (!target.startsWith("$FOLDER/") || !target.endsWith(".xml") || end < 0 || tags.isEmpty()) return null
+        // The other component replaces such files, and one file can only have one copy on top.
+        if (FeatureOverlay.MARKERS.any { it in original }) return null
+        val lines = tags.joinToString("") { "    <$it package=\"$GMS\" />\n" }
+        val text = original.substring(0, end).trimEnd() + "\n" + lines + original.substring(end)
+        return OverlayFile(target, FeatureOverlay.sha256(original.toByteArray()), text)
+    }
 }

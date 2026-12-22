@@ -56,6 +56,11 @@ interface FeatureContext {
     /** The service exists and is switched on. */
     fun hasService(component: String): Boolean
 
+    fun holdsPermission(pkg: String, permission: String): Boolean
+    /** What the system files fail to grant Google Play services, or null when they cannot be read. */
+    val missingGoogleConfig: List<String>?
+    /** The keyboards inside an app, in the form Android uses to name them. */
+    fun keyboards(pkg: String): List<String>
     /** False for everything the phone needs to start, to be unlocked or to stay reachable. */
     fun mayDisable(pkg: String): Boolean
     suspend fun read(cell: Cell): CellRead
@@ -69,7 +74,7 @@ data class Health(
     val progress: Pair<Int, Int>? = null,
 )
 
-enum class AppFilter { USER, SYSTEM, ALL }
+enum class AppFilter { USER, SYSTEM, KEYBOARD }
 
 /** A setting of a feature. The first choice is the default. */
 data class OptionSpec(val key: String, val titleRes: Int, val choices: List<OptionChoice>)

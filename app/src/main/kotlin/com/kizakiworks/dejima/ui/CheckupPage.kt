@@ -36,6 +36,7 @@ import com.kizakiworks.dejima.api.HealthState
 import com.kizakiworks.dejima.api.RomRegion
 import com.kizakiworks.dejima.api.ShizukuState
 import com.kizakiworks.dejima.api.WorkingMode
+import com.kizakiworks.dejima.features.SafeFix
 
 private val FeatureCategory.tab
     get() = when (this) {
@@ -72,6 +73,9 @@ fun CheckupPage(model: MainViewModel, insets: PaddingValues, open: (Tab) -> Unit
                     style = MaterialTheme.typography.headlineSmall, color = healthColor(overall),
                 )
                 BodyText(stringResource(R.string.slogan))
+                if (model.runtime.features.any { SafeFix.includes(it, states[it.id]) }) {
+                    Button(model::previewFix, enabled = !busy) { Text(stringResource(R.string.fix_action)) }
+                }
             }
         }
         item("checks") {

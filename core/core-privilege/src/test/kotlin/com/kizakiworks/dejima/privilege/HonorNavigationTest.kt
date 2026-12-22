@@ -20,9 +20,18 @@ class HonorNavigationTest {
     }
 
     @Test fun aFailingReaderSlowsDown() {
-        assertEquals(1_000, HonorNavigation.nextPause(0, 5))
-        assertEquals(2_000, HonorNavigation.nextPause(1_000, 5))
-        assertEquals(60_000, HonorNavigation.nextPause(50_000, 5))
-        assertEquals(1_000, HonorNavigation.nextPause(60_000, 3_600_000))
+        assertEquals(1_000, LogFollower.nextPause(0, 5))
+        assertEquals(2_000, LogFollower.nextPause(1_000, 5))
+        assertEquals(60_000, LogFollower.nextPause(50_000, 5))
+        assertEquals(1_000, LogFollower.nextPause(60_000, 3_600_000))
+    }
+
+    @Test fun recognisesItsOwnLeftOvers() {
+        val now = listOf("logcat", "-b", "main", "-T", "2.000", "-s", "Tag:I")
+        fun line(vararg args: String) = args.joinToString("") { "$it\u0000" }
+        assertTrue(LogFollower.isSame(line("logcat", "-b", "main", "-T", "1.000", "-s", "Tag:I"), now))
+        assertFalse(LogFollower.isSame(line("logcat", "-b", "main", "-T", "1.000", "-s", "Other:I"), now))
+        assertFalse(LogFollower.isSame(line("logcat", "-b", "main"), now))
+        assertFalse(LogFollower.isSame("", now))
     }
 }

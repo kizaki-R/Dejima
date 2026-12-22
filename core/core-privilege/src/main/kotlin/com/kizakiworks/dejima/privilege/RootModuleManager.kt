@@ -10,8 +10,10 @@ import com.kizakiworks.dejima.api.Command
 import com.kizakiworks.dejima.api.CommandResult
 import com.kizakiworks.dejima.api.RootProvider
 import com.kizakiworks.dejima.rootmodule.FeatureOverlay
+import com.kizakiworks.dejima.rootmodule.GoogleConfig
 import com.kizakiworks.dejima.rootmodule.ModuleLayout
 import com.kizakiworks.dejima.rootmodule.ModulePackage
+import com.kizakiworks.dejima.rootmodule.OverlayFile
 import dagger.hilt.android.qualifiers.ApplicationContext
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -113,7 +115,7 @@ class RootModuleManager @Inject constructor(
     suspend fun writeComponent(component: String, on: Boolean): String? {
         val path = ModuleLayout.flagPath(component)
         if (on) when (component) {
-            ModuleLayout.CN_MARKER -> prepareOverlay()
+            ModuleLayout.CN_MARKER, ModuleLayout.GOOGLE_CONFIG -> prepareOverlay(component)
             ModuleLayout.START_SHIZUKU -> pinShizuku()
             else -> null
         }?.let { return it }
@@ -128,32 +130,50 @@ class RootModuleManager @Inject constructor(
     suspend fun renewStaleOverlay() {
         val now = _status.value ?: return
         if (!now.staleOverlay || pins.getString(RENEWED, null) == now.bootId) return
-        if (readComponent(ModuleLayout.CN_MARKER) != CellRead.Known("1")) return
-        if (prepareOverlay() == null) executor.exec(Command("touch", "${ModuleLayout.DATA_DIR}/pending"))
+        val renewed = listOf(ModuleLayout.CN_MARKER, ModuleLayout.GOOGLE_CONFIG)
+            .filter { readComponent(it) == CellRead.Known("1") }.map { prepareOverlay(it) == null }
+        if (renewed.isEmpty()) return
+        if (true in renewed) executor.exec(Command("touch", "${ModuleLayout.DATA_DIR}/pending"))
         pins.edit { putString(RENEWED, now.bootId) }
     }
 
     /** Builds filtered copies from this phone's own files, so they always fit the installed system. */
-    suspend fun prepareOverlay(): String? {
-        val found = executor.exec(script(FIND, *FeatureOverlay.ROOTS.toTypedArray(), timeoutMs = 60_000))
-        val files = found.stdout.lines().map { it.trim() }.filter { it.isNotEmpty() }.distinct().mapNotNull { path ->
-            val text = executor.exec(Command("cat", path))
-            val file = if (text.isSuccess) FeatureOverlay.create(path, text.stdout) else null
-            // A file that is not proper UTF-8 changes on its way through the app and must not be replaced.
-            val hash = file?.let { executor.exec(Command("sha256sum", path)).stdout.substringBefore(' ').trim() }
-            file?.takeIf { it.originalHash == hash }
-        }
-        val dir = "${ModuleLayout.DATA_DIR}/overlay"
-        // Files that are already covered by a copy no longer show the marker, so their lines are carried over.
+    private suspend fun prepareOverlay(component: String): String? {
+        val files = if (component == ModuleLayout.GOOGLE_CONFIG) googleFiles() else markerFiles()
+        val dir = ModuleLayout.overlayDir(component)
+        // Files that are already covered by a copy no longer show what is missing, so their lines are carried over.
         val status = inspect() ?: return "root is not available"
         val mounted = status.overlay.filter { it.startsWith("mounted ") || it.startsWith("covered ") }.map { it.substringAfter(' ') }
         val old = executor.exec(Command("cat", "$dir/manifest")).takeIf { it.isSuccess }?.stdout.orEmpty()
         val manifest = FeatureOverlay.manifest(files, old, mounted.toSet())
-        if (manifest.isEmpty()) return "no system file declares the marker"
+        if (manifest.isEmpty()) return if (component == ModuleLayout.GOOGLE_CONFIG) "no suitable system file" else "no system file declares the marker"
         executor.exec(Command("mkdir", "-p", dir)).let { if (!it.isSuccess) return failure(it) }
         files.forEach { file -> writeFile("$dir/${file.contentHash}.xml", file.content)?.let { return it } }
         // The manifest goes last: without it the script ignores the copies.
         return writeFile("$dir/manifest", manifest)
+    }
+
+    private suspend fun markerFiles(): List<OverlayFile> {
+        val found = executor.exec(script(FIND, *FeatureOverlay.ROOTS.toTypedArray(), timeoutMs = 60_000))
+        return found.stdout.lines().map { it.trim() }.filter { it.isNotEmpty() }.distinct().mapNotNull { path -> copyOf(path, FeatureOverlay::create) }
+    }
+
+    /** One file is enough. The smallest is the least likely to matter to anything else. */
+    private suspend fun googleFiles(): List<OverlayFile> {
+        val missing = GoogleConfig.missing(SystemConfigFiles.read())
+        if (missing.isEmpty()) return emptyList()
+        val listed = executor.exec(Command("ls", "-Sr", GoogleConfig.FOLDER)).stdout.lines().map { it.trim() }.filter { it.endsWith(".xml") }
+        return listOfNotNull(
+            listed.firstNotNullOfOrNull { name -> copyOf("${GoogleConfig.FOLDER}/$name") { path, text -> GoogleConfig.extend(path, text, missing) } },
+        )
+    }
+
+    private suspend fun copyOf(path: String, create: (String, String) -> OverlayFile?): OverlayFile? {
+        val text = executor.exec(Command("cat", path))
+        val file = (if (text.isSuccess) create(path, text.stdout) else null) ?: return null
+        // A file that is not proper UTF-8 changes on its way through the app and must not be replaced.
+        val hash = executor.exec(Command("sha256sum", path)).stdout.substringBefore(' ').trim()
+        return file.takeIf { it.originalHash == hash }
     }
 
     /**

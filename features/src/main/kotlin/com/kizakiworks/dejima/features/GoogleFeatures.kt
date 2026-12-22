@@ -35,6 +35,28 @@ internal fun googleFeatures(): List<Feature> = listOf(
         ),
     ),
     Definition(
+        "google_config", GOOGLE, R.string.google_config_title, R.string.google_config_text,
+        diagnose = { ctx ->
+            val config = ctx.missingGoogleConfig
+            val permissions = PRIVILEGES.filterNot { ctx.holdsPermission(Google.GMS, it) }
+            when {
+                !ctx.isInstalled(Google.GMS) -> Health(HealthState.UNSUPPORTED)
+                config == null && permissions.isEmpty() -> Health(HealthState.UNKNOWN)
+                config.orEmpty().isEmpty() && permissions.isEmpty() -> Health(HealthState.HEALTHY)
+                else -> Health(
+                    HealthState.WARNING, (config.orEmpty() + permissions).joinToString("\n"),
+                    if (permissions.isEmpty()) R.string.google_config_missing else R.string.google_config_privileges,
+                )
+            }
+        },
+        strategies = listOf(
+            Way(
+                "module", R.string.way_module, setOf(Capability.ROOT, Capability.BOOT_MODULE), Risk.MEDIUM, needsReboot = true,
+                support = { if (it.missingGoogleConfig.isNullOrEmpty()) SupportLevel.NOT_NEEDED else SupportLevel.POSSIBLE },
+            ) { listOf(Change(ModuleComponentCell(ModuleLayout.GOOGLE_CONFIG), "1")) },
+        ),
+    ),
+    Definition(
         "google_region", GOOGLE, R.string.google_region_title, R.string.google_region_text, partOfCheckup = true,
         warningRes = R.string.google_region_warning,
         diagnose = { ctx ->
@@ -63,7 +85,7 @@ internal fun googleFeatures(): List<Feature> = listOf(
             Way(
                 "without_yoyo", R.string.way_without_yoyo, setOf(Capability.SHELL), Risk.MEDIUM,
                 warningRes = R.string.google_assistant_yoyo_warning,
-                support = ::yoyoSupport,
+                support = ::triedYoyoSupport,
             ) { ctx -> listOf(Change(PackageStateCell(YOYO), "disabled")) + assistant(ctx) },
         ),
     ),
@@ -100,7 +122,11 @@ internal fun googleFeatures(): List<Feature> = listOf(
             }
         },
         strategies = listOf(
-            Way("watch", R.string.way_watch, setOf(Capability.SHELL), support = ::yoyoSupport) {
+            Way(
+                "hook", R.string.way_hook, setOf(Capability.HOOK_SYSTEM), Risk.MEDIUM,
+                support = { if (it.device.romId == "magicos" && it.hasService(Google.VOICE)) SupportLevel.POSSIBLE else SupportLevel.UNSUPPORTED },
+            ) { listOf(Change(HookFlagCell(HookFlags.NAVIGATION_SEARCH), "1")) },
+            Way("watch", R.string.way_watch, setOf(Capability.SHELL), Risk.MEDIUM, support = ::triedYoyoSupport) {
                 listOf(Change(AppFlagCell(AppFlags.NAVIGATION_SEARCH), "1"))
             },
         ),
@@ -111,6 +137,12 @@ internal fun googleFeatures(): List<Feature> = listOf(
             support = { if (it.isInstalled(Google.TTS)) SupportLevel.STANDARD else SupportLevel.UNSUPPORTED },
         ) { listOf(Change(secure("tts_default_synth"), Google.TTS)) },
     ),
+)
+
+/** Only given to apps the system trusts. Without the first one a sleeping phone is not woken for a notification. */
+private val PRIVILEGES = listOf(
+    "android.permission.CHANGE_DEVICE_IDLE_TEMP_WHITELIST", "android.permission.START_ACTIVITIES_FROM_BACKGROUND",
+    "android.permission.UPDATE_APP_OPS_STATS",
 )
 
 private val CORE = listOf(Google.GMS, Google.GSF, Google.PLAY)
@@ -131,12 +163,16 @@ private fun FeatureContext.hasYoyo() = device.romId == "magicos" && isInstalled(
 private fun yoyoSupport(ctx: FeatureContext) =
     if (ctx.hasYoyo() && ctx.hasService(Google.VOICE)) SupportLevel.POSSIBLE else SupportLevel.UNSUPPORTED
 
+private fun triedYoyoSupport(ctx: FeatureContext) =
+    yoyoSupport(ctx).let { if (it.canApply && ctx.seenOnMagicOs11()) SupportLevel.VERIFIED else it }
+
 private fun assistantSupport(ctx: FeatureContext) =
     if (ctx.hasService(Google.VOICE) && !ctx.hasYoyo()) SupportLevel.STANDARD else SupportLevel.UNSUPPORTED
 
 private fun powerSettingSupport(ctx: FeatureContext) = when (ctx.device.romId) {
     "generic" -> SupportLevel.STANDARD
-    "hyperos", "magicos" -> SupportLevel.POSSIBLE
+    "magicos" -> if (ctx.seenOnMagicOs11()) SupportLevel.VERIFIED else SupportLevel.POSSIBLE
+    "hyperos" -> SupportLevel.POSSIBLE
     // These start their own assistant without looking at the setting.
     else -> SupportLevel.UNSUPPORTED
 }

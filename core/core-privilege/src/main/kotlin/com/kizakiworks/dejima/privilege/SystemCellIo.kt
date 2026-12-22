@@ -26,6 +26,7 @@ import com.kizakiworks.dejima.api.SettingListItemCell
 import com.kizakiworks.dejima.prefs.ListSetting
 import com.kizakiworks.dejima.api.SettingCell
 import com.kizakiworks.dejima.api.SettingsNamespace
+import com.kizakiworks.dejima.api.WatchAppCell
 import com.kizakiworks.dejima.api.readWith
 import com.kizakiworks.dejima.safety.CellIo
 import dagger.hilt.android.qualifiers.ApplicationContext
@@ -81,7 +82,7 @@ class SystemCellIo @Inject constructor(
     private val rootModule: RootModuleManager,
     private val environment: EnvironmentRepository,
     private val appFlags: AppFlags,
-    private val navigation: NavigationWatch,
+    private val watch: BackgroundWatch,
 ) : CellIo {
     private fun hasRoot() = Capability.ROOT in environment.status.value.capabilities
     private fun hasShell() = Capability.SHELL in environment.status.value.capabilities
@@ -90,6 +91,7 @@ class SystemCellIo @Inject constructor(
         is HookFlagCell -> CellRead.Known("1".takeIf { hooks.config.isOn(cell.flag) })
         is HookAppCell -> CellRead.Known("1".takeIf { cell.pkg in hooks.apps(cell.list) })
         is AppFlagCell -> CellRead.Known("1".takeIf { appFlags.isOn(cell.flag) })
+        is WatchAppCell -> CellRead.Known("1".takeIf { cell.pkg in appFlags.tasks.apps(cell.list) })
         is SettingListItemCell -> when (val list = read(cell.list)) {
             is CellRead.Known -> CellRead.Known("1".takeIf { cell.item in ListSetting.parse(list.value) })
             is CellRead.Unknown -> list
@@ -147,9 +149,16 @@ class SystemCellIo @Inject constructor(
         is HookAppCell -> withContext(Dispatchers.IO) { hooks.setApp(cell.list, cell.pkg, value == "1") }
         is AppFlagCell -> {
             val on = value == "1"
-            val problem = if (cell.flag == AppFlags.NAVIGATION_SEARCH) navigation.sync(on) else null
+            val problem = if (cell.flag == AppFlags.NAVIGATION_SEARCH) watch.sync(appFlags.tasks.copy(navigation = on)) else null
             if (problem == null) withContext(Dispatchers.IO) { appFlags.set(cell.flag, on) }
             problem
+        }
+        is WatchAppCell -> {
+            val next = appFlags.tasks.with(cell.list, cell.pkg, value == "1")
+            watch.sync(next) ?: withContext(Dispatchers.IO) {
+                appFlags.tasks = next
+                null
+            }
         }
         is SettingListItemCell -> when (val list = read(cell.list)) {
             is CellRead.Known -> {
