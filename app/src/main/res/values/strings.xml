@@ -137,6 +137,7 @@
     <string name="restore_keep">Keep the current value</string>
     <string name="picker_search">Search apps</string>
     <string name="picker_empty">No apps found</string>
+    <string name="picker_refused">This system only shows the list of apps with your permission.</string>
     <string name="picker_careful">Careful</string>
     <string name="picker_push">Google push</string>
     <string name="picker_limit">At most %1$d new apps at a time</string>

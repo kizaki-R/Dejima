@@ -155,6 +155,7 @@ internal fun googleFeatures(): List<Feature> = listOf(
                     when {
                         it.device.romId == "generic" -> SupportLevel.UNSUPPORTED
                         it.brandAssistants.isEmpty() -> SupportLevel.NOT_NEEDED
+                        it.seenOnHyperOs4() -> SupportLevel.VERIFIED
                         else -> SupportLevel.POSSIBLE
                     }
                 },
@@ -213,7 +214,7 @@ private fun assistantSupport(ctx: FeatureContext) =
 private fun powerSettingSupport(ctx: FeatureContext) = when (ctx.device.romId) {
     "generic" -> SupportLevel.STANDARD
     "magicos" -> if (ctx.seenOnMagicOs11()) SupportLevel.VERIFIED else SupportLevel.POSSIBLE
-    "hyperos" -> SupportLevel.POSSIBLE
+    "hyperos" -> if (ctx.seenOnHyperOs4()) SupportLevel.VERIFIED else SupportLevel.POSSIBLE
     // These start their own assistant without looking at the setting.
     else -> SupportLevel.UNSUPPORTED
 }

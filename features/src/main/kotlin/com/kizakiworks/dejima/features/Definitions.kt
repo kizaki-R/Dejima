@@ -80,6 +80,9 @@ internal fun triedOnMagicOs11(ctx: FeatureContext) = if (ctx.seenOnMagicOs11()) 
 /** Ways that were tried on a phone with exactly this system. */
 internal fun FeatureContext.seenOnMagicOs11() = device.romId == "magicos" && "11.0.0" in device.romVersion.orEmpty()
 
+internal fun FeatureContext.seenOnHyperOs4() =
+    device.romId == "hyperos" && device.region == RomRegion.CHINA && device.romVersion.orEmpty().removePrefix("OS").startsWith("4.0.")
+
 internal object Google {
     const val GMS = "com.google.android.gms"
     const val GSF = "com.google.android.gsf"

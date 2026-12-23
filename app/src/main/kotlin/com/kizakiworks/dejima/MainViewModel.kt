@@ -3,6 +3,7 @@ package com.kizakiworks.dejima
 import android.Manifest
 import android.content.Context
 import android.content.pm.ApplicationInfo
+import android.content.pm.PackageManager
 import android.net.Uri
 import android.os.Process
 import android.widget.Toast
@@ -377,6 +378,11 @@ class MainViewModel @Inject constructor(
         }.sortedWith(compareBy({ it.level }, { !it.usesPush }, { it.label.lowercase() }))
     }
 
+    /** Mainland systems have a permission of their own for the list of apps. Null when there is nothing to ask for. */
+    fun appListPermission(): String? = APP_LIST_PERMISSION.takeIf {
+        runCatching { context.packageManager.getPermissionInfo(it, 0) }.isSuccess && context.checkSelfPermission(it) != PackageManager.PERMISSION_GRANTED
+    }
+
     fun installModule() = work {
         val error = rootModule.install()
         _overlay.value = Overlay.Message(if (error == null) R.string.module_installed else R.string.module_failed, error)
@@ -506,6 +512,7 @@ class MainViewModel @Inject constructor(
         const val GUIDE_OPEN = "guide_open"
         const val SHIZUKU_SEEN = "shizuku_seen"
         const val MAX_BACKUP = 1_000_000
+        const val APP_LIST_PERMISSION = "com.android.permission.GET_INSTALLED_APPS"
         const val PUSH_PERMISSION = "com.google.android.c2dm.permission.RECEIVE"
     }
 }

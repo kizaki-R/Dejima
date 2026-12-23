@@ -1,5 +1,7 @@
 package com.kizakiworks.dejima.ui
 
+import android.content.Intent
+import android.provider.Settings
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.layout.Arrangement
@@ -13,7 +15,9 @@ import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
@@ -23,6 +27,8 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
+import androidx.core.net.toUri
+import androidx.lifecycle.compose.LifecycleResumeEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.kizakiworks.dejima.AppEntry
 import com.kizakiworks.dejima.BuildConfig
@@ -207,7 +213,21 @@ internal fun PickerPage(model: MainViewModel, feature: Feature) {
     val before = remember(feature) { model.choices.selection(feature.selectionKey) }
     var picked by rememberSaveable(feature.id) { mutableStateOf(before) }
     var query by rememberSaveable { mutableStateOf("") }
-    val apps by produceState<List<AppEntry>?>(null, feature) { value = model.appsFor(feature) }
+    var answers by remember { mutableIntStateOf(0) }
+    val apps by produceState<List<AppEntry>?>(null, feature, answers) { value = model.appsFor(feature) }
+    val context = LocalContext.current
+    val ask = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
+        // Refused twice, the system does not ask any more and only the settings are left.
+        if (!granted && answers > 0) runCatching { context.startActivity(Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, "package:${context.packageName}".toUri())) }
+        answers++
+    }
+    // Asked for only where the list really stays empty without it.
+    val refused = remember(apps) { if (apps?.isEmpty() == true) model.appListPermission() else null }
+    LaunchedEffect(refused) { if (refused != null && answers == 0) ask.launch(refused) }
+    LifecycleResumeEffect(refused) {
+        if (refused != null && model.appListPermission() == null) answers++
+        onPauseOrDispose {}
+    }
     val full = feature.appFilter == AppFilter.SYSTEM && (picked - before).size >= MAX_SYSTEM_APPS_PER_ROUND
     val busy by model.busy.collectAsStateWithLifecycle()
     val done = Act(stringResource(R.string.action_done), !busy) { model.setSelection(feature, picked) }
@@ -221,7 +241,14 @@ internal fun PickerPage(model: MainViewModel, feature: Feature) {
                 Column(Modifier.padding(horizontal = 4.dp, vertical = 8.dp), Arrangement.spacedBy(8.dp)) {
                     SearchField(query, R.string.picker_search) { query = it }
                     if (full) BodyText(stringResource(R.string.picker_limit, MAX_SYSTEM_APPS_PER_ROUND))
-                    if (list == null) LinearProgressIndicator(Modifier.fillMaxWidth()) else if (shown.isEmpty()) BodyText(stringResource(R.string.picker_empty))
+                    if (list == null) {
+                        LinearProgressIndicator(Modifier.fillMaxWidth())
+                    } else if (refused != null) {
+                        Notice(stringResource(R.string.picker_refused), serious = false)
+                        LookButton(stringResource(R.string.permission_grant), { ask.launch(refused) })
+                    } else if (shown.isEmpty()) {
+                        BodyText(stringResource(R.string.picker_empty))
+                    }
                 }
             }
             items(shown, key = { it.pkg }) { app ->

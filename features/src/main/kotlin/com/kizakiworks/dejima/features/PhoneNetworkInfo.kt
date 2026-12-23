@@ -12,6 +12,10 @@ import javax.inject.Inject
 
 data class PhoneFact(val titleRes: Int, val value: String)
 
+/** One entry per SIM slot. An empty slot says "Unknown", which reads like a fault. */
+internal fun networkTypes(prop: String): String =
+    prop.split(',').map { it.trim() }.filter { it.isNotEmpty() && !it.equals("unknown", ignoreCase = true) }.distinct().joinToString()
+
 /** Read only. Carrier settings are deliberately never changed. */
 class PhoneNetworkInfo @Inject constructor(
     @param:ApplicationContext private val context: Context,
@@ -26,7 +30,7 @@ class PhoneNetworkInfo @Inject constructor(
         val tm = context.getSystemService(TelephonyManager::class.java)
         put(R.string.phone_sim, tm.simOperatorName.ifBlank { null }?.let { "$it (${tm.simOperator}, ${tm.simCountryIso.uppercase()})" })
         put(R.string.phone_network, tm.networkOperatorName.ifBlank { null }?.let { "$it (${tm.networkOperator})" })
-        put(R.string.phone_technology, devices.prop("gsm.network.type"))
+        put(R.string.phone_technology, devices.prop("gsm.network.type")?.let(::networkTypes))
         put(R.string.phone_baseband, devices.prop("gsm.version.baseband")?.substringBefore(','))
         if (Capability.SHELL in environment.status.value.capabilities) {
             val ims = executor.exec(Command(listOf("dumpsys", "telephony.registry"), 15_000))

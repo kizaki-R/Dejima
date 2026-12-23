@@ -228,5 +228,14 @@ class FeatureCatalogTest {
         val way = feature("google_power_key").strategies.first()
         assertEquals(SupportLevel.VERIFIED, way.support(Phone("magicos", version = "MagicOS_11.0.0")))
         assertEquals(SupportLevel.POSSIBLE, way.support(Phone("magicos", version = "MagicOS_10.0.0")))
+        assertEquals(SupportLevel.VERIFIED, way.support(Phone("hyperos", RomRegion.CHINA, version = "OS4.0.0.15.XHPCNXM")))
+        assertEquals(SupportLevel.POSSIBLE, way.support(Phone("hyperos", RomRegion.CHINA, version = "OS3.0.2.0.XHPCNXM")))
+        assertEquals(SupportLevel.POSSIBLE, way.support(Phone("hyperos", RomRegion.GLOBAL, version = "OS4.0.0.15.XHPMIXM")))
+    }
+
+    @Test fun anEmptySimSlotIsLeftOut() {
+        assertEquals("IWLAN", networkTypes("IWLAN,Unknown"))
+        assertEquals("LTE, NR", networkTypes("LTE, NR"))
+        assertEquals("", networkTypes("Unknown,Unknown"))
     }
 }

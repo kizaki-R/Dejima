@@ -134,6 +134,7 @@
     <string name="restore_keep">保留目前的值</string>
     <string name="picker_search">搜尋 App</string>
     <string name="picker_empty">找不到 App</string>
+    <string name="picker_refused">這個系統需要你允許「取得應用程式清單」，才能在這裡選擇 App。</string>
     <string name="picker_careful">需留意</string>
     <string name="picker_push">Google 推播</string>
     <string name="picker_limit">每次最多新增 %1$d 個 App</string>
