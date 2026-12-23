@@ -18,14 +18,10 @@
     <string name="cap_boot_module">Needs the root module</string>
     <string name="cap_hook">Needs LSPosed</string>
     <string name="style_glass">Ocean</string>
-    <string name="style_glass_text">Water in the background, floating glass controls.</string>
     <string name="style_list">Minimal</string>
-    <string name="style_list_text">One line per feature, with a switch at the end.</string>
     <string name="style_instrument">Geek</string>
-    <string name="style_instrument_text">A control panel with levers and lamps.</string>
     <string name="style_blocks">Morandi</string>
-    <string name="style_blocks_text">Soft, muted blocks of colour for each kind of item.</string>
-    <string name="theme_system">Follow the phone</string>
+    <string name="theme_system">System</string>
     <string name="theme_light">Light</string>
     <string name="theme_dark">Dark</string>
     <string name="mode_basic">Basic</string>

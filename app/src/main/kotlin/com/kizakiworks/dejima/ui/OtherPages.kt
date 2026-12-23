@@ -163,8 +163,7 @@ internal fun SettingsPage(model: MainViewModel, padding: PaddingValues) {
     PageList(padding) {
         item("style") {
             Group(Section("style", Zone.OTHER, stringResource(R.string.settings_style)) {
-                StyleChooser(style, model::setStyle)
-                Options(stringResource(R.string.settings_theme), ThemeChoice.entries.map { t -> Option(stringResource(t.titleRes), t == theme) { model.setTheme(t) } }, true)
+                ThemeChooser(style, model::setStyle, theme, model::setTheme)
             })
         }
         item("commands") {

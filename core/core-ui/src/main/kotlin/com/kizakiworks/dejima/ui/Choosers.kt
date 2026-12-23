@@ -14,6 +14,7 @@ import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.selection.selectable
@@ -33,6 +34,7 @@ import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.drawscope.scale
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
@@ -111,30 +113,57 @@ private fun Wide(card: ModeCard) {
     }
 }
 
-/** The four styles as small drawings of themselves. */
+/** The look and the brightness together. A tap shows on the whole screen, so the drawings can stay small. */
 @Composable
-fun StyleChooser(selected: UiStyle, pick: (UiStyle) -> Unit) {
+fun ThemeChooser(style: UiStyle, pickStyle: (UiStyle) -> Unit, theme: ThemeChoice, pickTheme: (ThemeChoice) -> Unit) {
     val p = LocalPalette.current
-    Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-        Row(Modifier.fillMaxWidth().selectableGroup(), Arrangement.spacedBy(8.dp)) {
-            UiStyle.entries.forEach { style ->
-                val on = style == selected
-                val shape = RoundedCornerShape(14.dp)
+    val flat = LocalStyle.current == UiStyle.INSTRUMENT
+    Column(Modifier.fillMaxWidth().padding(top = 4.dp), Arrangement.spacedBy(14.dp)) {
+        Row(Modifier.fillMaxWidth().selectableGroup(), Arrangement.spacedBy(10.dp)) {
+            UiStyle.entries.forEach { one ->
+                val on = one == style
+                val shape = RoundedCornerShape(if (flat) 4.dp else 14.dp)
                 Column(
-                    Modifier.weight(1f).clip(shape).selectable(on, role = Role.RadioButton) { pick(style) }.padding(bottom = 4.dp),
+                    Modifier.weight(1f).clip(shape).selectable(on, role = Role.RadioButton) { pickStyle(one) }.padding(bottom = 4.dp),
                     Arrangement.spacedBy(7.dp), Alignment.CenterHorizontally,
                 ) {
-                    Canvas(Modifier.fillMaxWidth().aspectRatio(.56f).clip(shape).border(if (on) 3.dp else 1.dp, if (on) p.accent else p.line, shape)) {
-                        scale(size.width / 90f, Offset.Zero) { sketch(style, style.palette(p.dark)) }
+                    Canvas(Modifier.fillMaxWidth().aspectRatio(.82f).clip(shape).border(if (on) 2.5.dp else 1.dp, if (on) p.accent else p.line, shape)) {
+                        scale(size.width / 90f, Offset.Zero) { sketch(one, one.palette(p.dark)) }
                     }
-                    Row(horizontalArrangement = Arrangement.spacedBy(4.dp), verticalAlignment = Alignment.CenterVertically) {
-                        if (on) Box(Modifier.size(15.dp).background(p.accent, CircleShape), Alignment.Center) { LineIcon("check", size = 10.dp, tint = p.onAccent, weight = 4f) }
-                        Label(stringResource(style.titleRes), size = 13.sp, weight = if (on) FontWeight.Bold else FontWeight.Medium, lines = 1, align = TextAlign.Center)
+                    Capped(1.2f) {
+                        Label(
+                            stringResource(one.titleRes), size = 13.sp, weight = if (on) FontWeight.Bold else FontWeight.Medium,
+                            color = if (on) p.link else p.sub, lines = 1, align = TextAlign.Center,
+                        )
                     }
                 }
             }
         }
-        BodyText(stringResource(selected.textRes))
+        Brightness(theme, pickTheme)
+    }
+}
+
+/** Follows the phone, light or dark, in one row. */
+@Composable
+private fun Brightness(theme: ThemeChoice, pick: (ThemeChoice) -> Unit) {
+    val p = LocalPalette.current
+    val flat = LocalStyle.current == UiStyle.INSTRUMENT
+    val outer = if (flat) RoundedCornerShape(4.dp) else Pill
+    val inner = if (flat) RoundedCornerShape(2.dp) else Pill
+    val icons = LocalDensity.current.fontScale <= 1.25f
+    Row(Modifier.fillMaxWidth().height(IntrinsicSize.Min).clip(outer).background(p.fill).padding(3.dp).selectableGroup()) {
+        ThemeChoice.entries.forEach { one ->
+            val on = one == theme
+            val color = if (on) p.onAccent else p.ink
+            Row(
+                Modifier.weight(if (one == ThemeChoice.SYSTEM) 1.35f else 1f).fillMaxHeight().clip(inner).background(if (on) p.accent else Color.Transparent)
+                    .selectable(on, role = Role.RadioButton) { pick(one) }.heightIn(min = 42.dp).padding(horizontal = 6.dp),
+                Arrangement.spacedBy(6.dp, Alignment.CenterHorizontally), Alignment.CenterVertically,
+            ) {
+                if (icons) LineIcon(one.icon, size = 17.dp, tint = color)
+                Capped(1.3f) { Label(stringResource(one.titleRes), size = 14.sp, weight = if (on) FontWeight.Bold else FontWeight.Medium, color = color, lines = 1) }
+            }
+        }
     }
 }
 

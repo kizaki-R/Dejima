@@ -227,8 +227,7 @@
     <string name="phone_short">5G、VoLTE 與電信業者</string>
     <string name="hook_waiting">已連線，尚未載入</string>
     <string name="settings_title">設定</string>
-    <string name="settings_style">介面風格</string>
-    <string name="settings_theme">外觀</string>
+    <string name="settings_style">主題</string>
     <string name="settings_records">紀錄</string>
     <string name="commands_short">Dejima 執行過的所有指令</string>
     <string name="undo_all_title_ask">全部還原？</string>

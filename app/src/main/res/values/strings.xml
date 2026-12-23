@@ -232,8 +232,7 @@
     <string name="phone_short">5G, VoLTE and carrier</string>
     <string name="hook_waiting">Connected, but not loaded</string>
     <string name="settings_title">Settings</string>
-    <string name="settings_style">Look</string>
-    <string name="settings_theme">Colours</string>
+    <string name="settings_style">Theme</string>
     <string name="settings_records">Records</string>
     <string name="commands_short">Everything Dejima has run</string>
     <string name="undo_all_title_ask">Undo everything?</string>
