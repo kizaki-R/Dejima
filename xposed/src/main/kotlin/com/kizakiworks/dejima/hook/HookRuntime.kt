@@ -2,6 +2,7 @@ package com.kizakiworks.dejima.hook
 
 import android.content.Context
 import android.content.SharedPreferences
+import android.os.Process
 import android.util.Log
 import com.kizakiworks.dejima.prefs.HookConfig
 import com.kizakiworks.dejima.prefs.HookContract
@@ -175,9 +176,14 @@ internal fun Any.field(name: String): Any? {
     throw NoSuchFieldException(name)
 }
 
-/** The process-wide context; null while the process is still starting. */
-internal fun systemContext(): Context? = runCatching {
+/**
+ * The process-wide context; null while the process is still starting. The system's own context names the package
+ * "android", which Android accepts from the system user only. The system interface has a user of its own, so it needs
+ * the context of its app.
+ */
+internal fun processContext(): Context? = runCatching {
     val type = Class.forName("android.app.ActivityThread")
+    if (Process.myUid() != Process.SYSTEM_UID) return type.getMethod("currentApplication").invoke(null) as? Context
     val thread = type.getMethod("currentActivityThread").invoke(null) ?: return null
     type.getMethod("getSystemContext").invoke(thread) as? Context
 }.getOrNull()

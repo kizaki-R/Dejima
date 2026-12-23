@@ -74,7 +74,7 @@ class PushUnfreezeHook(private val worker: Handler) : SystemHook(HookFlags.PUSH_
         val limiter = RateLimit(maxPerHour = 30, minGapMs = 2_000)
         worker.post(object : Runnable {
             override fun run() {
-                val resolver = systemContext()?.contentResolver
+                val resolver = processContext()?.contentResolver
                 if (resolver == null || !systemReady()) {
                     worker.postDelayed(this, 10_000)
                     return

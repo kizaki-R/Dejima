@@ -26,7 +26,7 @@ class NavigationSearchHook : SystemHook(HookFlags.NAVIGATION_SEARCH) {
     }
 
     private fun showSearch(): Boolean {
-        val context = systemContext() ?: return false
+        val context = processContext() ?: return false
         val assistant = android.provider.Settings.Secure.getString(context.contentResolver, "voice_interaction_service")
         if (assistant?.startsWith("$GOOGLE_APP/") != true) return false
         val extras = Bundle().apply {

@@ -58,7 +58,7 @@ class Callers(private val now: () -> Long = SystemClock::elapsedRealtime) {
 
     /** Package lookups are filtered by caller, so they have to run with the system's own identity. */
     private fun <T : Any> asSystem(block: (PackageManager) -> T): T? {
-        val pm = systemContext()?.packageManager ?: return null
+        val pm = processContext()?.packageManager ?: return null
         val token = Binder.clearCallingIdentity()
         return try {
             block(pm)

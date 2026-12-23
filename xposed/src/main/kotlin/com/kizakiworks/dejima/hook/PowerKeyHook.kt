@@ -84,7 +84,7 @@ class PowerKeyHook : SystemHook(HookFlags.POWER_KEY_ASSISTANT) {
         if (now - lastPress.get() < DEDUPE_MS) return true
         val token = Binder.clearCallingIdentity()
         try {
-            val resolver = systemContext()?.contentResolver ?: return false
+            val resolver = processContext()?.contentResolver ?: return false
             if (Settings.Global.getInt(resolver, Settings.Global.DEVICE_PROVISIONED, 0) == 0) return false
             val service = assistantOfCurrentUser(resolver)
             if (service?.startsWith("$GOOGLE_APP/") != true) return false
