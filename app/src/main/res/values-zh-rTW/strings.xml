@@ -104,10 +104,10 @@
     <string name="module_missing">未安裝</string>
     <string name="module_install">安裝</string>
     <string name="module_reinstall">重新安裝</string>
-    <string name="module_installed">安裝完成，請重新開機。</string>
+    <string name="module_installed">安裝完成，請重新開機。若你的 ROOT 會在重新開機後消失，請改用 ROOT 工具的軟重啟。</string>
     <string name="module_failed">無法安裝模組</string>
     <string name="hook_title">LSPosed 模組</string>
-    <string name="hook_text">Dejima 同時也是 LSPosed 模組。請在 LSPosed 中啟用、保留建議的作用範圍，然後重新開機。</string>
+    <string name="hook_text">Dejima 同時也是 LSPosed 模組。請在 LSPosed 中啟用、保留建議的作用範圍，然後重新開機。若你的 ROOT 會在重新開機後消失，請改用 ROOT 工具的軟重啟。</string>
     <string name="hook_no_framework">未連線到 LSPosed</string>
     <string name="hook_not_loaded">已連線，但未載入系統。請確認作用範圍並重新開機。若先前曾載入，可能是多次當機後已自動停用，請關閉可疑的功能後重新開機。</string>
     <string name="hook_safe_mode">系統在短時間內多次重新啟動，已暫停運作。請關閉可疑的功能，或點選「再試一次」，然後重新開機。</string>
@@ -142,7 +142,7 @@
     <string name="applied_done">完成</string>
     <string name="applied_partly">部分完成</string>
     <string name="applied_failed">無法套用</string>
-    <string name="applied_reboot">請重新開機以完成。</string>
+    <string name="applied_reboot">請重新開機以完成。若你的 ROOT 會在重新開機後消失，請改用 ROOT 工具的軟重啟。</string>
     <string name="applied_unverified">系統已接受部分步驟，但無法讀回結果確認。</string>
     <string name="hint_hyperos">使用 Shizuku 時，HyperOS 還需要在開發者選項中開啟「USB 偵錯（安全設定）」。</string>
     <string name="hint_coloros">使用 Shizuku 時，ColorOS 還需要在開發者選項中開啟「停用權限監控」。</string>

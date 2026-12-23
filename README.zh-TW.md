@@ -63,6 +63,7 @@
 - 開機失敗後，ROOT 模組與 LSPosed 部分會自動停用。
 - 原始值儲存在 App 內，解除安裝前請先到「關於」頁面全部還原。
 - 若要自行關閉所有 Hook，請執行 `su -c 'setprop persist.dejima.off 1'` 並重新開機。
+- 軟重啟（只重啟 Android，不重開手機）後，請重新啟動 Shizuku。舊的 Shizuku 程序雖然還在，但已沒有 App 能連上。若已啟用 ROOT 模組的「開機自動啟動 Shizuku」，則會自動處理。
 
 修改系統必然有風險。請先備份，並了解如何在停用模組的狀態下開機。
 

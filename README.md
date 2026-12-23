@@ -63,6 +63,7 @@ This is an early version. The standard Android features and the root module were
 - After failed starts the root module and the LSPosed part switch themselves off.
 - Undo everything (About page) before you uninstall, because the original values are stored in the app.
 - To keep all hooks off by hand, run `su -c 'setprop persist.dejima.off 1'` and restart.
+- After a soft restart (only Android restarts, not the phone), start Shizuku again. The old server is still there, but no app can reach it. The root module does this for you if you switched it on.
 
 Changing the system always carries some risk. Have a backup, and know how to start your phone without modules.
 

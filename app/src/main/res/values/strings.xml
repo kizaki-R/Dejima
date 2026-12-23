@@ -108,10 +108,10 @@
     <string name="module_missing">Not installed</string>
     <string name="module_install">Install</string>
     <string name="module_reinstall">Install again</string>
-    <string name="module_installed">Installed. Restart the phone to finish.</string>
+    <string name="module_installed">Installed. Restart the phone to finish. If your root does not survive a full restart, use the soft restart of your root tool.</string>
     <string name="module_failed">The module could not be installed</string>
     <string name="hook_title">LSPosed module</string>
-    <string name="hook_text">Dejima is also an LSPosed module. Turn it on there with the suggested scope and restart.</string>
+    <string name="hook_text">Dejima is also an LSPosed module. Turn it on there with the suggested scope and restart. If your root does not survive a full restart, use the soft restart of your root tool.</string>
     <string name="hook_no_framework">Not connected to LSPosed</string>
     <string name="hook_not_loaded">Connected, but not loaded into the system. Check the scope and restart. If it was loaded before, it may have paused itself after crashes: turn off the feature you suspect, then restart.</string>
     <string name="hook_safe_mode">Paused because the system restarted several times in a short while. Turn off the feature you suspect or tap Try again, then restart.</string>
@@ -146,7 +146,7 @@
     <string name="applied_done">Done</string>
     <string name="applied_partly">Partly done</string>
     <string name="applied_failed">Not possible</string>
-    <string name="applied_reboot">Restart the phone to finish.</string>
+    <string name="applied_reboot">Restart the phone to finish. If your root does not survive a full restart, use the soft restart of your root tool.</string>
     <string name="applied_unverified">The system accepted some steps, but the result cannot be read back.</string>
     <string name="hint_hyperos">With Shizuku, HyperOS also needs \u201cUSB debugging (Security settings)\u201d in the developer options.</string>
     <string name="hint_coloros">With Shizuku, ColorOS also needs \u201cDisable permission monitoring\u201d in the developer options.</string>

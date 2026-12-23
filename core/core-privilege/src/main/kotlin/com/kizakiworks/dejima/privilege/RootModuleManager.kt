@@ -243,7 +243,15 @@ class RootModuleManager @Inject constructor(
 
         val INSTALL = """
             case "${'$'}1" in
-              ksu) exec /data/adb/ksud module install "${'$'}2" ;;
+              ksu)
+                /data/adb/ksud module install "${'$'}2" || exit
+                # KernelSU does this at the next start, but tools that only imitate one run just what is already in place.
+                NEW=/data/adb/modules_update/dejima
+                NOW=/data/adb/modules/dejima
+                if [ -f "${'$'}NEW/module.prop" ] && [ "${'$'}(stat -c %d "${'$'}NEW")" = "${'$'}(stat -c %d /data/adb/modules)" ]; then
+                  rm -rf "${'$'}NOW" && mv "${'$'}NEW" "${'$'}NOW"
+                fi
+                exit 0 ;;
               ap) exec /data/adb/apd module install "${'$'}2" ;;
               magisk)
                 for M in "${'$'}(command -v magisk)" /debug_ramdisk/magisk /sbin/magisk /data/adb/magisk/magisk /data/adb/magisk/magisk64; do

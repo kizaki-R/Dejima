@@ -13,7 +13,7 @@ object ModuleLayout {
     const val DATA_DIR = "/data/adb/dejima"
 
     /** Raise together with any change to the scripts. */
-    const val VERSION_CODE = 3
+    const val VERSION_CODE = 4
 
     const val CN_MARKER = "cn_marker"
     const val START_SHIZUKU = "start_shizuku"
@@ -34,7 +34,7 @@ object ModuleLayout {
 }
 
 object ModulePackage {
-    private val FILES = listOf("module.prop", "post-fs-data.sh", "service.sh", "uninstall.sh", "skip_mount")
+    private val FILES = listOf("module.prop", "post-fs-data.sh", "service.sh", "emulated-soft-reboot.sh", "uninstall.sh", "skip_mount")
 
     /** Installable with Magisk, KernelSU and APatch. */
     fun write(output: OutputStream, versionName: String) {

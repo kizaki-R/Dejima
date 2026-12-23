@@ -2,10 +2,19 @@
 # Runs before zygote and blocks the start, so it only compares, unmounts and mounts. It never waits for anything.
 MODDIR=${0%/*}
 DATA=/data/adb/dejima
+
+# A tool that imitates a restart may run this from an app, whose mounts nobody else can see.
+if [ -z "$DEJIMA_INSIDE" ] && [ "$(readlink /proc/self/ns/mnt)" != "$(readlink /proc/1/ns/mnt)" ] && command -v nsenter > /dev/null; then
+  export DEJIMA_INSIDE=1
+  exec nsenter -t 1 -m sh "$0"
+fi
+
 mkdir -p "$DATA/on" "$DATA/overlay"
 chmod 700 "$DATA"
 # An installed update has taken its place by now.
 rm -f "$DATA/installed"
+# Empty after a real restart. Otherwise the one that is about to be replaced, which says nothing about this start.
+pidof system_server > "$DATA/old_server"
 
 # Restarting only the Android part keeps the mounts of the last start. They would stay after the user switched them off,
 # and the copies would be mistaken for changed originals. The hash makes sure that only our own ones go.

@@ -46,7 +46,11 @@ internal class ListeningAssistant(private val cooldownMs: Long = COOLDOWN_MS) {
  * Opens the assistant the user wants in place of the brand's own. The order was learned from the behaviour people
  * describe for these phones: close the panel first, and stop the app only when it keeps the microphone.
  */
-internal class AssistantHandover(private val context: Context, private val run: (List<String>) -> String?) {
+internal class AssistantHandover(
+    private val context: Context,
+    private val beforeTakeOver: () -> Unit,
+    private val run: (List<String>) -> String?,
+) {
     private val audio = context.getSystemService(AudioManager::class.java)
     private val worker = HandlerThread("dejima-handover").apply { start() }
     private val handler = Handler(worker.looper)
@@ -78,6 +82,7 @@ internal class AssistantHandover(private val context: Context, private val run: 
     }
 
     private fun takeOver(pkg: String) {
+        beforeTakeOver()
         // Rather the brand's assistant than none at all.
         val page = entryOf(target) ?: return
         val volume = audio.getStreamVolume(AudioManager.STREAM_MUSIC)

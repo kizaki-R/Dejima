@@ -1,7 +1,6 @@
 package com.kizakiworks.dejima.privilege
 
 import android.Manifest
-import android.app.KeyguardManager
 import android.content.Context
 import android.content.Intent
 import android.content.pm.PackageManager
@@ -10,9 +9,11 @@ import android.os.Build
 import android.os.IBinder
 import android.os.PowerManager
 import android.os.Process
+import android.os.SystemClock
 import android.util.Log
 import androidx.annotation.Keep
 import com.topjohnwu.superuser.ipc.RootService
+import org.lsposed.hiddenapibypass.HiddenApiBypass
 import java.io.File
 import java.util.concurrent.TimeUnit
 import kotlin.concurrent.thread
@@ -27,6 +28,37 @@ open class BackgroundWatchImpl internal constructor(private val context: Context
     private var restorer: Thread? = null
     @Volatile private var developerApps = emptySet<String>()
     @Volatile private var accessibilityApps = emptySet<String>()
+    @Volatile private var claim: WatchClaim? = null
+    @Volatile private var systemGone = false
+
+    /** Kept, because nothing is reported for an object that was cleaned up. */
+    private val system = runCatching { service("activity").apply { linkToDeath({ onSystemGone() }, 0) } }
+        .onFailure { Log.w(LogFollower.LOG_TAG, "system", it) }.getOrNull()
+
+    /**
+     * When only the Android part of the phone restarts, this process lives on, but what it holds of the system is dead:
+     * it would neither hear assistants nor notice that the screen is off. The app puts back what is still hidden.
+     * Shizuku itself lives on as well and answers nobody until the user starts it anew, so the navigation bar, which
+     * needs only the log and commands, is worth keeping until then.
+     */
+    private fun onSystemGone() {
+        systemGone = true
+        if (navigation?.isAlive != true) leave()
+        opened?.stop()
+        restorer?.interrupt()
+    }
+
+    /** Ends without touching any setting. */
+    private fun leave() {
+        navigation?.stop()
+        opened?.stop()
+        exitProcess(0)
+    }
+
+    /** When Shizuku was started anew, nobody can reach or end this process any more, and both would answer. */
+    private fun leaveIfReplaced() {
+        if (claim?.isLost() == true) leave()
+    }
 
     private fun checkCaller() {
         val caller = Binder.getCallingUid()
@@ -39,11 +71,13 @@ open class BackgroundWatchImpl internal constructor(private val context: Context
         stateFile: String, finished: Long,
     ): String? {
         checkCaller()
+        if (systemGone) leave()
+        claim = (claim ?: WatchClaim(File("$stateFile.owner"), "${Process.myPid()}-${SystemClock.elapsedRealtime()}")).also { it.take() }
         if (assistants.isEmpty()) {
             handover?.stop()
             handover = null
         } else {
-            (handover ?: AssistantHandover(context, ::run).also { handover = it }).configure(assistants.toSet(), assistantTarget)
+            (handover ?: AssistantHandover(context, ::leaveIfReplaced, ::run).also { handover = it }).configure(assistants.toSet(), assistantTarget)
         }
         if (navigation && this.navigation?.isAlive != true) {
             this.navigation = LogFollower("navigation", ::navigationCommand) { if (HonorNavigation.isHeld(it)) onHeld() }
@@ -100,19 +134,31 @@ open class BackgroundWatchImpl internal constructor(private val context: Context
         traces?.restore()
     }
 
-    private fun navigationCommand(): List<String> {
-        val uid = context.packageManager.getPackageUid(HonorNavigation.SYSTEM_UI, 0)
-        return HonorNavigation.logCommand(uid, System.currentTimeMillis())
-    }
+    private val systemUiUid by lazy { context.packageManager.getPackageUid(HonorNavigation.SYSTEM_UI, 0) }
+
+    private fun navigationCommand() = HonorNavigation.logCommand(systemUiUid, System.currentTimeMillis())
 
     private fun onHeld() {
+        leaveIfReplaced()
         // While YOYO is on it answers the press itself.
-        if (runCatching { context.packageManager.getApplicationInfo(HonorNavigation.YOYO, 0).enabled }.getOrDefault(false)) return
-        if (runCatching { context.getSystemService(KeyguardManager::class.java).isKeyguardLocked }.getOrDefault(false)) return
+        if (isYoyoOn() || isLocked()) return
         if (CircleToSearch.start() == CircleToSearch.Result.STARTED) return
         // The app tries once more and tells the user what is missing.
         run(listOf("cmd", "activity", "start-activity", "-n", "${context.packageName}/$ACTIVITY"))
     }
+
+    private fun isYoyoOn(): Boolean = if (systemGone) {
+        run(listOf("cmd", "package", "list", "packages", "--user", "0", "-e", HonorNavigation.YOYO))?.contains(HonorNavigation.YOYO) == true
+    } else {
+        runCatching { context.packageManager.getApplicationInfo(HonorNavigation.YOYO, 0).enabled }.getOrDefault(false)
+    }
+
+    /** What KeyguardManager asks as well, but with a fresh connection each time. */
+    private fun isLocked(): Boolean = runCatching {
+        HiddenApiBypass.addHiddenApiExemptions("Landroid/view/IWindowManager")
+        val manager = Class.forName("android.view.IWindowManager\$Stub").getMethod("asInterface", IBinder::class.java).invoke(null, service("window"))
+        Class.forName("android.view.IWindowManager").getMethod("isKeyguardLocked").invoke(manager) as Boolean
+    }.onFailure { Log.w(LogFollower.LOG_TAG, "keyguard", it) }.getOrDefault(false)
 
     private fun onOpened(line: String) {
         val pkg = DeveloperTraces.openedApp(line) ?: return
@@ -120,6 +166,7 @@ open class BackgroundWatchImpl internal constructor(private val context: Context
         val accessibility = pkg in accessibilityApps
         if (!developer && !accessibility) return
         val traces = traces ?: return
+        leaveIfReplaced()
         traces.hide(developer, accessibility)
         if (traces.isHiding) restoreWhenIdle(traces)
     }
@@ -131,7 +178,9 @@ open class BackgroundWatchImpl internal constructor(private val context: Context
             val power = context.getSystemService(PowerManager::class.java)
             try {
                 while (traces.isHiding) {
-                    if (power.isInteractive) traces.hideAgain() else traces.restore()
+                    leaveIfReplaced()
+                    // Fails while the system goes down, which must not take the navigation bar with it.
+                    if (runCatching { power.isInteractive }.getOrDefault(true)) traces.hideAgain() else traces.restore()
                     Thread.sleep(IDLE_CHECK_MS)
                 }
             } catch (_: InterruptedException) {
@@ -155,6 +204,8 @@ open class BackgroundWatchImpl internal constructor(private val context: Context
     private companion object {
         const val ACTIVITY = "com.kizakiworks.dejima.search.CircleToSearchActivity"
         const val IDLE_CHECK_MS = 2_000L
+
+        fun service(name: String) = Class.forName("android.os.ServiceManager").getMethod("getService", String::class.java).invoke(null, name) as IBinder
 
         /** @return what the program printed, or null when it failed */
         fun run(argv: List<String>): String? = runCatching {

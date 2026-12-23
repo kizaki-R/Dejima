@@ -81,12 +81,16 @@ internal class DeveloperTraces(
     private fun save() {
         runCatching {
             if (hidden.isEmpty()) file.delete() else {
-                file.writeText(hidden.entries.joinToString("") { "${it.key}=${it.value}\n" })
+                // A new file each time, because the last one may belong to root while this runs as the shell.
+                val fresh = File("${file.path}.new")
+                fresh.delete()
+                fresh.writeText(hidden.entries.joinToString("") { "${it.key}=${it.value}\n" })
                 // After a restart the app may have to finish this without Shizuku.
-                file.setReadable(true, false)
+                fresh.setReadable(true, false)
                 // Whoever could write here could have settings changed.
-                file.setWritable(false, false)
-                file.setWritable(true, true)
+                fresh.setWritable(false, false)
+                fresh.setWritable(true, true)
+                fresh.renameTo(file)
             }
         }
     }
