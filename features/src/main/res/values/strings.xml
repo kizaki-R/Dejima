@@ -47,6 +47,7 @@
     <string name="google_navigation_hidden">The navigation bar is hidden, so it cannot be held. Show it in the phone\'s system navigation settings.</string>
     <string name="google_tts_title">Use Google speech output</string>
     <string name="google_tts_text">Sets Google as the voice for reading text aloud.</string>
+    <string name="google_tts_missing">The app “Speech Recognition &amp; Synthesis” by Google is missing. It is not part of the Google app. Install it from the Play Store to use this:</string>
     <string name="system_shizuku_title">Start Shizuku automatically</string>
     <string name="system_shizuku_text">Starts Shizuku after every restart, for all apps that use it.</string>
     <string name="system_shizuku_warning">Shizuku then runs with root, so every app you allow in Shizuku gets root as well. Open Dejima once after updating Shizuku.</string>

@@ -172,6 +172,12 @@ class FeatureCatalogTest {
         assertEquals(emptySet<String>(), unfrozen("push_apps_background", Phone("coloros")))
     }
 
+    @Test fun speechOutputNamesTheAppItNeeds() = runTest {
+        val speech = feature("google_tts")
+        assertEquals(R.string.google_tts_missing, speech.diagnose(Phone("hyperos", installed = { it != Google.TTS }))?.detailRes)
+        assertNull(speech.diagnose(Phone("hyperos")))
+    }
+
     @Test fun settingsThatTheSystemIgnoresAreNotOffered() = runTest {
         val check = feature("tool_connectivity")
         val fixed = Phone("hyperos", fixedCheck = true)

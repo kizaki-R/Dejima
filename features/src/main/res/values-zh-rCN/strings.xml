@@ -47,6 +47,7 @@
     <string name="google_navigation_hidden">导航条目前隐藏，无法长按。请在手机的系统导航设置中开启显示。</string>
     <string name="google_tts_title">使用 Google 语音输出</string>
     <string name="google_tts_text">将 Google 设为朗读文字的语音引擎。</string>
+    <string name="google_tts_missing">缺少 Google 的“语音识别和语音合成”App，它和 Google App 是分开的。从 Play 商店安装后即可使用：</string>
     <string name="system_shizuku_title">开机自动启动 Shizuku</string>
     <string name="system_shizuku_text">每次开机后自动启动 Shizuku，所有使用它的 App 都能受益。</string>
     <string name="system_shizuku_warning">Shizuku 会以 ROOT 身份运行，因此你在 Shizuku 中授权的每个 App 都等于取得 ROOT。更新 Shizuku 后请打开一次 Dejima。</string>

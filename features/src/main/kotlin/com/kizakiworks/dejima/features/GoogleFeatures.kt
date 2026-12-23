@@ -192,8 +192,16 @@ internal fun googleFeatures(): List<Feature> = listOf(
     ),
     Definition(
         "google_tts", GOOGLE, R.string.google_tts_title, R.string.google_tts_text,
+        // Not the Google app, which many take it for because that one speaks too.
+        diagnose = { if (it.isInstalled(Google.TTS)) null else Health(HealthState.UNSUPPORTED, Google.TTS, R.string.google_tts_missing) },
         strategies = settingWays(
-            support = { if (it.isInstalled(Google.TTS)) SupportLevel.STANDARD else SupportLevel.UNSUPPORTED },
+            support = {
+                when {
+                    !it.isInstalled(Google.TTS) -> SupportLevel.UNSUPPORTED
+                    it.seenOnHyperOs4() -> SupportLevel.VERIFIED
+                    else -> SupportLevel.STANDARD
+                }
+            },
         ) { listOf(Change(secure("tts_default_synth"), Google.TTS)) },
     ),
 )
