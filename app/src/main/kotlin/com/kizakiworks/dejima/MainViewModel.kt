@@ -255,6 +255,13 @@ class MainViewModel @Inject constructor(
         refresh()
     }
 
+    /** The hooks stay paused until their configuration changes, and saving it again counts as a change. */
+    fun retryHooks() = work {
+        val error = withContext(Dispatchers.IO) { hooks.update { it } }
+        _overlay.value = Overlay.Message(if (error == null) R.string.applied_reboot else R.string.hook_retry_failed, error)
+        refresh()
+    }
+
     /** Lets originals be restored after a restart even while Shizuku is still down. */
     fun keepSettingsPermission() = work {
         val result = executor.exec(Command("pm", "grant", context.packageName, Manifest.permission.WRITE_SECURE_SETTINGS))

@@ -240,7 +240,8 @@ private fun ModulePanel(model: MainViewModel) {
         }
         val state = status?.state ?: ModuleState.NOT_INSTALLED
         val (health, text) = when (state) {
-            ModuleState.ACTIVE -> HealthState.HEALTHY to R.string.module_active
+            ModuleState.ACTIVE ->
+                if (status?.outdated == true) HealthState.WARNING to R.string.module_outdated else HealthState.HEALTHY to R.string.module_active
             ModuleState.WAITING_FOR_REBOOT -> HealthState.WARNING to R.string.module_waiting
             ModuleState.DISABLED -> HealthState.WARNING to R.string.module_disabled
             ModuleState.RESCUED -> HealthState.CRITICAL to R.string.module_rescued
@@ -258,6 +259,7 @@ private fun ModulePanel(model: MainViewModel) {
 private fun HookPanel(model: MainViewModel) {
     val framework by model.hooks.framework.collectAsStateWithLifecycle()
     val status by model.environment.hookStatus.collectAsStateWithLifecycle()
+    val busy by model.busy.collectAsStateWithLifecycle()
     Panel {
         PanelTitle(stringResource(R.string.hook_title))
         BodyText(stringResource(R.string.hook_text))
@@ -270,8 +272,11 @@ private fun HookPanel(model: MainViewModel) {
         }
         framework?.let { FactRow(it.name, "${it.version} (API ${it.api})") }
         s?.hooks?.filterValues { it != HookState.OFF }?.toSortedMap()?.forEach { (name, state) ->
-            FactRow(hookName(name), hookState(state, s.hits[name] ?: 0))
+            // While paused, a restart alone changes nothing.
+            val paused = s.safeMode && state == HookState.NEEDS_REBOOT
+            FactRow(hookName(name), if (paused) stringResource(R.string.hook_state_paused) else hookState(state, s.hits[name] ?: 0))
         }
+        if (s?.safeMode == true) OutlinedButton(model::retryHooks, enabled = !busy) { Text(stringResource(R.string.hook_retry)) }
     }
 }
 

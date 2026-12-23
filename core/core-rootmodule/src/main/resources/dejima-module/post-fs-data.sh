@@ -1,9 +1,29 @@
 #!/system/bin/sh
-# Runs before zygote and blocks the start, so it only compares and mounts. It never waits for anything.
+# Runs before zygote and blocks the start, so it only compares, unmounts and mounts. It never waits for anything.
 MODDIR=${0%/*}
 DATA=/data/adb/dejima
 mkdir -p "$DATA/on" "$DATA/overlay"
 chmod 700 "$DATA"
+# An installed update has taken its place by now.
+rm -f "$DATA/installed"
+
+# Restarting only the Android part keeps the mounts of the last start. They would stay after the user switched them off,
+# and the copies would be mistaken for changed originals. The hash makes sure that only our own ones go.
+# $1: folder with the prepared copies and their list
+take_away() {
+  [ -f "$1/manifest" ] || return 0
+  while read -r OWN HASH TARGET; do
+    [ -n "$TARGET" ] || continue
+    TIMES=0
+    while [ "$TIMES" -lt 5 ] && grep -qF " $TARGET " /proc/self/mountinfo &&
+      [ "$(sha256sum "$TARGET" | cut -d ' ' -f 1)" = "$OWN" ]; do
+      umount -l "$TARGET" || break
+      TIMES=$((TIMES + 1))
+    done
+  done < "$1/manifest"
+}
+take_away "$DATA/overlay"
+take_away "$DATA/overlay_google"
 
 # Starts that never finished switch the module off. A change that has not proven itself gets one attempt only.
 COUNT=$(cat "$DATA/boot_count" 2>/dev/null)

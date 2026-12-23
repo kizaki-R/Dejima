@@ -45,6 +45,29 @@ class HookLogicTest {
         )
     }
 
+    @Test fun tryingOutSwitchesWithQuickRestartsNeverBlocks() {
+        repeat(6) {
+            assertEquals(BootLevel.FULL, guard("same").onStart(it))
+            guard("same").onFinished()
+        }
+        // The last choice crashes: the count starts there and still ends in the block.
+        val levels = List(3) { guard("same").onStart(6).also { guard("same").onFinished() } }
+        assertEquals(listOf(BootLevel.FULL, BootLevel.FULL, BootLevel.STATUS_ONLY), levels)
+    }
+
+    @Test fun anUnreadableConfigurationIsNotAChange() {
+        guard("same").onStart(3)
+        guard("same").onStart(null)
+        assertEquals(BootLevel.STATUS_ONLY, guard("same").onStart(3))
+    }
+
+    @Test fun stateOfAnOlderVersionIsUnderstood() {
+        File(dir.root, "boot").writeText("same 1 0 3")
+        assertEquals(BootLevel.STATUS_ONLY, guard("next").onStart(3))
+        File(dir.root, "boot").writeText("same 1 1")
+        assertEquals(BootLevel.STATUS_ONLY, guard("same").onStart(3))
+    }
+
     @Test fun startsThatNeverFinishCountToo() {
         val levels = List(3) { guard("boot$it").onStart(3) }
         assertEquals(listOf(BootLevel.FULL, BootLevel.FULL, BootLevel.STATUS_ONLY), levels)

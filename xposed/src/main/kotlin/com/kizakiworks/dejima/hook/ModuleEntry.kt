@@ -155,8 +155,8 @@ private class SystemServer(private val runtime: HookRuntime, private val loader:
     private fun statusText() = HookStatus.encode(runtime.status(safeMode = level != BootLevel.FULL))
 
     private companion object {
-        /** Longer than a crash during the start takes, shorter than a user needs to restart the system on purpose again. */
-        const val STABLE_AFTER_MS = 2 * 60_000L
+        /** As long as the root module waits. Whoever has this much time between crashes can switch the feature off. */
+        const val STABLE_AFTER_MS = 60_000L
         val FAILURES = setOf(HookState.NOT_FOUND, HookState.FAILED)
     }
 }

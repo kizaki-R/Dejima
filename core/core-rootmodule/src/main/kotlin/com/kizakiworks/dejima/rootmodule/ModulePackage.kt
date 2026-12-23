@@ -13,7 +13,7 @@ object ModuleLayout {
     const val DATA_DIR = "/data/adb/dejima"
 
     /** Raise together with any change to the scripts. */
-    const val VERSION_CODE = 2
+    const val VERSION_CODE = 3
 
     const val CN_MARKER = "cn_marker"
     const val START_SHIZUKU = "start_shizuku"

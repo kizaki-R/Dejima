@@ -104,6 +104,7 @@
     <string name="module_waiting">Restart the phone to finish</string>
     <string name="module_disabled">Switched off in your root manager</string>
     <string name="module_rescued">Switched itself off after a failed start. Install it again to retry.</string>
+    <string name="module_outdated">An update is available. Install it again and restart.</string>
     <string name="module_missing">Not installed</string>
     <string name="module_install">Install</string>
     <string name="module_reinstall">Install again</string>
@@ -113,11 +114,14 @@
     <string name="hook_text">Dejima is also an LSPosed module. Turn it on there with the suggested scope and restart.</string>
     <string name="hook_no_framework">Not connected to LSPosed</string>
     <string name="hook_not_loaded">Connected, but not loaded into the system. Check the scope and restart. If it was loaded before, it may have paused itself after crashes: turn off the feature you suspect, then restart.</string>
-    <string name="hook_safe_mode">Paused after repeated system crashes. Turn off the feature you suspect, then restart.</string>
+    <string name="hook_safe_mode">Paused because the system restarted several times in a short while. Turn off the feature you suspect or tap Try again, then restart.</string>
     <string name="hook_loaded">Loaded</string>
     <string name="hook_state_active">On (used: %1$d)</string>
     <string name="hook_state_not_found">Not possible on this system version</string>
     <string name="hook_state_failed">Failed to load</string>
+    <string name="hook_state_paused">Paused</string>
+    <string name="hook_retry">Try again</string>
+    <string name="hook_retry_failed">Could not save</string>
     <string name="install_title">Install an APK</string>
     <string name="install_text">Installs directly through Android, without the brand\'s own installer.</string>
     <string name="install_pick">Choose file</string>

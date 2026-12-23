@@ -100,6 +100,7 @@
     <string name="module_waiting">重新開機後完成安裝</string>
     <string name="module_disabled">已在 ROOT 管理器中停用</string>
     <string name="module_rescued">開機失敗後已自動停用。重新安裝即可再試一次。</string>
+    <string name="module_outdated">模組有新版本，請重新安裝後重新開機。</string>
     <string name="module_missing">未安裝</string>
     <string name="module_install">安裝</string>
     <string name="module_reinstall">重新安裝</string>
@@ -109,11 +110,14 @@
     <string name="hook_text">Dejima 同時也是 LSPosed 模組。請在 LSPosed 中啟用、保留建議的作用範圍，然後重新開機。</string>
     <string name="hook_no_framework">未連線到 LSPosed</string>
     <string name="hook_not_loaded">已連線，但未載入系統。請確認作用範圍並重新開機。若先前曾載入，可能是多次當機後已自動停用，請關閉可疑的功能後重新開機。</string>
-    <string name="hook_safe_mode">系統多次當機，已暫停運作。請關閉可疑的功能後重新開機。</string>
+    <string name="hook_safe_mode">系統在短時間內多次重新啟動，已暫停運作。請關閉可疑的功能，或點選「再試一次」，然後重新開機。</string>
     <string name="hook_loaded">已載入</string>
     <string name="hook_state_active">運作中，已作用 %1$d 次</string>
     <string name="hook_state_not_found">此系統版本不支援</string>
     <string name="hook_state_failed">載入失敗</string>
+    <string name="hook_state_paused">已暫停</string>
+    <string name="hook_retry">再試一次</string>
+    <string name="hook_retry_failed">無法儲存</string>
     <string name="install_title">安裝 APK</string>
     <string name="install_text">直接透過 Android 安裝，不經過品牌自家的安裝程式。</string>
     <string name="install_pick">選擇檔案</string>

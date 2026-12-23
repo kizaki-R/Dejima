@@ -45,7 +45,7 @@ Dejima shows on each card whether a feature uses standard Android, may work on y
 
 ## State of testing
 
-This is an early version. The standard Android features and the root module were tested on the Android emulator (13 and 16). On a real phone, the parts that need Shizuku were tried on an HONOR WIN RT2 with MagicOS 11. **All other brand specific parts and everything that needs LSPosed have not been confirmed on real phones yet.** They come from reading the work of others and are marked “May work, not tested here” in the app. Reports are very welcome.
+This is an early version. The standard Android features and the root module were tested on the Android emulator (13 and 16). The LSPosed functions that do not depend on a brand were tested there too (Android 16, KernelSU, LSPosed 2.2.1). On a real phone, the parts that need Shizuku were tried on an HONOR WIN RT2 with MagicOS 11. **All other brand specific parts and everything that needs LSPosed have not been confirmed on real phones yet.** They come from reading the work of others and are marked “May work, not tested here” in the app. Reports are very welcome.
 
 | System | Recognised | Brand specific changes |
 |---|:-:|---|
