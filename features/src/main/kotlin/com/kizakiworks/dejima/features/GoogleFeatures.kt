@@ -84,7 +84,7 @@ internal fun googleFeatures(): List<Feature> = listOf(
             Way("shell", R.string.way_shell, setOf(Capability.SHELL), support = ::assistantSupport, changes = ::assistant),
             Way(
                 "keep", R.string.way_hook, setOf(Capability.SHELL, Capability.HOOK_SYSTEM), Risk.MEDIUM,
-                support = ::yoyoSupport,
+                support = ::triedYoyoSupport,
             ) { ctx -> listOf(Change(HookFlagCell(HookFlags.KEEP_ASSISTANT), "1")) + assistant(ctx) },
             Way(
                 "without_yoyo", R.string.way_without_yoyo, setOf(Capability.SHELL), Risk.MEDIUM,
@@ -128,7 +128,7 @@ internal fun googleFeatures(): List<Feature> = listOf(
         strategies = listOf(
             Way(
                 "hook", R.string.way_hook, setOf(Capability.HOOK_SYSTEM), Risk.MEDIUM,
-                support = { if (it.device.romId == "magicos" && it.hasService(Google.VOICE)) SupportLevel.POSSIBLE else SupportLevel.UNSUPPORTED },
+                support = { if (it.device.romId == "magicos" && it.hasService(Google.VOICE)) triedOnMagicOs11(it) else SupportLevel.UNSUPPORTED },
             ) { listOf(Change(HookFlagCell(HookFlags.NAVIGATION_SEARCH), "1")) },
             Way("watch", R.string.way_watch, setOf(Capability.SHELL), Risk.MEDIUM, support = ::triedYoyoSupport) {
                 listOf(Change(AppFlagCell(AppFlags.NAVIGATION_SEARCH), "1"))

@@ -74,6 +74,9 @@ internal fun FeatureContext.brandSupport(vararg roms: String): SupportLevel = wh
     else -> SupportLevel.UNSUPPORTED
 }
 
+/** For ways that may work on other systems too, but were only tried on this one. */
+internal fun triedOnMagicOs11(ctx: FeatureContext) = if (ctx.seenOnMagicOs11()) SupportLevel.VERIFIED else SupportLevel.POSSIBLE
+
 /** Ways that were tried on a phone with exactly this system. */
 internal fun FeatureContext.seenOnMagicOs11() = device.romId == "magicos" && "11.0.0" in device.romVersion.orEmpty()
 
