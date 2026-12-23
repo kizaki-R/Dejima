@@ -173,7 +173,7 @@ class SystemCellIo @Inject constructor(
             else executor.exec(cell.writeCommand(value)).let { r ->
                 val text = r.stderr.ifBlank { r.stdout }.trim()
                 // Several framework commands print an error and still exit with 0.
-                if (r.isSuccess && !text.startsWith("Error") && "Exception" !in text) null
+                if (r.isSuccess && !text.startsWith("Error") && "Exception" !in text) null.also { cell.followUp(value)?.let { executor.exec(it) } }
                 else text.take(200).ifEmpty { "exit ${r.exitCode}" }
             }
     }

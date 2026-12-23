@@ -8,6 +8,7 @@ import com.kizakiworks.dejima.api.AppOpCell
 import com.kizakiworks.dejima.api.DozeWhitelistCell
 import com.kizakiworks.dejima.api.HookAppCell
 import com.kizakiworks.dejima.api.PackageStateCell
+import com.kizakiworks.dejima.api.PackageSuspendCell
 import com.kizakiworks.dejima.api.SettingListItemCell
 import com.kizakiworks.dejima.api.StandbyBucketCell
 import com.kizakiworks.dejima.api.WatchAppCell
@@ -96,6 +97,7 @@ class DiagnosticReport @Inject constructor(
                 is AppOpCell -> cell.pkg
                 is StandbyBucketCell -> cell.pkg
                 is PackageStateCell -> cell.pkg
+                is PackageSuspendCell -> cell.pkg
                 is AppLocaleCell -> cell.pkg
                 is HookAppCell -> cell.pkg
                 is WatchAppCell -> cell.pkg

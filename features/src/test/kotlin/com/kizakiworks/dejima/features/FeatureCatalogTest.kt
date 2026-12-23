@@ -16,6 +16,7 @@ import com.kizakiworks.dejima.api.HealthState
 import com.kizakiworks.dejima.api.HookFlagCell
 import com.kizakiworks.dejima.api.ImeEnabledCell
 import com.kizakiworks.dejima.api.PackageStateCell
+import com.kizakiworks.dejima.api.PackageSuspendCell
 import com.kizakiworks.dejima.api.RoleCell
 import com.kizakiworks.dejima.api.RomRegion
 import com.kizakiworks.dejima.api.SettingCell
@@ -163,9 +164,12 @@ class FeatureCatalogTest {
         assertEquals(listOf(PackageStateCell("a.ok")), cells)
     }
 
-    @Test fun hyperOs4LeavesSystemAppsToRoot() {
-        val phone = Phone("hyperos", RomRegion.CHINA, version = "OS4.0.0.15.XHPCNXM")
-        assertEquals("root", StrategySelector.select(feature("system_debloat"), phone)?.id)
+    @Test fun hyperOs4FreezesInsteadOfDisabling() = runTest {
+        val phone = Phone("hyperos", RomRegion.CHINA, version = "OS4.0.0.15.XHPCNXM", picks = setOf("a.ok"))
+        val way = StrategySelector.select(feature("system_debloat"), phone)!!
+        assertEquals("freeze", way.id)
+        // Last, because the app has to be stopped after its background work was forbidden.
+        assertEquals(PackageSuspendCell("a.ok"), way.changes(phone).last().cell)
         assertEquals("shell", StrategySelector.select(feature("system_debloat"), Phone("magicos"))?.id)
     }
 

@@ -1,5 +1,6 @@
 <resources>
     <string name="way_shell">系統指令</string>
+    <string name="way_freeze">凍結</string>
     <string name="way_permission">設定權限</string>
     <string name="way_hyperos_list">HyperOS 例外清單</string>
     <string name="way_hook">LSPosed 模組</string>
@@ -58,6 +59,7 @@
     <string name="system_debloat_title">停用預載 App</string>
     <string name="system_debloat_text">停用你不需要的 App。不會刪除任何東西，隨時可以恢復。手機運作所需的 App 無法選取。</string>
     <string name="system_debloat_warning">建議先停用少數幾個，重新開機確認正常後再繼續。</string>
+    <string name="system_debloat_freeze">HyperOS 不讓 Shizuku 停用系統 App，因此改為凍結：圖示變灰、無法開啟，也不能在背景執行。少數 App 的部分元件仍可能被系統啟動。</string>
     <string name="tool_dns_title">私人 DNS</string>
     <string name="tool_dns_warning">若所在網路封鎖了這個伺服器，將完全無法上網。前往中國大陸前請先還原。</string>
     <string name="tool_dns_text">使用你選擇的伺服器加密網域查詢。</string>

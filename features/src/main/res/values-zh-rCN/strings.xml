@@ -1,5 +1,6 @@
 <resources>
     <string name="way_shell">系统命令</string>
+    <string name="way_freeze">冻结</string>
     <string name="way_permission">设置权限</string>
     <string name="way_hyperos_list">HyperOS 例外列表</string>
     <string name="way_hook">LSPosed 模块</string>
@@ -58,6 +59,7 @@
     <string name="system_debloat_title">停用预装 App</string>
     <string name="system_debloat_text">停用你不需要的 App。不会删除任何东西，随时可以恢复。手机运行所需的 App 无法选取。</string>
     <string name="system_debloat_warning">建议先停用少数几个，重启确认正常后再继续。</string>
+    <string name="system_debloat_freeze">HyperOS 不允许 Shizuku 停用系统 App，因此改为冻结：图标变灰、无法打开，也不能在后台运行。少数 App 的部分组件仍可能被系统启动。</string>
     <string name="tool_dns_title">私人 DNS</string>
     <string name="tool_dns_warning">若所在网络屏蔽了这个服务器，将完全无法上网。前往中国大陆前请先还原。</string>
     <string name="tool_dns_text">使用你选择的服务器加密域名查询。</string>

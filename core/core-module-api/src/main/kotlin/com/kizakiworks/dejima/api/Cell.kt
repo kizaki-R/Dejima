@@ -43,6 +43,9 @@ sealed interface CommandCell : Cell {
     fun parse(result: CommandResult): CellRead
     fun writeCommand(value: String?): Command
 
+    /** What has to run right after [writeCommand] for the change to be complete. Its failure does not undo the change. */
+    fun followUp(value: String?): Command? = null
+
     /** Another way to ask, for Android versions that do not know [readCommand]. */
     fun fallbackReadCommand(): Command? = null
 }
@@ -201,6 +204,32 @@ data class PackageStateCell(val pkg: String, val user: Int = 0) : CommandCell {
     override fun writeCommand(value: String?) = Command(
         "pm", if (value == "disabled") "disable-user" else "enable", "--user", user.toString(), pkg,
     )
+}
+
+/**
+ * Greys an app out and keeps it from being opened, for systems that refuse to disable their own apps.
+ * Values: "1" or null. Data is kept.
+ */
+@Serializable
+@SerialName("suspended")
+data class PackageSuspendCell(val pkg: String, val user: Int = 0) : CommandCell {
+    init { requirePackage(pkg) }
+
+    override val id get() = "suspended/$user/$pkg"
+    override fun readCommand() = Command("dumpsys", "package", pkg)
+    override fun parse(result: CommandResult): CellRead {
+        if (!result.isSuccess) return failed(result)
+        val state = Regex("^\\s*User $user: .*\\bsuspended=(true|false)", RegexOption.MULTILINE).find(result.stdout)?.groupValues?.get(1)
+            ?: return CellRead.Unknown("not installed")
+        return CellRead.Known("1".takeIf { state == "true" })
+    }
+    override fun writeCommand(value: String?) =
+        Command("pm", if (value == "1") "suspend" else "unsuspend", "--user", user.toString(), pkg)
+
+    /** What already runs goes on otherwise. An app without an icon would stay stopped for good, so undoing ends that too. */
+    override fun followUp(value: String?) =
+        if (value == "1") Command("am", "force-stop", "--user", user.toString(), pkg)
+        else Command("cmd", "package", "unstop", "--user", user.toString(), pkg)
 }
 
 @Serializable

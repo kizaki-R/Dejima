@@ -1,6 +1,7 @@
 package com.kizakiworks.dejima.features
 
 import com.kizakiworks.dejima.api.AppFilter
+import com.kizakiworks.dejima.api.AppOpCell
 import com.kizakiworks.dejima.api.Capability
 import com.kizakiworks.dejima.api.Change
 import com.kizakiworks.dejima.api.Feature
@@ -13,6 +14,7 @@ import com.kizakiworks.dejima.api.HookFlagCell
 import com.kizakiworks.dejima.api.HookList
 import com.kizakiworks.dejima.api.ModuleComponentCell
 import com.kizakiworks.dejima.api.PackageStateCell
+import com.kizakiworks.dejima.api.PackageSuspendCell
 import com.kizakiworks.dejima.api.Risk
 import com.kizakiworks.dejima.api.SupportLevel
 import com.kizakiworks.dejima.api.WatchAppCell
@@ -56,12 +58,22 @@ internal fun systemFeatures(): List<Feature> = listOf(
             ),
             // HyperOS 4 refuses this to Shizuku for every app that belongs to the system, whatever the developer options say.
             Way(
+                "freeze", R.string.way_freeze, setOf(Capability.SHELL), Risk.MEDIUM, warningRes = R.string.system_debloat_freeze,
+                support = { if (it.seenOnHyperOs4()) SupportLevel.VERIFIED else SupportLevel.UNSUPPORTED },
+            ) { ctx ->
+                ctx.selection("system_debloat").filter(ctx::mayDisable).sorted().flatMap { pkg ->
+                    BACKGROUND_OPS.map { Change(AppOpCell(pkg, it), "ignore") } + Change(PackageSuspendCell(pkg), "1")
+                }
+            },
+            Way(
                 "root", R.string.way_shell, setOf(Capability.ROOT), Risk.MEDIUM,
                 support = { if (it.seenOnHyperOs4()) SupportLevel.POSSIBLE else SupportLevel.UNSUPPORTED }, changes = ::disabled,
             ),
         ),
     ),
 )
+
+private val BACKGROUND_OPS = listOf("RUN_IN_BACKGROUND", "RUN_ANY_IN_BACKGROUND", "WAKE_LOCK")
 
 private fun disabled(ctx: FeatureContext) =
     ctx.selection("system_debloat").filter(ctx::mayDisable).sorted().map { Change(PackageStateCell(it), "disabled") }

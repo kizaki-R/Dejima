@@ -181,7 +181,8 @@ class FeatureRuntime @Inject constructor(
         val steps = changes.map { change ->
             val read = context.read(change.cell)
             PlannedStep(
-                change, (change.cell as? CommandCell)?.writeCommand(change.target)?.display(),
+                change,
+                (change.cell as? CommandCell)?.run { listOfNotNull(writeCommand(change.target), followUp(change.target)).joinToString("\n") { it.display() } },
                 read is CellRead.Known && change.cell.satisfies(read, change.target),
             )
         }

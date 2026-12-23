@@ -61,6 +61,16 @@ class CellTest {
         assertEquals("disable-user", cell.writeCommand("disabled").argv[1])
     }
 
+    @Test fun suspendingIsReadPerUserAndStopsTheApp() {
+        val cell = PackageSuspendCell("com.vendor.app")
+        val dump = "  Package [com.vendor.app] (1):\n    User 0: ceDataInode=1 hidden=false suspended=%s stopped=false enabled=0\n    User 10: hidden=false suspended=true enabled=0\n"
+        assertEquals(CellRead.Known(null), cell.parse(dump.format("false")))
+        assertEquals(CellRead.Known("1"), cell.parse(dump.format("true")))
+        assertTrue(cell.parse("Unable to find package: com.vendor.app\n") is CellRead.Unknown)
+        assertEquals(listOf("suspend", "force-stop"), listOf(cell.writeCommand("1"), cell.followUp("1")).map { it.argv[1] })
+        assertEquals("unstop", cell.followUp(null).argv[2])
+    }
+
     @Test fun densityKeepsOverrideSeparateFromPhysical() {
         assertEquals(CellRead.Known(null, "600"), DensityCell.parse("Physical density: 600\n"))
         assertEquals(CellRead.Known("480", "480"), DensityCell.parse("Physical density: 600\nOverride density: 480\n"))
@@ -123,7 +133,7 @@ class CellTest {
     @Test fun cellsSurviveSerialization() {
         val cells: List<Cell> = listOf(
             SettingCell(SettingsNamespace.SECURE, "assistant"), DozeWhitelistCell("a.b"), AppOpCell("a.b", "WAKE_LOCK"),
-            StandbyBucketCell("a.b"), PackageStateCell("a.b"), DensityCell, RoleCell("a.b"), ImeEnabledCell("a.b/.C"),
+            StandbyBucketCell("a.b"), PackageStateCell("a.b"), PackageSuspendCell("a.b"), DensityCell, RoleCell("a.b"), ImeEnabledCell("a.b/.C"),
             DefaultImeCell, AppLocaleCell("a.b"), AppFlagCell("z"), NotificationListenerCell("a.b/.C"), HookFlagCell("x"), ModuleComponentCell("y"),
         )
         val text = Json.encodeToString(cells)
