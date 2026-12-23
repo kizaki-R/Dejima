@@ -16,12 +16,10 @@ import com.kizakiworks.dejima.api.OptionSpec
 import com.kizakiworks.dejima.api.PackageStateCell
 import com.kizakiworks.dejima.api.Risk
 import com.kizakiworks.dejima.api.RoleCell
-import com.kizakiworks.dejima.api.SettingListItemCell
 import com.kizakiworks.dejima.api.SupportLevel
 import com.kizakiworks.dejima.api.WatchAppCell
 import com.kizakiworks.dejima.api.WatchList
 import com.kizakiworks.dejima.prefs.HookFlags
-import com.kizakiworks.dejima.prefs.ListSetting
 import com.kizakiworks.dejima.privilege.AppFlags
 import com.kizakiworks.dejima.privilege.HonorNavigation
 import com.kizakiworks.dejima.rootmodule.ModuleLayout
@@ -263,7 +261,5 @@ private suspend fun assistant(ctx: FeatureContext): List<Change> = buildList {
     addAll(keepAwake(ctx))
 }
 
-/** HyperOS freezes even the current assistant a few seconds after its last use, and then it answers nobody. */
-private fun keepAwake(ctx: FeatureContext): List<Change> = if (ctx.device.romId != "hyperos") emptyList() else listOf(
-    Change(SettingListItemCell(system(ListSetting.HYPEROS_NO_FREEZE), Google.APP), "1"), Change(AppFlagCell(AppFlags.LIST_GUARD), "1"),
-)
+/** Even the current assistant gets frozen, and then it answers nobody. */
+private fun keepAwake(ctx: FeatureContext) = keepUnfrozen(ctx, listOf(Google.APP))

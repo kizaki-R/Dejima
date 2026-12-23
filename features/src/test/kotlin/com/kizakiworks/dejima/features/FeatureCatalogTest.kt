@@ -160,6 +160,15 @@ class FeatureCatalogTest {
         assertEquals(R.string.google_navigation_hidden, feature.diagnose(Phone("hyperos", values = on + (global("hide_gesture_line") to "1")))?.detailRes)
     }
 
+    @Test fun hyperOsMayNotFreezeAppsThatRunInTheBackground() = runTest {
+        suspend fun unfrozen(id: String, phone: Phone) = StrategySelector.select(feature(id), phone)!!.changes(phone)
+            .mapNotNull { (it.cell as? SettingListItemCell)?.item }.toSet()
+        val picked = "jp.naver.line.android"
+        assertEquals(setOf(picked), unfrozen("push_apps_background", Phone("hyperos")))
+        assertEquals(setOf(Google.GMS, Google.GSF, picked), unfrozen("push_connection", Phone("hyperos")))
+        assertEquals(emptySet<String>(), unfrozen("push_apps_background", Phone("coloros")))
+    }
+
     @Test fun rootModuleIsSuggestedBeforeLsposed() {
         val phone = Phone("magicos", RomRegion.CHINA, features = setOf(Google.CN_MARKER), env = EnvironmentStatus(mode = WorkingMode.BASIC))
         assertEquals("module", StrategySelector.locked(feature("google_region"), phone)?.id)

@@ -10,7 +10,7 @@
     <string name="push_google_title">讓 Google 服務保持運作</string>
     <string name="push_google_text">讓 Google Play 服務不受電池最佳化與背景限制，這是即時通知的基礎。</string>
     <string name="push_apps_title">允許所選 App 在背景執行</string>
-    <string name="push_apps_text">為你挑選的 App（例如通訊軟體）解除背景限制。HyperOS 會一併開啟自啟動。</string>
+    <string name="push_apps_text">為你挑選的 App（例如通訊軟體）解除背景限制。在 HyperOS 會一併開啟自啟動，並避免 App 被系統凍結。</string>
     <string name="push_connection_title">保護 Google 連線</string>
     <string name="push_connection_text">陸版系統可能凍結 Google Play 服務，或在夜間切斷連線。此功能讓通知連線保持暢通。</string>
     <string name="push_connection_warning">待機耗電可能略為增加，主要在夜間。</string>

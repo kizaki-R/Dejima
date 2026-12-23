@@ -10,7 +10,7 @@
     <string name="push_google_title">Keep Google services running</string>
     <string name="push_google_text">Exempts Google Play services from battery optimisation and background limits. This is the basis for instant notifications.</string>
     <string name="push_apps_title">Let my apps run in the background</string>
-    <string name="push_apps_text">Lifts background limits for the apps you pick, such as messengers. On HyperOS this also turns on autostart.</string>
+    <string name="push_apps_text">Lifts background limits for the apps you pick, such as messengers. On HyperOS this also turns on autostart and keeps the system from freezing them.</string>
     <string name="push_connection_title">Protect the Google connection</string>
     <string name="push_connection_text">Mainland systems may freeze Google Play services or cut them off at night. This keeps the notification connection alive.</string>
     <string name="push_connection_warning">Standby battery use may rise a little, mostly overnight.</string>

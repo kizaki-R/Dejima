@@ -39,7 +39,8 @@ internal fun pushFeatures(): List<Feature> = listOf(
         picksApps = true, selectionKey = PUSH_APPS,
         strategies = listOf(
             Way("shell", R.string.way_shell, setOf(Capability.SHELL)) { ctx ->
-                ctx.selection(PUSH_APPS).sorted().flatMap { pkg -> background(pkg) + autostart(ctx, pkg) }
+                ctx.selection(PUSH_APPS).sorted().flatMap { pkg -> background(pkg) + autostart(ctx, pkg) } +
+                    keepUnfrozen(ctx, ctx.selection(PUSH_APPS))
             },
         ),
     ),
@@ -48,9 +49,7 @@ internal fun pushFeatures(): List<Feature> = listOf(
         selectionKey = PUSH_APPS, warningRes = R.string.push_connection_warning,
         strategies = listOf(
             Way("list", R.string.way_hyperos_list, setOf(Capability.SHELL), support = { it.brandSupport("hyperos") }) { ctx ->
-                val list = system(ListSetting.HYPEROS_NO_FREEZE)
-                (listOf(Google.GMS, Google.GSF) + ctx.selection(PUSH_APPS).sorted())
-                    .map { Change(SettingListItemCell(list, it), "1") } + Change(AppFlagCell(AppFlags.LIST_GUARD), "1")
+                unfrozen(listOf(Google.GMS, Google.GSF) + ctx.selection(PUSH_APPS))
             },
             Way(
                 "hook", R.string.way_hook, setOf(Capability.HOOK_SYSTEM), Risk.MEDIUM,
@@ -78,6 +77,16 @@ private fun allowBackground(pkg: String) = listOf(
 
 private fun background(pkg: String) =
     listOf(Change(DozeWhitelistCell(pkg), "1")) + allowBackground(pkg) + Change(StandbyBucketCell(pkg), "active")
+
+/**
+ * HyperOS freezes apps a few seconds after their last use, whatever Android itself allows them. Seen on HyperOS 4:
+ * neither the battery exemption nor autostart keeps it from that, only its own list of apps without restrictions.
+ */
+internal fun keepUnfrozen(ctx: FeatureContext, apps: Collection<String>): List<Change> =
+    if (ctx.device.romId != "hyperos" || apps.isEmpty()) emptyList() else unfrozen(apps)
+
+private fun unfrozen(apps: Collection<String>): List<Change> =
+    apps.sorted().map { Change(SettingListItemCell(system(ListSetting.HYPEROS_NO_FREEZE), it), "1") } + Change(AppFlagCell(AppFlags.LIST_GUARD), "1")
 
 /** Xiaomi's autostart switch is an app op that only has a number. Skipped where the system does not know it. */
 private suspend fun autostart(ctx: FeatureContext, pkg: String): List<Change> {
