@@ -1,7 +1,7 @@
 <resources>
     <string name="app_name" translatable="false">Dejima</string>
     <string name="app_description" translatable="false">Dejima – Device Experience, Just Improved for Mainland Android</string>
-    <string name="slogan">Opens a window to the world for mainland systems</string>
+    <string name="slogan">One bridge, two worlds</string>
     <string name="tab_checkup">Check-up</string>
     <string name="tab_push">Push</string>
     <string name="tab_google" translatable="false">Google</string>
@@ -34,7 +34,6 @@
     <string name="fix_action">Fix what is safe</string>
     <string name="fix_text">Only changes with a low risk are included, and each can be undone on its own page.</string>
     <string name="access_ready">Ready</string>
-    <string name="access_no_root">Not granted. Allow Dejima in your root manager.</string>
     <string name="access_grant">Allow Shizuku</string>
     <string name="access_change">Change mode</string>
     <string name="shizuku_missing">Not installed</string>
@@ -185,16 +184,12 @@
         <item quantity="other">%d apps chosen</item>
     </plurals>
     <string name="mode_title">Choose a mode</string>
-    <string name="mode_intro">Both use the same app. You can switch at any time.</string>
+    <string name="mode_intro">Dejima checks what a mainland system limits abroad and removes it one by one. Every change is shown first and can be undone. You can switch between the two modes at any time.</string>
     <string name="mode_basic_needs">Without root</string>
-    <string name="mode_basic_text">Uses Shizuku. Covers background limits, the assistant, DNS and most tools.</string>
+    <string name="mode_basic_text">Works through the Shizuku app. Covers background limits, the assistant, DNS and most tools.</string>
     <string name="mode_full_needs">Root and LSPosed</string>
-    <string name="mode_full_text">Everything in Basic, plus removing the China marker, starting Shizuku at boot and changes inside the system.</string>
+    <string name="mode_full_text">Everything in Shizuku mode, plus removing the China marker, starting Shizuku at boot and changes inside the system.</string>
     <string name="mode_steps">Getting ready</string>
-    <string name="mode_use">Use %1$s</string>
-    <string name="step_start_shizuku">Install and start Shizuku</string>
-    <string name="step_allow_dejima">Allow Dejima in Shizuku</string>
-    <string name="step_allow_dejima_text">A window asks for it when Shizuku is running</string>
     <string name="step_root">Allow root</string>
     <string name="step_root_text">Magisk, KernelSU or APatch</string>
     <string name="step_module">Install the root module</string>
@@ -202,12 +197,11 @@
     <string name="step_lsposed">Turn on Dejima in LSPosed</string>
     <string name="step_lsposed_text">Keep the suggested scope</string>
     <string name="step_restart">Restart</string>
-    <string name="step_restart_text">If your root is lost on a restart, use the soft restart of your root tool</string>
     <string name="shizuku_get">Get it</string>
     <string name="shizuku_open">Open</string>
     <string name="access_finish">Finish setting up</string>
     <string name="action_steps">Show steps</string>
-    <string name="lock_full">Needs Complete</string>
+    <string name="lock_full">Needs Root mode</string>
     <string name="lock_second_user">Only for the main user</string>
     <string name="applied_none">Nothing has been changed yet</string>
     <string name="checkup_fixable">Can be fixed right away: %1$d</string>
@@ -235,4 +229,62 @@
     <string name="commands_short">Everything Dejima has run</string>
     <string name="undo_all_title_ask">Undo everything?</string>
     <string name="applied_hint">Undo everything before you uninstall Dejima. The original values are kept in it.</string>
+    <string name="settings_guide">Guide</string>
+    <string name="settings_remind">Reminder</string>
+    <string name="guide_again">See the guide again</string>
+    <string name="guide_again_short">Welcome, modes and getting ready</string>
+    <string name="remind_title">Remind me to start Shizuku</string>
+    <string name="remind_text">After a restart, only while a background feature is in use</string>
+    <string name="guide_start">Start</string>
+    <string name="guide_next">Next</string>
+    <string name="guide_go">Open</string>
+    <string name="guide_mode_title">How to use it</string>
+    <string name="guide_ready">%1$s is ready</string>
+    <string name="guide_ready_text">All %1$d steps are done</string>
+    <string name="guide_later">Good to know</string>
+    <string name="guide_later_start">Shizuku stops when the phone restarts</string>
+    <string name="guide_later_start_text">Start it again in the Shizuku app. There is no need to pair again.</string>
+    <string name="guide_later_stay">Most changes stay</string>
+    <string name="guide_later_stay_text">Only background features pause until Shizuku runs</string>
+    <string name="guide_keep">Recommended permission</string>
+    <string name="guide_finish">Start using Dejima</string>
+    <string name="guide_by_phone">Phone only</string>
+    <string name="guide_by_computer">With a computer</string>
+    <string name="guide_install">Install Shizuku</string>
+    <string name="guide_install_text">Shizuku is a free, open source app. It lets Dejima change system settings without root.</string>
+    <string name="guide_install_wait">This step finishes by itself once it is installed</string>
+    <string name="guide_debug_phone">Turn on wireless debugging</string>
+    <string name="guide_debug_computer">Turn on USB debugging</string>
+    <string name="guide_debug_note">In the developer options</string>
+    <string name="guide_developer">In “About phone”, tap the build number seven times until the phone says you are a developer.</string>
+    <string name="guide_developer_hyperos">In “About phone”, tap the OS version seven times until the phone says you are a developer.</string>
+    <string name="guide_debug_phone_do">Connect to Wi-Fi, then turn on “USB debugging” and “Wireless debugging” in the developer options.</string>
+    <string name="guide_debug_computer_do">Turn on “USB debugging” in the developer options.</string>
+    <string name="guide_debug_wait">Come back when it is on. Dejima notices it by itself.</string>
+    <string name="guide_start_shizuku">Start Shizuku</string>
+    <string name="guide_start_note">Pairing is only needed the first time</string>
+    <string name="guide_start_wait">Waiting for Shizuku to start</string>
+    <string name="guide_pair_open">In Shizuku, tap “Pairing” under “Start via Wireless debugging”. Allow its notifications if it asks.</string>
+    <string name="guide_pair_code">Open “Wireless debugging” and tap “Pair device with pairing code”. A six-digit code appears.</string>
+    <string name="guide_pair_enter">Pull down the notifications and type the code into the one from Shizuku.</string>
+    <string name="guide_pair_start">Go back to Shizuku and tap “Start”.</string>
+    <string name="guide_pair_help">No notification from Shizuku? Allow notifications for it. If pairing keeps searching, let Shizuku run in the background or use a computer.</string>
+    <string name="guide_again_text">Shizuku stops whenever the phone restarts. This phone has worked with it before, so it only needs to be started again.</string>
+    <string name="guide_again_start">In Shizuku, tap “Start” under “Start via Wireless debugging”.</string>
+    <string name="guide_again_pair">Show the pairing steps</string>
+    <string name="guide_pc_tools">On the computer, download “SDK Platform Tools” from Google and unpack it.</string>
+    <string name="guide_pc_connect">Connect the phone with a USB cable and allow debugging on the phone.</string>
+    <string name="guide_pc_command">In Shizuku, look up the command under “Start by connecting to a computer” and run it in the folder you unpacked.</string>
+    <string name="guide_copy">Copy link</string>
+    <string name="guide_allow">Allow Dejima</string>
+    <string name="guide_allow_note">A window asks for it</string>
+    <string name="guide_allow_text">Allow it in the window that opens. If no window appears, open Shizuku, tap the authorised apps and turn on Dejima.</string>
+    <string name="guide_root_text">Allow Dejima in Magisk, KernelSU or APatch, then try again.</string>
+    <string name="guide_module_text">Dejima brings its own module and installs it for you. Do not restart yet, LSPosed comes first.</string>
+    <string name="guide_lsposed_open">Open the LSPosed manager and go to “Modules”.</string>
+    <string name="guide_lsposed_enable">Pick Dejima and turn it on.</string>
+    <string name="guide_lsposed_scope">Keep the suggested scope, then close and open Dejima.</string>
+    <string name="guide_lsposed_wait">Waiting for LSPosed to report in</string>
+    <string name="guide_restart_note">Turns everything on</string>
+    <string name="guide_restart_text">Restart the phone now. If your root does not survive a full restart, use the soft restart of your root tool. Afterwards, open Dejima again and it goes on from here.</string>
 </resources>

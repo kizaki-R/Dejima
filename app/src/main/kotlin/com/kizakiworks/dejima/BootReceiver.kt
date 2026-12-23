@@ -4,11 +4,14 @@ import android.content.BroadcastReceiver
 import android.content.Context
 import android.content.Intent
 import com.kizakiworks.dejima.privilege.MaintenanceJob
+import com.kizakiworks.dejima.privilege.StartReminderJob
 
-/** Puts back temporary changes and renews background work. Never opens the app or shows anything. */
+/** Puts back temporary changes and renews background work. Never opens the app. */
 class BootReceiver : BroadcastReceiver() {
     override fun onReceive(context: Context, intent: Intent) {
-        if (intent.action in ACTIONS) MaintenanceJob.schedule(context)
+        if (intent.action !in ACTIONS) return
+        MaintenanceJob.schedule(context)
+        if (intent.action == Intent.ACTION_BOOT_COMPLETED) StartReminderJob.schedule(context)
     }
 
     private companion object {

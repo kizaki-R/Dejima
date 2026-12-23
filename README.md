@@ -15,8 +15,8 @@ One APK has two modes. You can switch at any time:
 
 | Mode | Needs | What it covers |
 |---|---|---|
-| Basic | [Shizuku](https://shizuku.rikka.app/), no root | Background limits, default assistant, private DNS, connection check, preinstalled apps and most tools |
-| Complete | Root (Magisk, KernelSU, APatch) and LSPosed (API 101 or newer) | All of Basic, plus changes made while the phone starts and changes inside the system itself |
+| Shizuku | [Shizuku](https://shizuku.rikka.app/), no root | Background limits, default assistant, private DNS, connection check, preinstalled apps and most tools |
+| Root | Root (Magisk, KernelSU, APatch) and LSPosed (API 101 or newer) | All of Shizuku mode, plus changes made while the phone starts and changes inside the system itself |
 
 Without either, Dejima still shows what is limited on this phone.
 

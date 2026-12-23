@@ -1,7 +1,5 @@
 package com.kizakiworks.dejima.ui
 
-import android.content.Context
-import android.content.Intent
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.layout.Arrangement
@@ -25,7 +23,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
-import androidx.core.net.toUri
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.kizakiworks.dejima.AppEntry
 import com.kizakiworks.dejima.BuildConfig
@@ -34,122 +31,53 @@ import com.kizakiworks.dejima.Overlay
 import com.kizakiworks.dejima.Page
 import com.kizakiworks.dejima.R
 import com.kizakiworks.dejima.api.AppFilter
-import com.kizakiworks.dejima.api.Capability
 import com.kizakiworks.dejima.api.Feature
-import com.kizakiworks.dejima.api.ShizukuState
 import com.kizakiworks.dejima.api.WorkingMode
 import com.kizakiworks.dejima.features.AppUpdate
 import com.kizakiworks.dejima.privilege.DisableLevel
-import com.kizakiworks.dejima.privilege.ModuleState
-import com.kizakiworks.dejima.privilege.ShizukuConnection
 import com.kizakiworks.dejima.ui.R as LookR
 
 /** Switching off many system apps at once makes it impossible to tell which one caused a problem. */
 private const val MAX_SYSTEM_APPS_PER_ROUND = 10
-private const val SHIZUKU_SITE = "https://shizuku.rikka.app/"
 
-private fun Context.show(address: String) = runCatching { startActivity(Intent(Intent.ACTION_VIEW, address.toUri())) }
-
-/** The two modes and what is left to do for the one that is looked at. */
+/** What Dejima does and the two modes. Nothing is picked for the user. */
 @Composable
 internal fun ModePage(model: MainViewModel, padding: PaddingValues) {
     val current by model.mode.collectAsStateWithLifecycle()
     val states by model.runtime.states.collectAsStateWithLifecycle()
     val busy by model.busy.collectAsStateWithLifecycle()
-    val env by model.environment.status.collectAsStateWithLifecycle()
     val chosen by model.modeChosen.collectAsStateWithLifecycle()
     val inUse = current.takeIf { chosen }
     val (visit, wanted) = model.wantedMode
-    var viewed by rememberSaveable(visit) { mutableStateOf(wanted ?: current) }
+    var picked by rememberSaveable(visit) { mutableStateOf(wanted ?: inUse) }
     if (!model.isMainUser) {
         PageList(padding) { item { Notice(stringResource(R.string.mode_second_user), serious = false) } }
         return
     }
     fun count(mode: WorkingMode) = model.runtime.features.count { usableIn(mode, it, states.getValue(it.id)) }
     PageList(padding) {
-        if (!chosen) item("brand") { Lockup(Modifier.padding(start = 4.dp, top = 8.dp, bottom = 8.dp)) }
-        item("intro") { BodyText(stringResource(R.string.mode_intro), Modifier.padding(horizontal = 4.dp, vertical = 8.dp)) }
+        item("intro") { BodyText(stringResource(R.string.mode_intro), Modifier.padding(start = 4.dp, top = 8.dp, end = 4.dp, bottom = 16.dp)) }
         item("cards") {
             ModeCards(
                 listOf(
                     ModeCard(
                         stringResource(LookR.string.mode_basic), stringResource(R.string.mode_basic_needs), stringResource(R.string.mode_basic_text), count(WorkingMode.BASIC),
-                        inUse == WorkingMode.BASIC, viewed == WorkingMode.BASIC,
-                    ) { viewed = WorkingMode.BASIC },
+                        inUse == WorkingMode.BASIC, picked == WorkingMode.BASIC,
+                    ) { picked = WorkingMode.BASIC },
                     ModeCard(
                         stringResource(LookR.string.mode_full), stringResource(R.string.mode_full_needs), stringResource(R.string.mode_full_text), count(WorkingMode.FULL),
-                        inUse == WorkingMode.FULL, viewed == WorkingMode.FULL,
-                    ) { viewed = WorkingMode.FULL },
+                        inUse == WorkingMode.FULL, picked == WorkingMode.FULL,
+                    ) { picked = WorkingMode.FULL },
                 ),
             )
         }
-        item("steps") {
-            Group(Section("steps", Zone.READY, stringResource(R.string.mode_steps), if (viewed == WorkingMode.FULL) fullSteps(model, inUse == viewed) else basicSteps(model)))
-        }
         item("go") {
-            val name = stringResource(if (viewed == WorkingMode.FULL) LookR.string.mode_full else LookR.string.mode_basic)
-            Column(Modifier.padding(top = 18.dp), Arrangement.spacedBy(12.dp)) {
-                if (inUse != viewed) {
-                    LookButton(stringResource(R.string.mode_use, name), { model.chooseMode(viewed) }, Modifier.fillMaxWidth(), ButtonKind.MAIN, !busy || !chosen, 52.dp)
-                } else {
-                    LookButton(stringResource(R.string.action_done), { model.open(Page.MAIN) }, Modifier.fillMaxWidth(), ButtonKind.MAIN, height = 52.dp)
-                }
-                if (inUse == viewed && Capability.SHELL in env.capabilities && !env.hasSecureSettings) {
-                    BodyText(stringResource(R.string.permission_text))
-                    LookButton(stringResource(R.string.permission_grant), model::keepSettingsPermission, enabled = !busy)
-                }
-            }
+            LookButton(
+                stringResource(R.string.guide_next), { picked?.let(model::chooseMode) }, Modifier.fillMaxWidth().padding(top = 20.dp), ButtonKind.MAIN,
+                picked != null && (!busy || !chosen), 52.dp,
+            )
         }
     }
-}
-
-@Composable
-private fun step(key: String, title: Int, status: String, done: Boolean, icon: String, act: Act? = null): Entry =
-    Entry(key, stringResource(title), status, if (done) Tone.GOOD else Tone.OFF, icon, act = act.takeIf { !done }, open = act?.run.takeIf { !done })
-
-@Composable
-private fun basicSteps(model: MainViewModel): List<Entry> {
-    val context = LocalContext.current
-    val env by model.environment.status.collectAsStateWithLifecycle()
-    val running = env.shizuku == ShizukuState.NOT_GRANTED || env.shizuku == ShizukuState.READY
-    val start = if (env.shizuku == ShizukuState.NOT_INSTALLED) {
-        Act(stringResource(R.string.shizuku_get)) { context.show(SHIZUKU_SITE) }
-    } else {
-        Act(stringResource(R.string.shizuku_open)) {
-            runCatching { context.startActivity(context.packageManager.getLaunchIntentForPackage(ShizukuConnection.MANAGER_PACKAGE)) }
-        }
-    }
-    return listOf(
-        step("shizuku", R.string.step_start_shizuku, if (running) stringResource(R.string.access_ready) else shizukuText(env.shizuku), running, "system_shizuku", start),
-        step(
-            "grant", R.string.step_allow_dejima, stringResource(if (env.shizuku == ShizukuState.READY) R.string.access_ready else R.string.step_allow_dejima_text),
-            env.shizuku == ShizukuState.READY, "push_connection", Act(stringResource(R.string.access_grant), run = model::requestShizuku).takeIf { running },
-        ),
-    )
-}
-
-/** Root and the module can only be looked at once this mode is in use, because looking means asking for root. */
-@Composable
-private fun fullSteps(model: MainViewModel, inUse: Boolean): List<Entry> {
-    val env by model.environment.status.collectAsStateWithLifecycle()
-    val module by model.rootModule.status.collectAsStateWithLifecycle()
-    val framework by model.hooks.framework.collectAsStateWithLifecycle()
-    val root = Capability.ROOT in env.capabilities
-    val state = module?.state?.takeIf { root }
-    val installed = state != null && state != ModuleState.NOT_INSTALLED && state != ModuleState.RESCUED
-    val live = installed && env.bootModuleActive && env.systemHookLoaded
-    return listOf(
-        step(
-            "root", R.string.step_root, if (root) env.rootProvider?.displayName.orEmpty() else stringResource(if (inUse) R.string.access_no_root else R.string.step_root_text), root,
-            "push_connection", if (inUse) Act(stringResource(R.string.hook_retry), run = model::refresh) else null,
-        ),
-        step(
-            "module", R.string.step_module, stringResource(if (installed) R.string.access_ready else R.string.step_module_text), installed,
-            "x_module", if (root) Act(stringResource(R.string.module_install), run = model::installModule) else null,
-        ),
-        step("lsposed", R.string.step_lsposed, framework?.let { "${it.name} ${it.version}" } ?: stringResource(R.string.step_lsposed_text), framework != null, "x_hook"),
-        step("restart", R.string.step_restart, stringResource(if (live) R.string.access_ready else R.string.step_restart_text), live, "refresh"),
-    )
 }
 
 @Composable
@@ -165,6 +93,20 @@ internal fun SettingsPage(model: MainViewModel, padding: PaddingValues) {
         item("style") {
             Group(Section("style", Zone.OTHER, stringResource(R.string.settings_style)) {
                 ThemeChooser(style, model::setStyle, theme, model::setTheme)
+            })
+        }
+        item("guide") {
+            Group(
+                Section(
+                    "guide", Zone.OTHER, stringResource(R.string.settings_guide),
+                    listOf(Entry("guide", stringResource(R.string.guide_again), stringResource(R.string.guide_again_short), Tone.OFF, "refresh", open = { model.open(Page.WELCOME) })),
+                ),
+            )
+        }
+        item("remind") {
+            val remind by model.remind.collectAsStateWithLifecycle()
+            Group(Section("remind", Zone.OTHER, stringResource(R.string.settings_remind)) {
+                SwitchLine(stringResource(R.string.remind_title), stringResource(R.string.remind_text), Flip(remind, true) { model.setRemind(!remind) })
             })
         }
         item("commands") {
@@ -298,5 +240,3 @@ internal fun PickerPage(model: MainViewModel, feature: Feature) {
         }
     }
 }
-
-/** Names and licences are the same in every language. The full texts are in NOTICE. */

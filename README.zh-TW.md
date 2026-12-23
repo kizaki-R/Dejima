@@ -5,7 +5,7 @@
   <img src="brand/lockup/lockup-on-light.png" alt="Dejima" width="360">
 </picture>
 
-**為陸版系統開一扇窗**
+**一橋之隔，兩個世界**
 
 [English](README.md)
 
@@ -15,8 +15,8 @@
 
 | 模式 | 需要 | 可使用的內容 |
 |---|---|---|
-| 基本版 | [Shizuku](https://shizuku.rikka.app/)，不需要 ROOT | 背景限制、預設助理、私人 DNS、網路檢查、預載 App 與大部分工具 |
-| 完全體 | ROOT（Magisk、KernelSU、APatch）與 LSPosed（API 101 以上） | 包含基本版，另可在開機過程中進行變更，並直接修改系統行為 |
+| Shizuku | [Shizuku](https://shizuku.rikka.app/)，不需要 ROOT | 背景限制、預設助理、私人 DNS、網路檢查、預載 App 與大部分工具 |
+| Root | ROOT（Magisk、KernelSU、APatch）與 LSPosed（API 101 以上） | 包含 Shizuku 模式的功能，另可在開機過程中進行變更，並直接修改系統行為 |
 
 兩者都沒有時，仍可檢查這支手機受到哪些限制。
 

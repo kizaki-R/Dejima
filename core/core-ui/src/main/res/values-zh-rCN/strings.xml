@@ -24,8 +24,8 @@
     <string name="theme_system">跟随手机</string>
     <string name="theme_light">浅色</string>
     <string name="theme_dark">深色</string>
-    <string name="mode_basic">基本版</string>
-    <string name="mode_full">完全体</string>
+    <string name="mode_basic">Shizuku</string>
+    <string name="mode_full">Root</string>
     <string name="way_module">模块</string>
     <string name="sheet_close">关闭</string>
     <string name="go_back">返回</string>
@@ -53,4 +53,6 @@
     <string name="comma">，</string>
     <string name="mode_features">项功能</string>
     <string name="mode_in_use">使用中</string>
+    <string name="way_ready">就绪</string>
+    <string name="guide_progress">第 %1$d 步，共 %2$d 步</string>
 </resources>

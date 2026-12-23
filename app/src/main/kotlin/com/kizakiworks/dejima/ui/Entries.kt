@@ -136,7 +136,7 @@ internal fun modeUi(model: MainViewModel): ModeUi {
         ready = gap == null, full = full,
         path = listOf(env.rootGranted, env.bootModuleActive, Capability.HOOK_SYSTEM in env.capabilities, gap == null && full),
         usable = features.count { !states.getValue(it.id).let { s -> s.locked || s.pending } }, total = features.size,
-        change = { model.showSteps() }, changeLabel = stringResource(R.string.access_change),
+        change = { if (gap == null) model.changeMode() else model.showSteps() }, changeLabel = stringResource(R.string.access_change),
     )
 }
 

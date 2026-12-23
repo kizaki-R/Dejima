@@ -2,4 +2,7 @@
     <string name="restore_notice_channel">重启后的恢复</string>
     <string name="restore_notice_title">已恢复原来的设置</string>
     <string name="restore_notice_text">手机在临时更改期间重启，Dejima 已将设置恢复原状。</string>
+    <string name="remind_channel">启动 Shizuku</string>
+    <string name="remind_notice_title">Shizuku 尚未启动</string>
+    <string name="remind_notice_text">Dejima 的后台功能已暂停，启动 Shizuku 后会继续。</string>
 </resources>

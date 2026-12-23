@@ -15,6 +15,11 @@
             android:permission="android.permission.BIND_JOB_SERVICE" />
 
         <service
+            android:name=".StartReminderJob"
+            android:exported="false"
+            android:permission="android.permission.BIND_JOB_SERVICE" />
+
+        <service
             android:name=".ListGuardJob"
             android:exported="false"
             android:permission="android.permission.BIND_JOB_SERVICE" />

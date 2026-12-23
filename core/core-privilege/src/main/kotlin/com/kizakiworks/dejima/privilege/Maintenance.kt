@@ -34,6 +34,7 @@ class Maintenance @Inject constructor(
     private val devices: DeviceRepository,
     private val executor: ModeAwareExecutor,
     private val notice: RestoreNotice,
+    private val reminder: StartReminder,
 ) {
     private val lock = Mutex()
 
@@ -57,7 +58,10 @@ class Maintenance @Inject constructor(
             restored = runtime.engine.rollbackTransient().steps.any { it.outcome == RestoreOutcome.RESTORED } || restored
         }
         if (restored) notice.show()
-        if (Capability.SHELL in env.capabilities) runCatching { guard.complete() }
+        if (Capability.SHELL in env.capabilities) {
+            reminder.dismiss()
+            runCatching { guard.complete() }
+        }
         flags.armListGuard()
         // Also stops it when the mode no longer allows it.
         if (!flags.tasks.isEmpty) runCatching { watch.sync() }

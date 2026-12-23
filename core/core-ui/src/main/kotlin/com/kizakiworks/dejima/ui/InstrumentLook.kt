@@ -117,7 +117,7 @@ internal object InstrumentLook : Look {
                     }
                 }
             }
-            Line(color = p.edge)
+            if (top.title.isNotEmpty()) Line(color = p.edge)
         }
     }
 
@@ -125,7 +125,7 @@ internal object InstrumentLook : Look {
     @Composable
     private fun Way(mode: ModeUi, width: Dp) {
         val p = LocalPalette.current
-        val names = listOf(stringResource(R.string.mode_basic), "ROOT", stringResource(R.string.way_module), "LSPosed", stringResource(R.string.mode_full))
+        val names = listOf(stringResource(R.string.mode_basic), "ROOT", stringResource(R.string.way_module), "LSPosed", stringResource(R.string.way_ready))
         val lit = listOf(mode.ready || mode.path.any { it }) + mode.path
         val live = if (p.dark) p.goodMark else p.good
         Column(Modifier.widthIn(max = width).padding(horizontal = 16.dp).padding(bottom = 8.dp).clearAndSetSemantics {}) {

@@ -61,6 +61,10 @@ class ShizukuConnection @Inject constructor(@param:ApplicationContext private va
     /** UID of the Shizuku server; 0 means it was started with root. */
     val serverUid: Int? get() = if (_state.value == ShizukuState.READY) runCatching { Shizuku.getUid() }.getOrNull() else null
 
+    /** Some brands keep rights from the shell until a second switch in the developer options is on. */
+    val limited: Boolean get() = _state.value == ShizukuState.READY && serverUid != 0 &&
+        runCatching { Shizuku.checkRemotePermission("android.permission.GRANT_RUNTIME_PERMISSIONS") != PackageManager.PERMISSION_GRANTED }.getOrDefault(false)
+
     private val args by lazy {
         Shizuku.UserServiceArgs(ComponentName(context.packageName, ShizukuUserService::class.java.name))
             .daemon(false)

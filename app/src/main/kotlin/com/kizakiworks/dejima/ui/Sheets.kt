@@ -32,6 +32,7 @@ import com.kizakiworks.dejima.api.SettingListItemCell
 import com.kizakiworks.dejima.api.SupportLevel
 import com.kizakiworks.dejima.api.WatchAppCell
 import com.kizakiworks.dejima.api.WatchList
+import com.kizakiworks.dejima.api.WorkingMode
 import com.kizakiworks.dejima.privilege.FeatureState
 import com.kizakiworks.dejima.privilege.Plan
 import com.kizakiworks.dejima.privilege.PlannedStep
@@ -150,8 +151,10 @@ private fun detailSheet(model: MainViewModel, feature: Feature, busy: Boolean, s
 }
 
 /** These are put back by themselves when the phone restarts in between, and the user should hear about it. */
-private fun Plan.restoresItself(feature: Feature) =
-    feature.temporary || steps.any { !it.alreadyOk && (it.change.cell as? WatchAppCell)?.list in setOf(WatchList.DEVELOPER, WatchList.ACCESSIBILITY) }
+private fun Plan.mayNotify(feature: Feature, mode: WorkingMode) =
+    feature.temporary || steps.any { !it.alreadyOk && (it.change.cell as? WatchAppCell)?.list in setOf(WatchList.DEVELOPER, WatchList.ACCESSIBILITY) } ||
+        // Without root these stand still after a restart until Shizuku runs, which is worth a reminder.
+        mode == WorkingMode.BASIC && steps.any { !it.alreadyOk && (it.change.cell is WatchAppCell || it.change.cell is AppFlagCell) }
 
 @Composable
 private fun applier(model: MainViewModel): (Plan) -> Unit {
@@ -162,7 +165,7 @@ private fun applier(model: MainViewModel): (Plan) -> Unit {
         waiting = null
     }
     return { plan ->
-        val missing = Build.VERSION.SDK_INT >= 33 && plan.restoresItself(model.runtime.feature(plan.featureId)) &&
+        val missing = Build.VERSION.SDK_INT >= 33 && plan.mayNotify(model.runtime.feature(plan.featureId), model.mode.value) &&
             context.checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED
         if (missing) {
             waiting = plan
@@ -186,7 +189,7 @@ private fun PlanBody(plan: Plan, feature: Feature) {
         Steps(plan.restores.map { it.id to true })
     }
     if (plan.strategy.needsReboot) Notice(stringResource(R.string.preview_reboot), serious = false)
-    if (plan.restoresItself(feature)) Notice(stringResource(R.string.preview_restart), serious = false)
+    if (plan.mayNotify(feature, WorkingMode.FULL)) Notice(stringResource(R.string.preview_restart), serious = false)
 }
 
 private val Plan.hasWork get() = steps.any { !it.alreadyOk } || restores.isNotEmpty()

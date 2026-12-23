@@ -92,6 +92,9 @@ class AppFlags @Inject constructor(@param:ApplicationContext private val context
         const val DEVELOPER_NOTICES = "developer_notices"
         const val NAVIGATION_SEARCH = "navigation_search"
 
+        /** On when the user does not want to be told that Shizuku is not running after a restart. */
+        const val NO_REMINDER = "no_reminder"
+
         /** Set right before an update, so that the new version comes back to the front. */
         const val REOPEN = "reopen"
         private const val WATCH_FILE = "watch_file"

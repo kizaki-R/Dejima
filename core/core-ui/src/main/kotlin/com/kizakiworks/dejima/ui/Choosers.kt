@@ -62,7 +62,7 @@ private fun RowScope.Tile(card: ModeCard) {
     val back = when {
         LocalStyle.current == UiStyle.GLASS -> if (card.selected) p.card else Color.Transparent
         card.selected -> p.ready.back
-        else -> p.locked.back
+        else -> p.card
     }
     Column(
         Modifier.weight(1f).fillMaxHeight().clip(shape).background(back).border(if (card.selected) 2.5.dp else 1.5.dp, if (card.selected) p.accent else p.line, shape)

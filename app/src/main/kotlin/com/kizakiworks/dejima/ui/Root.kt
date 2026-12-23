@@ -40,25 +40,38 @@ fun DejimaRoot(model: MainViewModel) {
     }
     val home = { model.open(Page.MAIN) }
     val chosen by model.modeChosen.collectAsStateWithLifecycle()
-    BackHandler(sheet != null || page != Page.MAIN && chosen || page == Page.MAIN && tab != Tab.CHECKUP) {
+    val first by model.guideOpen.collectAsStateWithLifecycle()
+    // Before the guide is done, back only leads to its page before.
+    val back: (() -> Unit)? = when (page) {
+        Page.MAIN -> null
+        Page.WELCOME -> ({ model.open(Page.SETTINGS) }).takeIf { !first }
+        Page.MODE -> if (first) ({ model.open(Page.WELCOME) }) else home
+        Page.SETUP -> if (first) ({ model.changeMode() }) else home
+        Page.COMMANDS -> ({ model.open(Page.SETTINGS) })
+        Page.SETTINGS -> home
+    }
+    BackHandler(sheet != null || back != null || page == Page.MAIN && tab != Tab.CHECKUP) {
         when {
             sheet != null -> sheet.close()
-            page != Page.MAIN -> home()
+            back != null -> back()
             else -> tab = Tab.CHECKUP
         }
     }
     if (page != Page.MAIN) {
         val title = when (page) {
-            Page.COMMANDS -> R.string.commands_title
-            Page.SETTINGS -> R.string.settings_title
-            else -> R.string.mode_title
+            Page.COMMANDS -> stringResource(R.string.commands_title)
+            Page.SETTINGS -> stringResource(R.string.settings_title)
+            Page.WELCOME -> if (first) "" else stringResource(R.string.guide_again)
+            Page.SETUP -> stringResource(R.string.mode_steps)
+            else -> stringResource(if (chosen) R.string.mode_title else R.string.guide_mode_title)
         }
-        val back = if (page == Page.COMMANDS) ({ model.open(Page.SETTINGS) }) else home
-        Stage(TopUi(stringResource(title), busy, back = back.takeIf { chosen }), null, sheet) { padding ->
+        Stage(TopUi(title, busy, back = back), null, sheet) { padding ->
             memory.SaveableStateProvider(page.name) {
                 when (page) {
                     Page.COMMANDS -> CommandsPage(model, padding)
                     Page.SETTINGS -> SettingsPage(model, padding)
+                    Page.WELCOME -> WelcomePage(stringResource(R.string.slogan), Act(stringResource(R.string.guide_start)) { model.changeMode() })
+                    Page.SETUP -> SetupPage(model, padding)
                     else -> ModePage(model, padding)
                 }
             }

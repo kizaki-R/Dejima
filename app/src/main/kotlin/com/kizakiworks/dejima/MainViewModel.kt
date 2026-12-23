@@ -30,6 +30,9 @@ import com.kizakiworks.dejima.features.UpdateResult
 import com.kizakiworks.dejima.features.UpdateRules
 import com.kizakiworks.dejima.prefs.Choices
 import com.kizakiworks.dejima.privilege.DeviceRepository
+import com.kizakiworks.dejima.privilege.AppFlags
+import com.kizakiworks.dejima.api.ShizukuState
+import kotlinx.coroutines.flow.first
 import com.kizakiworks.dejima.privilege.DisableLevel
 import com.kizakiworks.dejima.privilege.EnvironmentRepository
 import com.kizakiworks.dejima.privilege.FeatureRuntime
@@ -85,7 +88,8 @@ sealed interface Overlay {
     data class Update(val release: Release) : Overlay
 }
 
-enum class Page { MODE, MAIN, COMMANDS, SETTINGS }
+/** The first three are the guide, in this order. */
+enum class Page { WELCOME, MODE, SETUP, MAIN, COMMANDS, SETTINGS }
 
 enum class Topic { CONNECTION, LIMITS, SEARCH, MODULE, HOOKS, INSTALL, PHONE }
 
@@ -108,10 +112,19 @@ class MainViewModel @Inject constructor(
     private val pushLine: PushConnection,
     private val report: DiagnosticReport,
     private val maintenance: Maintenance,
+    private val flags: AppFlags,
 ) : ViewModel() {
     private val ui = context.getSharedPreferences("ui", Context.MODE_PRIVATE)
 
-    private val _page = MutableStateFlow(if (modes.chosen.value || !ModeStore.isMainUser) Page.MAIN else Page.MODE)
+    private val _page = MutableStateFlow(
+        when {
+            !ModeStore.isMainUser -> Page.MAIN
+            !modes.chosen.value -> Page.WELCOME
+            // Left in the middle of the steps, for example to restart the phone.
+            ui.getBoolean(GUIDE_OPEN, false) -> Page.SETUP
+            else -> Page.MAIN
+        },
+    )
     val page: StateFlow<Page> = _page.asStateFlow()
     private val _overlay = MutableStateFlow<Overlay?>(null)
     val overlay: StateFlow<Overlay?> = _overlay.asStateFlow()
@@ -130,6 +143,8 @@ class MainViewModel @Inject constructor(
     val mode: StateFlow<WorkingMode> = modes.mode
     private val _onlyUsable = MutableStateFlow(ui.getBoolean("only_usable", false))
     val onlyUsable: StateFlow<Boolean> = _onlyUsable.asStateFlow()
+    private val _remind = MutableStateFlow(!flags.isOn(AppFlags.NO_REMINDER))
+    val remind: StateFlow<Boolean> = _remind.asStateFlow()
 
     /** Null until somebody asked. A failed answer is an entry without a status. */
     private val _pushStatus = MutableStateFlow<Result<PushStatus>?>(null)
@@ -142,6 +157,10 @@ class MainViewModel @Inject constructor(
     init {
         // Shizuku answers its permission dialog, starts and stops on its own schedule.
         viewModelScope.launch { shizuku.shizukuState.drop(1).collect { refresh() } }
+        viewModelScope.launch {
+            shizuku.shizukuState.first { it == ShizukuState.READY }
+            ui.edit { putBoolean(SHIZUKU_SEEN, true) }
+        }
         // LSPosed reports in shortly after the start, often later than the first check.
         viewModelScope.launch { hooks.framework.map { it != null }.distinctUntilChanged().drop(1).collect { refresh() } }
     }
@@ -164,6 +183,11 @@ class MainViewModel @Inject constructor(
         _theme.value = theme
     }
 
+    fun setRemind(on: Boolean) {
+        flags.set(AppFlags.NO_REMINDER, !on)
+        _remind.value = on
+    }
+
     fun setOnlyUsable(on: Boolean) {
         ui.edit { putBoolean("only_usable", on) }
         _onlyUsable.value = on
@@ -172,21 +196,46 @@ class MainViewModel @Inject constructor(
     /** The mode whose steps the user asked for. Counts visits, so that the same wish opens them again. */
     var wantedMode: Pair<Int, WorkingMode?> = 0 to null
         private set
-
     /** Opens the steps that lead to what is missing. */
     fun showSteps(missing: Set<Capability> = emptySet()) {
-        wantedMode = wantedMode.first + 1 to WorkingMode.FULL.takeIf { needsFull(missing, mode.value) }
         close()
+        when {
+            needsFull(missing, mode.value) -> changeMode(WorkingMode.FULL)
+            // The mode page says why a second user cannot go on.
+            !isMainUser -> changeMode()
+            else -> open(Page.SETUP)
+        }
+    }
+
+    fun changeMode(wanted: WorkingMode? = null) {
+        wantedMode = wantedMode.first + 1 to wanted
         open(Page.MODE)
     }
 
     /** False until the user has picked a mode for the first time. */
     val modeChosen: StateFlow<Boolean> = modes.chosen
 
-    /** Stays on the page, because the steps to get the mode going are there. */
+    /** The first time there is no way around the guide. Whoever used Dejima before it existed never has it open. */
+    private val _guideOpen = MutableStateFlow(!modes.chosen.value || ui.getBoolean(GUIDE_OPEN, false))
+    val guideOpen: StateFlow<Boolean> = _guideOpen.asStateFlow()
+
+    fun finishGuide() {
+        ui.edit { putBoolean(GUIDE_OPEN, false) }
+        _guideOpen.value = false
+        open(Page.MAIN)
+    }
+
+    /** Whether Shizuku has worked on this phone before, so it only needs to be started again. */
+    val wasReady: Boolean get() = ui.getBoolean(SHIZUKU_SEEN, false)
+
+    fun shizukuLimited() = shizuku.limited
+
+    /** Goes on to the steps that get the mode going. */
     fun chooseMode(mode: WorkingMode) {
+        open(Page.SETUP)
+        if (modes.chosen.value && mode == this.mode.value) return
+        ui.edit { putBoolean(GUIDE_OPEN, _guideOpen.value) }
         modes.set(mode)
-        if (mode == WorkingMode.BASIC) shizuku.requestPermission()
         refresh()
         viewModelScope.launch {
             refreshing?.join()
@@ -198,6 +247,9 @@ class MainViewModel @Inject constructor(
     }
 
     fun requestShizuku() = shizuku.requestPermission()
+
+    /** Shizuku says when it starts, but not when it is installed. */
+    fun lookForShizuku() = shizuku.refresh()
 
     fun refresh() {
         if (refreshing?.isActive == true) {
@@ -451,6 +503,8 @@ class MainViewModel @Inject constructor(
     }
 
     private companion object {
+        const val GUIDE_OPEN = "guide_open"
+        const val SHIZUKU_SEEN = "shizuku_seen"
         const val MAX_BACKUP = 1_000_000
         const val PUSH_PERMISSION = "com.google.android.c2dm.permission.RECEIVE"
     }
