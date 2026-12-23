@@ -409,7 +409,11 @@ class MainViewModel @Inject constructor(
     fun installApk(uri: Uri, allowDowngrade: Boolean, asPlayStore: Boolean) = work {
         close()
         val error = installer.install(uri, allowDowngrade, asPlayStore)
-        _overlay.value = Overlay.Message(if (error == null) R.string.install_done else R.string.install_failed, error)
+        _overlay.value = when {
+            error == null -> Overlay.Message(R.string.install_done, null)
+            ApkInstaller.mustAsk(error) && installer.openInstaller(uri) -> Overlay.Message(R.string.install_asking, null)
+            else -> Overlay.Message(R.string.install_failed, error)
+        }
     }
 
     fun checkUpdate() = work {

@@ -107,6 +107,7 @@
     <string name="install_confirm">安装</string>
     <string name="install_done">安装完成</string>
     <string name="install_failed">无法安装</string>
+    <string name="install_asking">这部手机不允许用这个方式安装新的 App，已改由手机的安装界面询问你。来源标示与安装旧版本在那里不适用。</string>
     <string name="phone_title">移动网络</string>
     <string name="phone_text">仅供查看，Dejima 不会更改运营商设置。</string>
     <string name="preview_untested">这项功能尚未在你的系统上得到确认，但可以还原。</string>

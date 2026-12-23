@@ -54,6 +54,15 @@ class DejimaContext @Inject constructor(
 
     // These files only change with a restart.
     override val missingGoogleConfig by lazy { SystemConfigFiles.read().takeIf { it.isNotEmpty() }?.let(GoogleConfig::missing) }
+    override val fixedConnectivityCheck by lazy {
+        // Google's build has another package name, but keeps this one for its resources.
+        listOf("com.android.networkstack", "com.google.android.networkstack").any { pkg ->
+            runCatching {
+                val res = app.createPackageContext(pkg, 0).resources
+                res.getString(res.getIdentifier("config_captive_portal_https_url", "string", "com.android.networkstack")).isNotBlank()
+            }.getOrDefault(false)
+        }
+    }
     override fun keyboards(pkg: String) = packages.keyboards(pkg)
     override val brandAssistants get() = devices.assistantPackages.filter { pkg ->
         runCatching { app.packageManager.getApplicationInfo(pkg, 0).enabled }.getOrDefault(false)

@@ -45,4 +45,10 @@ class UpdateRulesTest {
         assertEquals(UpdateProblem.OTHER_SIGNER, UpdateRules.problem(ApkIdentity("a.b", 101, emptySet()), own))
         assertEquals(UpdateProblem.NOT_NEWER, UpdateRules.problem(own, own))
     }
+
+    @Test fun hyperOsTurningAnAppDownIsNotTheEnd() {
+        assertTrue(ApkInstaller.mustAsk("Failure [INSTALL_FAILED_USER_RESTRICTED: Invalid apk]"))
+        assertTrue(ApkInstaller.mustAsk("Failure [INSTALL_FAILED_USER_RESTRICTED: Install canceled by user]"))
+        assertFalse(ApkInstaller.mustAsk("Failure [INSTALL_FAILED_VERSION_DOWNGRADE]"))
+    }
 }

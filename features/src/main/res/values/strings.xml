@@ -67,8 +67,10 @@
     <string name="tool_dns_text">Encrypts name lookups with the server you choose.</string>
     <string name="tool_connectivity_title">Internet check</string>
     <string name="tool_connectivity_text">Uses Google\'s address to test the connection. Fixes the \u201cno internet\u201d mark abroad.</string>
+    <string name="tool_connectivity_fixed">This system has its own addresses built in, so the ones set here would be ignored.</string>
     <string name="tool_time_title">Time server</string>
     <string name="tool_time_text">Sets the clock with a server that is reachable everywhere.</string>
+    <string name="tool_time_fixed">This system always uses pool.ntp.org, which works everywhere.</string>
     <string name="tool_keyboard_title">Use Gboard</string>
     <string name="tool_keyboard_text">Turns Gboard on and makes it the default, also where the system hides it.</string>
     <string name="tool_keyboard_hide_title">Hide keyboards</string>

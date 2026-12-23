@@ -32,6 +32,7 @@ import com.kizakiworks.dejima.privilege.AppFlags
 import kotlinx.coroutines.test.runTest
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
@@ -51,6 +52,7 @@ class FeatureCatalogTest {
         val missingConfig: List<String>? = emptyList(),
         val version: String = "1",
         val assistants: List<String> = listOf("com.brand.voice"),
+        val fixedCheck: Boolean = false,
     ) : FeatureContext {
         override val device = DeviceInfo("m", "b", "x", sdk, "f", rom, rom, version, region, 1200)
         override fun selection(key: String) = picks
@@ -60,6 +62,7 @@ class FeatureCatalogTest {
         override fun hasService(component: String) = installed(component.substringBefore('/'))
         override fun holdsPermission(pkg: String, permission: String) = privileged
         override val missingGoogleConfig = missingConfig
+        override val fixedConnectivityCheck = fixedCheck
         override fun keyboards(pkg: String) = listOf("$pkg/.Ime")
         override val brandAssistants = assistants
         override fun mayDisable(pkg: String) = pkg !in locked
@@ -167,6 +170,19 @@ class FeatureCatalogTest {
         assertEquals(setOf(picked), unfrozen("push_apps_background", Phone("hyperos")))
         assertEquals(setOf(Google.GMS, Google.GSF, picked), unfrozen("push_connection", Phone("hyperos")))
         assertEquals(emptySet<String>(), unfrozen("push_apps_background", Phone("coloros")))
+    }
+
+    @Test fun settingsThatTheSystemIgnoresAreNotOffered() = runTest {
+        val check = feature("tool_connectivity")
+        val fixed = Phone("hyperos", fixedCheck = true)
+        assertEquals(R.string.tool_connectivity_fixed, check.diagnose(fixed)?.detailRes)
+        assertNull(StrategySelector.select(check, fixed))
+        assertNull(check.diagnose(Phone("magicos")))
+        assertTrue(StrategySelector.select(check, Phone("magicos")) != null)
+
+        val time = feature("tool_time")
+        assertEquals(HealthState.NOT_NEEDED, time.diagnose(Phone("hyperos", RomRegion.CHINA, version = "OS4.0.0.15"))?.state)
+        assertNull(time.diagnose(Phone("hyperos", RomRegion.GLOBAL, version = "OS4.0.0.15")))
     }
 
     @Test fun rootModuleIsSuggestedBeforeLsposed() {

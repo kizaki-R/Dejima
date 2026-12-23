@@ -10,6 +10,8 @@ import com.kizakiworks.dejima.api.DefaultImeCell
 import com.kizakiworks.dejima.api.DensityCell
 import com.kizakiworks.dejima.api.Feature
 import com.kizakiworks.dejima.api.FeatureCategory.TOOLBOX
+import com.kizakiworks.dejima.api.Health
+import com.kizakiworks.dejima.api.HealthState
 import com.kizakiworks.dejima.api.ImeEnabledCell
 import com.kizakiworks.dejima.api.NotificationListenerCell
 import com.kizakiworks.dejima.api.OptionChoice
@@ -46,7 +48,16 @@ internal fun toolboxFeatures(): List<Feature> = listOf(
     ),
     Definition(
         "tool_connectivity", TOOLBOX, R.string.tool_connectivity_title, R.string.tool_connectivity_text,
-        strategies = settingWays(support = { if (it.device.romId == "generic") SupportLevel.STANDARD else SupportLevel.POSSIBLE }) {
+        diagnose = { if (it.fixedConnectivityCheck) Health(HealthState.UNSUPPORTED, detailRes = R.string.tool_connectivity_fixed) else null },
+        strategies = settingWays(
+            support = {
+                when {
+                    it.fixedConnectivityCheck -> SupportLevel.UNSUPPORTED
+                    it.device.romId == "generic" -> SupportLevel.STANDARD
+                    else -> SupportLevel.POSSIBLE
+                }
+            },
+        ) {
             listOf(
                 Change(global("captive_portal_https_url"), "https://www.google.com/generate_204"),
                 Change(global("captive_portal_http_url"), "http://connectivitycheck.gstatic.com/generate_204"),
@@ -55,7 +66,11 @@ internal fun toolboxFeatures(): List<Feature> = listOf(
     ),
     Definition(
         "tool_time", TOOLBOX, R.string.tool_time_title, R.string.tool_time_text, options = listOf(NTP),
-        strategies = settingWays { ctx -> listOf(Change(global("ntp_server"), ctx.choice("tool_time", NTP))) },
+        // Mainland HyperOS puts its own server back each time it sets the clock. That one can be reached from anywhere.
+        diagnose = { if (it.seenOnHyperOs4()) Health(HealthState.NOT_NEEDED, detailRes = R.string.tool_time_fixed) else null },
+        strategies = settingWays(support = { if (it.seenOnHyperOs4()) SupportLevel.NOT_NEEDED else SupportLevel.STANDARD }) { ctx ->
+            listOf(Change(global("ntp_server"), ctx.choice("tool_time", NTP)))
+        },
     ),
     Definition(
         "tool_keyboard", TOOLBOX, R.string.tool_keyboard_title, R.string.tool_keyboard_text,

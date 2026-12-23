@@ -44,6 +44,13 @@ class ApkInstaller @Inject constructor(
         }
     }
 
+    /** Opens the file in the phone's own installer, the way a file manager does. */
+    fun openInstaller(uri: Uri): Boolean = runCatching {
+        @Suppress("DEPRECATION") // Unlike the general way to open a file, only installers answer to it.
+        val intent = Intent(Intent.ACTION_INSTALL_PACKAGE).setDataAndType(uri, "application/vnd.android.package-archive")
+        context.startActivity(intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_GRANT_READ_URI_PERMISSION))
+    }.isSuccess
+
     /** @return null on success, otherwise the reason Android gave */
     suspend fun install(uri: Uri, allowDowngrade: Boolean, asPlayStore: Boolean): String? {
         val file = runCatching { context.contentResolver.openFileDescriptor(uri, "r") }.getOrNull()
@@ -60,5 +67,13 @@ class ApkInstaller @Inject constructor(
             val text = (result.stdout + result.stderr).trim()
             if (result.isSuccess && "Success" in text) null else text.takeLast(300).ifEmpty { "exit ${result.exitCode}" }
         }
+    }
+
+    companion object {
+        /**
+         * HyperOS has apps that come in through adb or Shizuku checked first, and turns them down when its switch for
+         * that is off or its checker is missing. Its own installer still takes them, after asking the user.
+         */
+        fun mustAsk(error: String) = "INSTALL_FAILED_USER_RESTRICTED" in error
     }
 }

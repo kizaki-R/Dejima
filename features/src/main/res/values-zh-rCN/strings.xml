@@ -67,8 +67,10 @@
     <string name="tool_dns_text">使用你选择的服务器加密域名查询。</string>
     <string name="tool_connectivity_title">网络连接检查</string>
     <string name="tool_connectivity_text">改用 Google 的地址测试连接，解决在海外显示“无互联网”的问题。</string>
+    <string name="tool_connectivity_fixed">这个系统把检查网址写死，这里的设置不会被采用。</string>
     <string name="tool_time_title">时间服务器</string>
     <string name="tool_time_text">使用各地都能连接的服务器校正时间。</string>
+    <string name="tool_time_fixed">这个系统固定使用 pool.ntp.org，各地都能连接。</string>
     <string name="tool_keyboard_title">使用 Gboard</string>
     <string name="tool_keyboard_text">启用 Gboard 并设为默认键盘，即使系统把它藏起来也能设置。</string>
     <string name="tool_keyboard_hide_title">隐藏输入法</string>

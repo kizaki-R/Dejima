@@ -59,6 +59,9 @@ interface FeatureContext {
     fun holdsPermission(pkg: String, permission: String): Boolean
     /** What the system files fail to grant Google Play services, or null when they cannot be read. */
     val missingGoogleConfig: List<String>?
+
+    /** The system brings its own addresses for the connection check, and Android then ignores the ones in its settings. */
+    val fixedConnectivityCheck: Boolean
     /** The keyboards inside an app, in the form Android uses to name them. */
     fun keyboards(pkg: String): List<String>
     /** The brand's own assistants that are installed and switched on. */

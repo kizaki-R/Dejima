@@ -89,7 +89,7 @@ private fun hiding(
         },
         Way(
             "watch", R.string.way_watch, setOf(Capability.SHELL), risk, warningRes = watchWarning,
-            support = { if (watch == WatchList.DEVELOPER && it.seenOnHyperOs4()) SupportLevel.VERIFIED else triedOnMagicOs11(it) },
+            support = { if (it.seenOnHyperOs4()) SupportLevel.VERIFIED else triedOnMagicOs11(it) },
         ) { ctx ->
             ctx.selection(id).sorted().map { Change(WatchAppCell(watch, it), "1") }
         },

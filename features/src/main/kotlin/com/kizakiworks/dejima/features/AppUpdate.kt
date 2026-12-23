@@ -112,7 +112,9 @@ class AppUpdate @Inject constructor(
         flags.set(AppFlags.REOPEN, true)
         val error = installer.install(Uri.fromFile(file), allowDowngrade = false, asPlayStore = false) ?: return UpdateResult.Installed
         flags.set(AppFlags.REOPEN, false)
-        return UpdateResult.Failed(error)
+        if (!ApkInstaller.mustAsk(error)) return UpdateResult.Failed(error)
+        installer.askAndroid(file)
+        return UpdateResult.Asking
     }
 
     /** @return the SHA-256 of what arrived */

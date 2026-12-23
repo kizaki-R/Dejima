@@ -110,6 +110,7 @@
     <string name="install_confirm">Install</string>
     <string name="install_done">Installed</string>
     <string name="install_failed">Could not be installed</string>
+    <string name="install_asking">This phone does not let new apps in this way, so its own installer asks you instead. The options for the source and older versions do not apply there.</string>
     <string name="phone_title">Mobile network</string>
     <string name="phone_text">Only shows information. Dejima does not change carrier settings.</string>
     <string name="preview_untested">Nobody has confirmed this on your system yet. It can be undone.</string>
