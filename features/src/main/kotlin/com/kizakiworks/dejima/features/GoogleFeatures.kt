@@ -1,6 +1,7 @@
 package com.kizakiworks.dejima.features
 
 import com.kizakiworks.dejima.api.AppFlagCell
+import com.kizakiworks.dejima.api.AppOpCell
 import com.kizakiworks.dejima.api.Capability
 import com.kizakiworks.dejima.api.CellRead
 import com.kizakiworks.dejima.api.Change
@@ -157,7 +158,8 @@ internal fun googleFeatures(): List<Feature> = listOf(
                     }
                 },
             ) { ctx ->
-                keepAwake(ctx) + Change(secure("NavLongPress"), "none") + Change(AppFlagCell(AppFlags.NAVIGATION_SEARCH), "1") + comesBack(ctx)
+                val touch = listOf(Change(secure("NavLongPress"), "none"), Change(AppFlagCell(AppFlags.NAVIGATION_SEARCH), "1"))
+                (keepAwake(ctx) + touch + comesBack(ctx)).distinct()
             },
         ),
     ),
@@ -263,8 +265,12 @@ private suspend fun assistant(ctx: FeatureContext): List<Change> = buildList {
     add(Change(RoleCell("android.app.role.ASSISTANT"), Google.APP))
     add(Change(secure("assistant"), Google.VOICE))
     add(Change(secure("voice_interaction_service"), Google.VOICE))
+    // Since Android 17 the two settings below only mirror this permission and are written anew with every start.
+    // Without it Circle to Search opens and says that it cannot be used.
+    val screen = AppOpCell(Google.APP, "READ_SCREEN_CONTEXT", wholeUid = true)
+    if (ctx.device.sdk >= 37 && ctx.read(screen) is CellRead.Known) add(Change(screen, "allow"))
     // Missing means "on"; only an explicit 0 is in the way. A 1 stays on the list, or applying again would undo it.
-    listOf("assist_structure_enabled", "assist_screenshot_enabled").forEach { key ->
+    else listOf("assist_structure_enabled", "assist_screenshot_enabled").forEach { key ->
         if ((ctx.read(secure(key)) as? CellRead.Known)?.value != null) add(Change(secure(key), "1"))
     }
     addAll(keepAwake(ctx))

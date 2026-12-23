@@ -11,7 +11,8 @@ class BootReceiver : BroadcastReceiver() {
     override fun onReceive(context: Context, intent: Intent) {
         if (intent.action !in ACTIONS) return
         MaintenanceJob.schedule(context)
-        if (intent.action == Intent.ACTION_BOOT_COMPLETED) StartReminderJob.schedule(context)
+        // HyperOS freezes the app after the first announcement and drops the second one.
+        if (intent.action != Intent.ACTION_MY_PACKAGE_REPLACED) StartReminderJob.schedule(context)
     }
 
     private companion object {

@@ -109,13 +109,19 @@ data class DozeWhitelistCell(val pkg: String) : CommandCell {
 
 @Serializable
 @SerialName("appop")
-data class AppOpCell(val pkg: String, val op: String, val user: Int = 0) : CommandCell {
+data class AppOpCell(
+    val pkg: String,
+    val op: String,
+    val user: Int = 0,
+    /** Android's own switches store some modes for the whole uid, and those win over what is stored for the package. */
+    val wholeUid: Boolean = false,
+) : CommandCell {
     init {
         requirePackage(pkg)
         require(OP.matches(op)) { "invalid op" }
     }
 
-    override val id get() = "appop/$user/$pkg/$op"
+    override val id get() = "appop/$user/$pkg/$op" + if (wholeUid) "/uid" else ""
     override fun readCommand() = Command("cmd", "appops", "get", "--user", user.toString(), pkg, op)
     override fun parse(result: CommandResult): CellRead {
         if (!result.isSuccess || result.stdout.startsWith("Error")) return failed(result)
@@ -124,6 +130,7 @@ data class AppOpCell(val pkg: String, val op: String, val user: Int = 0) : Comma
         val uid = lines.firstNotNullOfOrNull { l -> UID_MODE.find(l)?.takeIf { sameOp(it.groupValues[1]) }?.groupValues?.get(2) }
         val own = lines.firstNotNullOfOrNull { l -> PKG_MODE.find(l)?.takeIf { sameOp(it.groupValues[1]) }?.groupValues?.get(2) }
         return when {
+            wholeUid && (uid ?: fallback) != null -> CellRead.Known(uid ?: fallback, uid ?: own ?: fallback)
             own != null -> CellRead.Known(own, uid ?: own)
             // Writing "default" would not undo anything: it is a mode of its own, which counts as "not allowed" for
             // background limits. The mode Android falls back to is what has to be put back.
@@ -133,8 +140,10 @@ data class AppOpCell(val pkg: String, val op: String, val user: Int = 0) : Comma
             else -> CellRead.Unknown("unrecognised appops output")
         }
     }
-    override fun writeCommand(value: String?) =
-        Command("cmd", "appops", "set", "--user", user.toString(), pkg, op, value ?: "default")
+    override fun writeCommand(value: String?): Command {
+        val target = if (wholeUid) arrayOf("--uid", pkg) else arrayOf(pkg)
+        return Command("cmd", "appops", "set", "--user", user.toString(), *target, op, value ?: "default")
+    }
 
     /** Brand specific ops only have a number and are printed like `MIUIOP(10008)`. */
     private fun sameOp(printed: String) = printed == op || op.toIntOrNull() != null && printed.endsWith("($op)")

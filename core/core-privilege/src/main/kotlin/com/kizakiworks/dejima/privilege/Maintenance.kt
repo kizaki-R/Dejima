@@ -8,6 +8,8 @@ import android.content.ComponentName
 import android.content.Context
 import com.kizakiworks.dejima.api.Capability
 import com.kizakiworks.dejima.api.Command
+import com.kizakiworks.dejima.api.ShizukuState
+import com.kizakiworks.dejima.api.WorkingMode
 import com.kizakiworks.dejima.prefs.HookContract
 import com.kizakiworks.dejima.safety.RestoreOutcome
 import dagger.hilt.android.AndroidEntryPoint
@@ -16,11 +18,17 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.cancelChildren
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
+import kotlinx.coroutines.withTimeoutOrNull
 import javax.inject.Inject
 import javax.inject.Singleton
+
+/** Shizuku does not wake the apps that wait for it when it starts, so background work has to be tried again. */
+internal fun mustWait(tasks: WatchTasks, mode: WorkingMode, capabilities: Set<Capability>) =
+    !tasks.isEmpty && mode != WorkingMode.NONE && Capability.SHELL !in capabilities
 
 /** Housekeeping after a start, and again as soon as Shizuku or root becomes available. */
 @Singleton
@@ -35,12 +43,23 @@ class Maintenance @Inject constructor(
     private val executor: ModeAwareExecutor,
     private val notice: RestoreNotice,
     private val reminder: StartReminder,
+    private val shizuku: ShizukuConnection,
 ) {
     private val lock = Mutex()
 
     suspend fun run(): Boolean {
         environment.refresh()
         return tidy()
+    }
+
+    /**
+     * Shizuku reports to an app only once that app does something, which takes a moment. Ending the job before that
+     * lets HyperOS freeze the app again, and the report never arrives.
+     */
+    suspend fun runInBackground(): Boolean {
+        if (run()) return true
+        withTimeoutOrNull(REPORT_MS) { shizuku.shizukuState.first { it == ShizukuState.READY } } ?: return false
+        return run()
     }
 
     /**
@@ -70,7 +89,7 @@ class Maintenance @Inject constructor(
             rootModule.trustUpdatedShizuku()
         }
         reopen()
-        !runtime.engine.hasTransientLeftOver()
+        !runtime.engine.hasTransientLeftOver() && !mustWait(flags.tasks, env.mode, env.capabilities)
     }
 
     /** An update that needed no confirmation closes the app without a word. */
@@ -79,6 +98,10 @@ class Maintenance @Inject constructor(
         flags.set(AppFlags.REOPEN, false)
         flags.updateFile.delete()
         executor.exec(Command("cmd", "activity", "start-activity", "--user", "0", "-n", "${HookContract.APPLICATION_ID}/.MainActivity"))
+    }
+
+    private companion object {
+        const val REPORT_MS = 10_000L
     }
 }
 
@@ -91,7 +114,7 @@ class MaintenanceJob : JobService() {
     override fun onStartJob(params: JobParameters): Boolean {
         scope.launch {
             val done = try {
-                maintenance.run()
+                maintenance.runInBackground()
             } catch (e: CancellationException) {
                 throw e
             } catch (_: Exception) {
@@ -117,7 +140,7 @@ class MaintenanceJob : JobService() {
             if (scheduler.getPendingJob(JOB_ID) != null) return
             scheduler.schedule(
                 JobInfo.Builder(JOB_ID, ComponentName(context, MaintenanceJob::class.java))
-                    .setMinimumLatency(1_000).setBackoffCriteria(30_000, JobInfo.BACKOFF_POLICY_EXPONENTIAL).build(),
+                    .setMinimumLatency(1_000).setBackoffCriteria(30_000, JobInfo.BACKOFF_POLICY_LINEAR).build(),
             )
         }
     }

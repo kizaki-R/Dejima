@@ -109,6 +109,11 @@ class CellTest {
     }
 
     @Test fun numericAppOps() {
+        val uid = AppOpCell("a.b", "READ_SCREEN_CONTEXT", wholeUid = true)
+        assertEquals(CellRead.Known("ignore"), uid.parse("No operations.\nDefault mode: ignore\n"))
+        assertEquals(CellRead.Known("ignore", "allow"), uid.parse("READ_SCREEN_CONTEXT: allow\nDefault mode: ignore\n"))
+        assertEquals(CellRead.Known("allow"), uid.parse("Uid mode: READ_SCREEN_CONTEXT: allow\nDefault mode: ignore\n"))
+        assertEquals(listOf("--uid", "a.b", "READ_SCREEN_CONTEXT", "allow"), uid.writeCommand("allow").argv.takeLast(4))
         val cell = AppOpCell("a.b", "10008")
         assertEquals(CellRead.Known("ignore"), cell.parse("MIUIOP(10008): ignore; rejectTime=+1d2h ago\n"))
         assertTrue(cell.parse("OTHER(10009): allow\n") is CellRead.Unknown)

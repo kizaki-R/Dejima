@@ -173,6 +173,16 @@ class FeatureCatalogTest {
         assertEquals(emptySet<String>(), unfrozen("push_apps_background", Phone("coloros")))
     }
 
+    @Test fun assistantMaySeeTheScreenSinceAndroid17() = runTest {
+        suspend fun cells(sdk: Int) = feature("google_assistant").strategies.first()
+            .changes(Phone("hyperos", sdk = sdk, values = mapOf(secure("assist_screenshot_enabled") to "0"))).map { it.cell }
+        val permission = AppOpCell(Google.APP, "READ_SCREEN_CONTEXT", wholeUid = true)
+        assertTrue(permission in cells(37))
+        assertFalse(secure("assist_screenshot_enabled") in cells(37))
+        assertTrue(secure("assist_screenshot_enabled") in cells(36))
+        assertFalse(permission in cells(36))
+    }
+
     @Test fun assistantSurvivesARestart() = runTest {
         val assistant = feature("google_assistant")
         val key = secure("voice_recognition_service")
@@ -192,7 +202,8 @@ class FeatureCatalogTest {
 
     @Test fun hyperOsMayStartDejimaForWhatRunsInTheBackground() = runTest {
         val own = AppOpCell("com.kizakiworks.dejima", "10008")
-        suspend fun allows(id: String, rom: String) = StrategySelector.select(feature(id), Phone(rom))!!.changes(Phone(rom)).any { it.cell == own }
+        suspend fun allows(id: String, rom: String) = StrategySelector.select(feature(id), Phone(rom))!!.changes(Phone(rom))
+            .let { all -> all.any { it.cell == own } && all.any { (it.cell as? SettingListItemCell)?.item == own.pkg } }
         listOf("google_navigation", "google_handover").forEach { assertTrue(it, allows(it, "hyperos")) }
         assertFalse(allows("google_handover", "coloros"))
     }
