@@ -46,6 +46,7 @@ class RomProfilesTest {
         listOf(
             "com.goodix.fingerprint", "com.qualcomm.qti.ims", "com.sec.android.app.SecSetupWizard", "com.vivo.setupwizard",
             "com.android.captiveportallogin", "miui.systemui.plugin", "com.xiaomi.mbnloader", "com.tencent.soter.soterserver",
+            "com.qualcomm.qti.uim", "com.qualcomm.qti.remoteSimlockAuth", "com.qualcomm.location",
         ).forEach { assertTrue(it, it !in listed) }
         assertTrue("com.miui.analytics" in listed)
         // Push services of every brand are protected, on every phone.

@@ -159,8 +159,14 @@ class FeatureCatalogTest {
 
     @Test fun lockedAppsNeverReachThePlan() = runTest {
         val phone = Phone(picks = setOf("a.ok", "com.android.phone"), locked = setOf("com.android.phone"))
-        val cells = feature("system_debloat").strategies.single().changes(phone).map { it.cell }
+        val cells = feature("system_debloat").strategies.first().changes(phone).map { it.cell }
         assertEquals(listOf(PackageStateCell("a.ok")), cells)
+    }
+
+    @Test fun hyperOs4LeavesSystemAppsToRoot() {
+        val phone = Phone("hyperos", RomRegion.CHINA, version = "OS4.0.0.15.XHPCNXM")
+        assertEquals("root", StrategySelector.select(feature("system_debloat"), phone)?.id)
+        assertEquals("shell", StrategySelector.select(feature("system_debloat"), Phone("magicos"))?.id)
     }
 
     @Test fun tabletDensityReachesTheLimit() {

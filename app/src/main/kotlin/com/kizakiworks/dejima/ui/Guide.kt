@@ -123,8 +123,9 @@ internal fun SetupPage(model: MainViewModel, padding: PaddingValues) {
 }
 
 @Composable
-private fun brandHint(model: MainViewModel): String? = when (model.devices.info.romId) {
-    "hyperos" -> stringResource(R.string.hint_hyperos)
+internal fun brandHint(model: MainViewModel): String? = when (model.devices.info.romId) {
+    // Not once the switch is on. Then something else is the reason.
+    "hyperos" -> if (model.devices.prop("persist.security.adbinput") == "1") null else stringResource(R.string.hint_hyperos)
     "coloros" -> stringResource(R.string.hint_coloros)
     else -> null
 }

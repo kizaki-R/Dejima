@@ -26,12 +26,12 @@ data class PreinstalledApps(
         private fun isLocked(pkg: String) = isOverlay(pkg) || ESSENTIAL.containsMatchIn(pkg)
 
         /**
-         * Unlocking, calls, payment, updates and the first setup. Lists made for one brand or one country call many
+         * Unlocking, SIM cards, calls, finding a caller in an emergency, payment, updates and the first setup. Lists made for one brand or one country call many
          * of these harmless, and a brand nobody has checked names them in the same way.
          */
         private val ESSENTIAL = Regex(
             "fingerprint|biometric|faceunlock|keyguard|soter|ifaa|[._]ims([._]|$)|imsservice|volte|vowifi|[._]wfo|mapcon|" +
-                "carrierconfig|telephony|euicc|simapp|[._]stk|mbn|cota|setupwizard|fota|[._]ota([._]|$)|captiveportal|" +
+                "carrierconfig|telephony|euicc|simapp|simlock|[._]uim|qualcomm\\.location|[._]stk|mbn|cota|setupwizard|fota|[._]ota([._]|$)|captiveportal|" +
                 "remoteprovision|rkpd|systemui|permission|packageinstaller|securitykeyboard|secime",
             RegexOption.IGNORE_CASE,
         )

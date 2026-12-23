@@ -23,6 +23,7 @@ import kotlin.system.exitProcess
 open class BackgroundWatchImpl internal constructor(private val context: Context, private val ownerUid: Int) : IBackgroundWatch.Stub() {
     private var navigation: LogFollower? = null
     private var opened: LogFollower? = null
+    private var openedApps: OpenedApps? = null
     private var traces: DeveloperTraces? = null
     private var handover: AssistantHandover? = null
     private var restorer: Thread? = null
@@ -102,11 +103,19 @@ open class BackgroundWatchImpl internal constructor(private val context: Context
         // Also picks up what an earlier process could not finish.
         val traces = traces ?: DeveloperTraces(CommandSettings, File(stateFile), finished, ::mayStopAdb).also { traces = it }
         if (hiding && opened?.isAlive != true) {
-            opened = LogFollower("opened", { DeveloperTraces.logCommand(System.currentTimeMillis(), Build.VERSION.SDK_INT) }, ::onOpened)
+            opened = LogFollower("opened", { DeveloperTraces.logCommand(System.currentTimeMillis(), Build.VERSION.SDK_INT) }) { line ->
+                DeveloperTraces.openedApp(line)?.let(::onOpened)
+            }
         } else if (!hiding) {
             opened?.stop()
             opened = null
+            openedApps?.stop()
+            openedApps = null
             traces.restore()
+        }
+        // The log is the quicker one, but some systems keep none.
+        if (hiding && openedApps == null) {
+            openedApps = runCatching { OpenedApps(service("activity_task"), ::onOpened) }.onFailure { Log.w(LogFollower.LOG_TAG, "opened", it) }.getOrNull()
         }
         if (traces.isHiding) restoreWhenIdle(traces)
         return if (wanted && !hiding) "the app may not change system settings, so nothing could be put back after a restart" else null
@@ -139,6 +148,7 @@ open class BackgroundWatchImpl internal constructor(private val context: Context
     internal fun stop() {
         navigation?.stop()
         opened?.stop()
+        openedApps?.stop()
         handover?.stop()
         restorer?.interrupt()
         traces?.restore()
@@ -170,8 +180,7 @@ open class BackgroundWatchImpl internal constructor(private val context: Context
         Class.forName("android.view.IWindowManager").getMethod("isKeyguardLocked").invoke(manager) as Boolean
     }.onFailure { Log.w(LogFollower.LOG_TAG, "keyguard", it) }.getOrDefault(false)
 
-    private fun onOpened(line: String) {
-        val pkg = DeveloperTraces.openedApp(line) ?: return
+    private fun onOpened(pkg: String) {
         val developer = pkg in developerApps
         val accessibility = pkg in accessibilityApps
         if (!developer && !accessibility) return

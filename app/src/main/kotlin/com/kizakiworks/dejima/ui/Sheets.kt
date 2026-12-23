@@ -275,10 +275,6 @@ private fun AppliedBody(model: MainViewModel, o: Overlay.Applied) {
     if (report.steps.any { it.outcome == StepOutcome.UNVERIFIED }) BodyText(stringResource(R.string.applied_unverified))
     report.failed.forEach { step -> CodeText(listOfNotNull(step.change.cell.id, step.detail).joinToString("\n")) }
     if (report.failed.isNotEmpty()) {
-        when (model.devices.info.romId) {
-            "hyperos" -> R.string.hint_hyperos
-            "coloros" -> R.string.hint_coloros
-            else -> null
-        }?.let { Notice(stringResource(it)) }
+        brandHint(model)?.let { Notice(it) }
     }
 }

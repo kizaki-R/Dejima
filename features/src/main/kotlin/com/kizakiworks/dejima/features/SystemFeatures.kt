@@ -50,12 +50,21 @@ internal fun systemFeatures(): List<Feature> = listOf(
         "system_debloat", SYSTEM, R.string.system_debloat_title, R.string.system_debloat_text,
         picksApps = true, appFilter = AppFilter.SYSTEM, warningRes = R.string.system_debloat_warning,
         strategies = listOf(
-            Way("shell", R.string.way_shell, setOf(Capability.SHELL), Risk.MEDIUM) { ctx ->
-                ctx.selection("system_debloat").filter(ctx::mayDisable).sorted().map { Change(PackageStateCell(it), "disabled") }
-            },
+            Way(
+                "shell", R.string.way_shell, setOf(Capability.SHELL), Risk.MEDIUM,
+                support = { if (it.seenOnHyperOs4()) SupportLevel.UNSUPPORTED else SupportLevel.STANDARD }, changes = ::disabled,
+            ),
+            // HyperOS 4 refuses this to Shizuku for every app that belongs to the system, whatever the developer options say.
+            Way(
+                "root", R.string.way_shell, setOf(Capability.ROOT), Risk.MEDIUM,
+                support = { if (it.seenOnHyperOs4()) SupportLevel.POSSIBLE else SupportLevel.UNSUPPORTED }, changes = ::disabled,
+            ),
         ),
     ),
 )
+
+private fun disabled(ctx: FeatureContext) =
+    ctx.selection("system_debloat").filter(ctx::mayDisable).sorted().map { Change(PackageStateCell(it), "disabled") }
 
 private fun hiding(
     id: String, title: Int, text: Int, warning: Int?, risk: Risk, list: HookList, watch: WatchList, watchWarning: Int,
@@ -68,7 +77,7 @@ private fun hiding(
         },
         Way(
             "watch", R.string.way_watch, setOf(Capability.SHELL), risk, warningRes = watchWarning,
-            support = ::triedOnMagicOs11,
+            support = { if (watch == WatchList.DEVELOPER && it.seenOnHyperOs4()) SupportLevel.VERIFIED else triedOnMagicOs11(it) },
         ) { ctx ->
             ctx.selection(id).sorted().map { Change(WatchAppCell(watch, it), "1") }
         },
