@@ -59,7 +59,9 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.drop
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
@@ -139,7 +141,9 @@ class MainViewModel @Inject constructor(
 
     init {
         // Shizuku answers its permission dialog, starts and stops on its own schedule.
-        viewModelScope.launch { shizuku.shizukuState.drop(1).collect { if (page.value != Page.MODE) refresh() } }
+        viewModelScope.launch { shizuku.shizukuState.drop(1).collect { if (modeChosen) refresh() } }
+        // LSPosed reports in shortly after the start, often later than the first check.
+        viewModelScope.launch { hooks.framework.map { it != null }.distinctUntilChanged().drop(1).collect { if (modeChosen) refresh() } }
     }
 
     fun open(page: Page) { _page.value = page }
