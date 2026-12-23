@@ -11,10 +11,14 @@ import com.kizakiworks.dejima.api.Health
 import com.kizakiworks.dejima.api.HealthState
 import com.kizakiworks.dejima.api.HookFlagCell
 import com.kizakiworks.dejima.api.ModuleComponentCell
+import com.kizakiworks.dejima.api.OptionChoice
+import com.kizakiworks.dejima.api.OptionSpec
 import com.kizakiworks.dejima.api.PackageStateCell
 import com.kizakiworks.dejima.api.Risk
 import com.kizakiworks.dejima.api.RoleCell
 import com.kizakiworks.dejima.api.SupportLevel
+import com.kizakiworks.dejima.api.WatchAppCell
+import com.kizakiworks.dejima.api.WatchList
 import com.kizakiworks.dejima.prefs.HookFlags
 import com.kizakiworks.dejima.privilege.AppFlags
 import com.kizakiworks.dejima.privilege.HonorNavigation
@@ -132,10 +136,47 @@ internal fun googleFeatures(): List<Feature> = listOf(
         ),
     ),
     Definition(
+        "google_handover", GOOGLE, R.string.google_handover_title, R.string.google_handover_text,
+        options = listOf(HANDOVER_TARGET), warningRes = R.string.google_handover_warning,
+        diagnose = { ctx ->
+            val target = ctx.choice("google_handover", HANDOVER_TARGET)
+            when {
+                ctx.device.romId == "generic" -> Health(HealthState.UNSUPPORTED)
+                // Already switched off, for example by the way that turns off YOYO.
+                ctx.brandAssistants.isEmpty() -> Health(HealthState.NOT_NEEDED)
+                !ctx.isInstalled(target) -> Health(HealthState.WARNING, target, R.string.google_handover_missing)
+                else -> null
+            }
+        },
+        strategies = listOf(
+            Way(
+                "watch", R.string.way_watch, setOf(Capability.SHELL), Risk.MEDIUM,
+                support = {
+                    when {
+                        it.device.romId == "generic" -> SupportLevel.UNSUPPORTED
+                        it.brandAssistants.isEmpty() -> SupportLevel.NOT_NEEDED
+                        else -> SupportLevel.POSSIBLE
+                    }
+                },
+            ) { ctx ->
+                listOf(Change(WatchAppCell(WatchList.ASSISTANT_TARGET, ctx.choice("google_handover", HANDOVER_TARGET)), "1")) +
+                    ctx.brandAssistants.sorted().map { Change(WatchAppCell(WatchList.ASSISTANT, it), "1") }
+            },
+        ),
+    ),
+    Definition(
         "google_tts", GOOGLE, R.string.google_tts_title, R.string.google_tts_text,
         strategies = settingWays(
             support = { if (it.isInstalled(Google.TTS)) SupportLevel.STANDARD else SupportLevel.UNSUPPORTED },
         ) { listOf(Change(secure("tts_default_synth"), Google.TTS)) },
+    ),
+)
+
+private val HANDOVER_TARGET = OptionSpec(
+    "target", R.string.option_target,
+    listOf(
+        OptionChoice(Google.APP, "Google / Gemini"), OptionChoice("com.openai.chatgpt", "ChatGPT"), OptionChoice("com.anthropic.claude", "Claude"),
+        OptionChoice("com.microsoft.copilot", "Copilot"), OptionChoice("ai.perplexity.app.android", "Perplexity"),
     ),
 )
 

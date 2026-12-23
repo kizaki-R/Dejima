@@ -82,6 +82,22 @@ class DeveloperTracesTest {
         assertEquals("a.b/.C:x.y/.Z:p.q/.R", phone[DeveloperTraces.ACCESSIBILITY])
     }
 
+    @Test fun aServiceThatComesBackIsHiddenAgainAndKept() {
+        val traces = traces()
+        traces.hideAgain()
+        assertEquals("a.b/.C", phone[DeveloperTraces.ACCESSIBILITY])
+        traces.hide(developer = false, accessibility = true)
+        phone[DeveloperTraces.ACCESSIBILITY] = "a.b/.C:x.y/.Z"
+        phone[DeveloperTraces.ACCESSIBILITY_ON] = "1"
+        traces.hideAgain()
+        assertEquals("", phone[DeveloperTraces.ACCESSIBILITY])
+        assertEquals("0", phone[DeveloperTraces.ACCESSIBILITY_ON])
+        assertEquals("1", phone[DeveloperTraces.DEVELOPER])
+        traces.restore()
+        assertEquals("a.b/.C:x.y/.Z", phone[DeveloperTraces.ACCESSIBILITY])
+        assertEquals("1", phone[DeveloperTraces.ACCESSIBILITY_ON])
+    }
+
     @Test fun aRefusedRestoreIsTriedAgain() {
         val traces = traces()
         traces.hide(developer = true, accessibility = false)

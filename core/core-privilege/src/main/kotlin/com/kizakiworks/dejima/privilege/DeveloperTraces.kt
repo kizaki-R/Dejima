@@ -41,6 +41,12 @@ internal class DeveloperTraces(
         }
     }
 
+    /** Some apps switch their own accessibility service back on as soon as they notice. */
+    @Synchronized
+    fun hideAgain() {
+        if (ACCESSIBILITY in hidden) hide(developer = false, accessibility = true)
+    }
+
     private fun hide(key: String, off: String) {
         val now = settings.read(key)
         if (now.isNullOrEmpty() || now == "null" || now == off) return

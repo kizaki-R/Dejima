@@ -61,6 +61,8 @@ interface FeatureContext {
     val missingGoogleConfig: List<String>?
     /** The keyboards inside an app, in the form Android uses to name them. */
     fun keyboards(pkg: String): List<String>
+    /** The brand's own assistants that are installed and switched on. */
+    val brandAssistants: List<String>
     /** False for everything the phone needs to start, to be unlocked or to stay reachable. */
     fun mayDisable(pkg: String): Boolean
     suspend fun read(cell: Cell): CellRead

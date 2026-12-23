@@ -24,7 +24,7 @@ jobs:
         run: |
           chmod +x gradlew
           ./gradlew test testDebugUnitTest :app:lintDebug :app:verifyXposedApkDebug :app:verifyXposedApkRelease
-      # Releases are signed on the maintainer's computer. Nothing built here is meant to be installed for daily use.
+      # Signed versions come from release.yml. Nothing built here is meant to be installed for daily use.
       - uses: actions/upload-artifact@v4
         with:
           name: dejima-unsigned

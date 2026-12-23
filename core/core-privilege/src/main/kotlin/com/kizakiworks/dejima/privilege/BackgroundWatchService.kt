@@ -23,6 +23,7 @@ open class BackgroundWatchImpl internal constructor(private val context: Context
     private var navigation: LogFollower? = null
     private var opened: LogFollower? = null
     private var traces: DeveloperTraces? = null
+    private var handover: AssistantHandover? = null
     private var restorer: Thread? = null
     @Volatile private var developerApps = emptySet<String>()
     @Volatile private var accessibilityApps = emptySet<String>()
@@ -33,8 +34,17 @@ open class BackgroundWatchImpl internal constructor(private val context: Context
     }
 
     @Synchronized
-    override fun configure(navigation: Boolean, developerApps: List<String>, accessibilityApps: List<String>, stateFile: String): String? {
+    override fun configure(
+        navigation: Boolean, developerApps: List<String>, accessibilityApps: List<String>, assistants: List<String>, assistantTarget: String,
+        stateFile: String,
+    ): String? {
         checkCaller()
+        if (assistants.isEmpty()) {
+            handover?.stop()
+            handover = null
+        } else {
+            (handover ?: AssistantHandover(context, ::run).also { handover = it }).configure(assistants.toSet(), assistantTarget)
+        }
         if (navigation && this.navigation?.isAlive != true) {
             this.navigation = LogFollower("navigation", ::navigationCommand) { if (HonorNavigation.isHeld(it)) onHeld() }
         } else if (!navigation) {
@@ -72,7 +82,7 @@ open class BackgroundWatchImpl internal constructor(private val context: Context
     @Synchronized
     override fun isWatching(): Boolean {
         checkCaller()
-        return listOfNotNull(navigation, opened).let { all -> all.isNotEmpty() && all.all { it.isAlive } }
+        return (listOfNotNull(navigation, opened).map { it.isAlive } + listOfNotNull(handover?.isAlive)).let { all -> all.isNotEmpty() && all.all { it } }
     }
 
     override fun destroy() {
@@ -85,6 +95,7 @@ open class BackgroundWatchImpl internal constructor(private val context: Context
     internal fun stop() {
         navigation?.stop()
         opened?.stop()
+        handover?.stop()
         restorer?.interrupt()
         traces?.restore()
     }
@@ -120,7 +131,7 @@ open class BackgroundWatchImpl internal constructor(private val context: Context
             val power = context.getSystemService(PowerManager::class.java)
             try {
                 while (traces.isHiding) {
-                    if (!power.isInteractive) traces.restore()
+                    if (power.isInteractive) traces.hideAgain() else traces.restore()
                     Thread.sleep(IDLE_CHECK_MS)
                 }
             } catch (_: InterruptedException) {

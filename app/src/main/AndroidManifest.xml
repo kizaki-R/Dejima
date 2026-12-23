@@ -4,6 +4,11 @@
 
     <uses-permission android:name="android.permission.QUERY_ALL_PACKAGES" />
     <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED" />
+    <!-- Only used when the user looks for an update. -->
+    <uses-permission android:name="android.permission.INTERNET" />
+    <uses-permission android:name="android.permission.REQUEST_INSTALL_PACKAGES" />
+    <!-- Says that settings were put back after a restart. -->
+    <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
     <!-- Only effective after the user grants it through Shizuku or root. -->
     <uses-permission android:name="android.permission.WRITE_SECURE_SETTINGS" />
 
@@ -60,6 +65,10 @@
                 <action android:name="android.service.notification.NotificationListenerService" />
             </intent-filter>
         </service>
+
+        <receiver
+            android:name=".features.InstallAnswerReceiver"
+            android:exported="false" />
 
         <receiver
             android:name=".BootReceiver"

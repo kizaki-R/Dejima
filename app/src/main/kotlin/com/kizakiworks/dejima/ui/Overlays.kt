@@ -1,6 +1,11 @@
 package com.kizakiworks.dejima.ui
 
+import android.Manifest
+import android.content.pm.PackageManager
+import android.os.Build
 import androidx.activity.compose.BackHandler
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -39,6 +44,7 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.unit.dp
@@ -58,6 +64,7 @@ import com.kizakiworks.dejima.api.Risk
 import com.kizakiworks.dejima.api.SettingListItemCell
 import com.kizakiworks.dejima.api.SupportLevel
 import com.kizakiworks.dejima.api.WatchAppCell
+import com.kizakiworks.dejima.api.WatchList
 import com.kizakiworks.dejima.privilege.DisableLevel
 import com.kizakiworks.dejima.privilege.PlannedStep
 import com.kizakiworks.dejima.rootmodule.ModuleLayout
@@ -78,6 +85,7 @@ fun Overlays(model: MainViewModel) {
         is Overlay.Fixed -> FixedDialog(model, o)
         is Overlay.Restored -> RestoredDialog(model, o, busy)
         is Overlay.Picker -> AppPicker(model, o.feature)
+        is Overlay.Update -> UpdateDialog(model, o, busy)
         is Overlay.InstallApk -> InstallDialog(model, o)
         is Overlay.Message -> AlertDialog(
             onDismissRequest = model::close,
@@ -93,10 +101,19 @@ private fun PreviewDialog(model: MainViewModel, o: Overlay.Preview, busy: Boolea
     val feature = model.runtime.feature(o.plan.featureId)
     val way = o.plan.strategy
     val open = o.plan.steps.filterNot { it.alreadyOk }
+    // These are put back by themselves when the phone restarts in between, and the user should hear about it.
+    val restores = feature.temporary || open.any { (it.change.cell as? WatchAppCell)?.list in setOf(WatchList.DEVELOPER, WatchList.ACCESSIBILITY) }
+    val context = LocalContext.current
+    val ask = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { model.apply(o.plan) }
+    fun apply() {
+        val missing = Build.VERSION.SDK_INT >= 33 && restores &&
+            context.checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED
+        if (missing) ask.launch(Manifest.permission.POST_NOTIFICATIONS) else model.apply(o.plan)
+    }
     AlertDialog(
         onDismissRequest = { if (!busy) model.close() },
         confirmButton = {
-            Button({ model.apply(o.plan) }, enabled = !busy) { Text(stringResource(R.string.action_apply)) }
+            Button(::apply, enabled = !busy) { Text(stringResource(R.string.action_apply)) }
         },
         dismissButton = { TextButton(model::close, enabled = !busy) { Text(stringResource(R.string.action_cancel)) } },
         title = { Text(stringResource(feature.titleRes)) },
@@ -106,6 +123,7 @@ private fun PreviewDialog(model: MainViewModel, o: Overlay.Preview, busy: Boolea
                 if (way.support == SupportLevel.POSSIBLE) BodyText(stringResource(R.string.preview_untested))
                 if (way.risk != Risk.LOW) Tag(riskLabel(way.risk), emphasized = true)
                 if (way.needsReboot) BodyText(stringResource(R.string.preview_reboot))
+                if (restores) BodyText(stringResource(R.string.preview_restart))
                 if (open.isNotEmpty() || o.plan.restores.isEmpty()) BodyText(stringResource(if (open.isEmpty()) R.string.preview_all_done else R.string.preview_text))
                 PlanSteps(open)
                 if (o.plan.restores.isNotEmpty()) {
@@ -133,7 +151,11 @@ private fun PlanSteps(steps: List<PlannedStep>) {
             is HookFlagCell -> BodyText(stringResource(R.string.step_hook))
             is AppFlagCell -> BodyText(stringResource(R.string.step_app))
             is HookAppCell -> CodeText(cell.pkg)
-            is WatchAppCell -> CodeText(cell.pkg)
+            is WatchAppCell -> when (cell.list) {
+                WatchList.ASSISTANT -> BodyText(stringResource(R.string.step_replace, cell.pkg))
+                WatchList.ASSISTANT_TARGET -> BodyText(stringResource(R.string.step_open, cell.pkg))
+                WatchList.DEVELOPER, WatchList.ACCESSIBILITY -> CodeText(cell.pkg)
+            }
             is SettingListItemCell -> CodeText("${cell.list.id} + ${cell.item}")
             else -> CodeText(step.command.orEmpty())
         }
@@ -240,6 +262,20 @@ private fun RestoredDialog(model: MainViewModel, o: Overlay.Restored, busy: Bool
         },
     )
 }
+
+@Composable
+private fun UpdateDialog(model: MainViewModel, o: Overlay.Update, busy: Boolean) = AlertDialog(
+    onDismissRequest = { if (!busy) model.close() },
+    confirmButton = { Button({ model.installUpdate(o.release) }, enabled = !busy) { Text(stringResource(R.string.update_install)) } },
+    dismissButton = { TextButton(model::close, enabled = !busy) { Text(stringResource(R.string.action_cancel)) } },
+    title = { Text(stringResource(R.string.update_found, o.release.version)) },
+    text = {
+        Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            BodyText(stringResource(R.string.update_text))
+            if (busy) LinearProgressIndicator(Modifier.fillMaxWidth())
+        }
+    },
+)
 
 @Composable
 private fun InstallDialog(model: MainViewModel, o: Overlay.InstallApk) {

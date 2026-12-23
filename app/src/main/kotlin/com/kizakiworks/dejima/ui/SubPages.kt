@@ -15,6 +15,7 @@ import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.text.selection.SelectionContainer
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
+import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Switch
@@ -38,6 +39,7 @@ import com.kizakiworks.dejima.BuildConfig
 import com.kizakiworks.dejima.MainViewModel
 import com.kizakiworks.dejima.R
 import com.kizakiworks.dejima.api.HealthState
+import com.kizakiworks.dejima.features.AppUpdate
 
 /** Everything Dejima has run since it was opened. */
 @Composable
@@ -75,6 +77,7 @@ fun CommandsPage(model: MainViewModel, insets: PaddingValues) {
 fun AboutPage(model: MainViewModel, insets: PaddingValues) {
     val context = LocalContext.current
     val dynamic by model.dynamicColor.collectAsStateWithLifecycle()
+    val busy by model.busy.collectAsStateWithLifecycle()
     val saveReport = rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("text/plain")) { it?.let(model::saveReport) }
     val saveBackup = rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("application/json")) { it?.let(model::saveBackup) }
     val loadBackup = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { it?.let(model::loadBackup) }
@@ -87,9 +90,13 @@ fun AboutPage(model: MainViewModel, insets: PaddingValues) {
                 FactRow(stringResource(R.string.about_license), "GPL-3.0")
                 BodyText(stringResource(R.string.about_privacy))
                 BodyText(stringResource(R.string.about_updates))
-                OutlinedButton({ runCatching { context.startActivity(Intent(Intent.ACTION_VIEW, PROJECT.toUri())) } }) {
-                    Text(stringResource(R.string.about_project))
+                FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    OutlinedButton(model::checkUpdate, enabled = !busy) { Text(stringResource(R.string.update_check)) }
+                    OutlinedButton({ runCatching { context.startActivity(Intent(Intent.ACTION_VIEW, AppUpdate.PROJECT.toUri())) } }) {
+                        Text(stringResource(R.string.about_project))
+                    }
                 }
+                if (busy) LinearProgressIndicator(Modifier.fillMaxWidth())
             }
         }
         item("report") {
@@ -153,8 +160,6 @@ fun AboutPage(model: MainViewModel, insets: PaddingValues) {
         }
     }
 }
-
-private const val PROJECT = "https://github.com/kizaki-R/Dejima"
 
 /** Names and licences are the same in every language. The full texts are in NOTICE. */
 private const val CREDITS = """fcmfix (kooritea), MIT

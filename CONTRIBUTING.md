@@ -47,6 +47,10 @@ Add the output of `getprop` that your rule is based on to the pull request, with
 - All text goes into `values`, `values-zh-rTW` and `values-zh-rCN`.
 - Name the source and its license when you use what another project found out. Do not copy code from projects without a license or with one that does not fit GPL-3.0.
 
+## Releases
+
+Raise the version in `app/build.gradle.kts` and push a tag of the same name, such as `v1.0.0`. `release.yml` tests, signs and publishes it together with its SHA-256. The app finds updates by the names of these two files, so they must not change.
+
 ## Before a pull request
 
 ```sh

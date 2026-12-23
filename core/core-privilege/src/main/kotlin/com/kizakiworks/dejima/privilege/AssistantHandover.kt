@@ -1,0 +1,137 @@
+package com.kizakiworks.dejima.privilege
+
+import android.content.ComponentName
+import android.content.Context
+import android.content.Intent
+import android.media.AudioManager
+import android.media.AudioRecordingConfiguration
+import android.media.MediaRecorder
+import android.os.Build
+import android.os.Handler
+import android.os.HandlerThread
+import android.os.SystemClock
+import android.util.Log
+import kotlin.concurrent.thread
+
+/** One app that is using the microphone. */
+internal data class Recording(val session: Int, val pkg: String, val source: Int, val silenced: Boolean = false)
+
+/** Tells when an assistant starts to listen to the user, which every assistant does first, however it was called. */
+internal class ListeningAssistant(private val cooldownMs: Long = COOLDOWN_MS) {
+    private var known = emptySet<Recording>()
+    private var last: Long? = null
+
+    /** @param recordings everything that records right now */
+    fun started(recordings: List<Recording>, assistants: Set<String>, nowMs: Long): String? {
+        val before = known
+        known = recordings.toSet()
+        // Waiting for the wake word is recording too, and goes on all day.
+        val next = recordings.firstOrNull { it.pkg in assistants && it.source != HOTWORD && !it.silenced && it !in before } ?: return null
+        // What opens instead might call the brand's assistant again. That must not turn into a loop.
+        if (last?.let { nowMs - it < cooldownMs } == true) return null
+        last = nowMs
+        return next.pkg
+    }
+
+    companion object {
+        /** MediaRecorder.AudioSource.HOTWORD, which is hidden. */
+        const val HOTWORD = 1999
+        const val COOLDOWN_MS = 5_000L
+    }
+}
+
+/**
+ * Opens the assistant the user wants in place of the brand's own. The order was learned from the behaviour people
+ * describe for these phones: close the panel first, and stop the app only when it keeps the microphone.
+ */
+internal class AssistantHandover(private val context: Context, private val run: (List<String>) -> String?) {
+    private val audio = context.getSystemService(AudioManager::class.java)
+    private val worker = HandlerThread("dejima-handover").apply { start() }
+    private val handler = Handler(worker.looper)
+    private val listening = ListeningAssistant()
+    @Volatile private var assistants = emptySet<String>()
+    @Volatile private var target = ""
+
+    private val callback = object : AudioManager.AudioRecordingCallback() {
+        override fun onRecordingConfigChanged(configs: List<AudioRecordingConfiguration>) {
+            val pkg = listening.started(configs.map(::describe), assistants, SystemClock.elapsedRealtime()) ?: return
+            runCatching { takeOver(pkg) }.onFailure { Log.w(LogFollower.LOG_TAG, "handover", it) }
+        }
+    }
+
+    init {
+        audio.registerAudioRecordingCallback(callback, handler)
+    }
+
+    val isAlive get() = worker.isAlive
+
+    fun configure(assistants: Set<String>, target: String) {
+        this.target = target
+        this.assistants = assistants
+    }
+
+    fun stop() {
+        audio.unregisterAudioRecordingCallback(callback)
+        worker.quit()
+    }
+
+    private fun takeOver(pkg: String) {
+        // Rather the brand's assistant than none at all.
+        val page = entryOf(target) ?: return
+        val volume = audio.getStreamVolume(AudioManager.STREAM_MUSIC)
+        // This command returns once every app has received it, which some systems put off for seconds.
+        thread(name = "dejima-close") {
+            runCatching { run(listOf("cmd", "activity", "broadcast", "--user", "0", "--receiver-foreground", "-a", CLOSE_PANELS)) }
+        }
+        if (!fallsSilent(pkg)) {
+            run(listOf("cmd", "activity", "force-stop", "--user", "0", pkg))
+            // A stopped app would not hear its wake word again until somebody opens it.
+            if (Build.VERSION.SDK_INT >= 35) run(listOf("cmd", "package", "unstop", "--user", "0", pkg))
+        }
+        run(listOf("cmd", "activity", "start-activity", "--user", "0", "-a", page.action!!, "-n", page.component!!.flattenToString()))
+        if (volume > 0) keepAudible(volume, SystemClock.elapsedRealtime() + AUDIBLE_MS)
+    }
+
+    private fun fallsSilent(pkg: String): Boolean {
+        val end = SystemClock.elapsedRealtime() + CLOSE_MS
+        while (audio.activeRecordingConfigurations.map(::describe).any { it.pkg == pkg && it.source != ListeningAssistant.HOTWORD }) {
+            if (SystemClock.elapsedRealtime() >= end) return false
+            Thread.sleep(100)
+        }
+        return true
+    }
+
+    /** Assistants mute music while they listen. One that was stopped half way does not undo that. */
+    private fun keepAudible(volume: Int, until: Long) {
+        handler.postDelayed({
+            when {
+                audio.getStreamVolume(AudioManager.STREAM_MUSIC) == 0 ->
+                    run(listOf("cmd", "media_session", "volume", "--stream", AudioManager.STREAM_MUSIC.toString(), "--set", volume.toString()))
+                SystemClock.elapsedRealtime() < until -> keepAudible(volume, until)
+            }
+        }, 1_000)
+    }
+
+    /** The page for a conversation, or whatever the app shows on the home screen. */
+    private fun entryOf(pkg: String): Intent? = ENTRIES.firstNotNullOfOrNull { (action, category) ->
+        val intent = Intent(action).setPackage(pkg).apply { category?.let(::addCategory) }
+        context.packageManager.queryIntentActivities(intent, 0).firstOrNull { it.activityInfo.exported }
+            ?.let { intent.setComponent(ComponentName(it.activityInfo.packageName, it.activityInfo.name)) }
+    }
+
+    private fun describe(config: AudioRecordingConfiguration) = Recording(
+        config.clientAudioSessionId, clientOf(config), config.clientAudioSource.takeIf { it >= 0 } ?: MediaRecorder.AudioSource.DEFAULT,
+        config.isClientSilenced,
+    )
+
+    /** Hidden, but open to the identity this runs with. Others only see empty names. */
+    private fun clientOf(config: AudioRecordingConfiguration): String =
+        AudioRecordingConfiguration::class.java.getMethod("getClientPackageName").invoke(config) as? String ?: ""
+
+    private companion object {
+        const val CLOSE_PANELS = "android.intent.action.CLOSE_SYSTEM_DIALOGS"
+        const val CLOSE_MS = 1_500L
+        const val AUDIBLE_MS = 12_000L
+        val ENTRIES = listOf("android.intent.action.VOICE_ASSIST" to null, Intent.ACTION_ASSIST to null, Intent.ACTION_MAIN to Intent.CATEGORY_LAUNCHER)
+    }
+}

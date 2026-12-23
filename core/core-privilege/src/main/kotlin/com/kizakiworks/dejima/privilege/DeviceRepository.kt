@@ -29,6 +29,8 @@ class DeviceRepository @Inject constructor(@param:ApplicationContext private val
     /** The brand's own pages for limits that Android does not know about. */
     val settingsScreens: List<SettingsScreen> by lazy { rom.profile.settingsScreens }
 
+    val assistantPackages: List<String> by lazy { rom.profile.assistantPackages.map { it.name } }
+
     /** Goes up with every start of the phone. */
     val bootCount: Int get() = Settings.Global.getInt(context.contentResolver, Settings.Global.BOOT_COUNT, 0)
 

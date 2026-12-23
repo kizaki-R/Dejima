@@ -1,0 +1,5 @@
+<resources>
+    <string name="restore_notice_channel">Restored after a restart</string>
+    <string name="restore_notice_title">Restored to normal</string>
+    <string name="restore_notice_text">The phone restarted while a temporary change was in place. Dejima has put the original settings back.</string>
+</resources>

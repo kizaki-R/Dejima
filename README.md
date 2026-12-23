@@ -31,6 +31,7 @@ Requires Android 10 or newer.
 | Google as the assistant, also on the power key | ✓ | ✓ | ✓ |
 | Circle to Search | ✓ | ✓ | |
 | Hold the navigation bar for Circle to Search (HONOR) | ✓ | ✓ | ✓ |
+| Open Gemini, ChatGPT or another assistant when the brand's own is called | ✓ | ✓ | |
 | Google text to speech | ✓ | ✓ | |
 | Switch off preinstalled apps | ✓ | ✓ | |
 | Start Shizuku after every restart | | ✓ | |
@@ -67,7 +68,7 @@ Changing the system always carries some risk. Have a backup, and know how to sta
 
 ## Privacy
 
-Dejima has no internet permission. A problem report is a text file that you save, read and share yourself.
+Dejima collects nothing and only goes online when you press "Check for updates". It then asks GitHub for the latest version. A problem report is a text file that you save, read and share yourself.
 
 ## Build
 

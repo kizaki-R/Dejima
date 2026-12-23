@@ -1,0 +1,5 @@
+<resources>
+    <string name="restore_notice_channel">重新開機後的恢復</string>
+    <string name="restore_notice_title">已恢復原本的設定</string>
+    <string name="restore_notice_text">手機在暫時變更期間重新開機，Dejima 已將設定恢復原狀。</string>
+</resources>

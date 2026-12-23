@@ -3,6 +3,7 @@ package com.kizakiworks.dejima.privilege
 import android.content.ComponentName
 import android.content.Context
 import android.content.Intent
+import com.kizakiworks.dejima.api.CellRead
 import com.kizakiworks.dejima.api.SettingCell
 import com.kizakiworks.dejima.api.SettingsNamespace
 import com.kizakiworks.dejima.api.ShizukuState
@@ -22,7 +23,7 @@ import javax.inject.Singleton
 
 /** Everything the background part is asked to do. */
 data class WatchTasks(val navigation: Boolean = false, val apps: Map<WatchList, Set<String>> = emptyMap()) {
-    val isEmpty get() = !navigation && apps.values.all { it.isEmpty() }
+    val isEmpty get() = !navigation && apps.all { (list, picked) -> picked.isEmpty() || list == WatchList.ASSISTANT_TARGET }
     fun apps(list: WatchList) = apps[list].orEmpty()
     fun with(list: WatchList, pkg: String, on: Boolean) =
         copy(apps = apps + (list to if (on) apps(list) + pkg else apps(list) - pkg))
@@ -39,8 +40,10 @@ class BackgroundWatch @Inject constructor(
 ) {
     private val lock = Mutex()
 
+    /** A new version for every installation, otherwise the process of the old app keeps running. */
+    private val version = (context.packageManager.getPackageInfo(context.packageName, 0).lastUpdateTime / 1000).toInt()
     private val args = Shizuku.UserServiceArgs(ComponentName(context.packageName, ShizukuBackgroundWatch::class.java.name))
-        .daemon(true).processNameSuffix("watch").version(VERSION)
+        .daemon(true).processNameSuffix("watch").version(version)
     private val rootIntent = Intent(context, BackgroundWatchRootService::class.java).addCategory(RootService.CATEGORY_DAEMON_MODE)
 
     private val viaShizuku = object : BoundService<IBackgroundWatch>(IBackgroundWatch.Stub::asInterface) {
@@ -84,7 +87,8 @@ class BackgroundWatch @Inject constructor(
             val answer = runCatching {
                 service?.run {
                     val refused = configure(
-                        tasks.navigation, tasks.apps(WatchList.DEVELOPER).toList(), tasks.apps(WatchList.ACCESSIBILITY).toList(), flags.watchFile,
+                        tasks.navigation, tasks.apps(WatchList.DEVELOPER).toList(), tasks.apps(WatchList.ACCESSIBILITY).toList(),
+                        tasks.apps(WatchList.ASSISTANT).toList(), tasks.apps(WatchList.ASSISTANT_TARGET).firstOrNull().orEmpty(), flags.watchFile,
                     )
                     refused to (refused != null || isWatching)
                 }
@@ -98,18 +102,24 @@ class BackgroundWatch @Inject constructor(
         }
     }
 
-    /** A phone that restarted while something was hidden cannot start Shizuku over USB before this is undone. */
-    private fun finishAsApp() {
-        if (!direct.granted) return
-        runCatching { File(flags.watchFile).readLines() }.getOrDefault(emptyList()).filter { '=' in it }.forEach { line ->
-            val (space, key) = line.substringBefore('=').split('/').takeIf { it.size == 2 } ?: return@forEach
-            val namespace = SettingsNamespace.entries.firstOrNull { it.cli == space } ?: return@forEach
-            direct.write(SettingCell(namespace, key), line.substringAfter('='))
+    /**
+     * A phone that restarted while something was hidden cannot start Shizuku over USB before this is undone.
+     *
+     * @return whether anything had to be put back
+     */
+    internal fun finishAsApp(): Boolean {
+        val file = File(flags.watchFile)
+        // The app may read the file but not remove it, so it has to remember which one it is done with.
+        if (!direct.granted || !file.canRead() || file.lastModified() == flags.finishedWatch) return false
+        var changed = false
+        val done = runCatching { file.readLines() }.getOrDefault(emptyList()).filter { '=' in it }.map { line ->
+            val (space, key) = line.substringBefore('=').split('/').takeIf { it.size == 2 } ?: return@map true
+            val cell = SettingCell(SettingsNamespace.entries.firstOrNull { it.cli == space } ?: return@map true, key)
+            val before = line.substringAfter('=')
+            if (direct.read(cell) == CellRead.Known(before)) return@map true
+            (direct.write(cell, before) == null).also { if (it) changed = true }
         }
-    }
-
-    private companion object {
-        /** Increase whenever the service changes, otherwise an old process keeps running. */
-        const val VERSION = 2
+        if (done.all { it }) flags.finishedWatch = file.lastModified()
+        return changed
     }
 }

@@ -22,6 +22,8 @@ import com.kizakiworks.dejima.api.SettingCell
 import com.kizakiworks.dejima.api.ShizukuState
 import com.kizakiworks.dejima.api.StrategySelector
 import com.kizakiworks.dejima.api.SupportLevel
+import com.kizakiworks.dejima.api.WatchAppCell
+import com.kizakiworks.dejima.api.WatchList
 import com.kizakiworks.dejima.api.WorkingMode
 import com.kizakiworks.dejima.prefs.HookFlags
 import com.kizakiworks.dejima.privilege.AppFlags
@@ -46,6 +48,7 @@ class FeatureCatalogTest {
         val privileged: Boolean = true,
         val missingConfig: List<String>? = emptyList(),
         val version: String = "1",
+        val assistants: List<String> = listOf("com.brand.voice"),
     ) : FeatureContext {
         override val device = DeviceInfo("m", "b", "x", sdk, "f", rom, rom, version, region, 1200)
         override fun selection(key: String) = picks
@@ -56,6 +59,7 @@ class FeatureCatalogTest {
         override fun holdsPermission(pkg: String, permission: String) = privileged
         override val missingGoogleConfig = missingConfig
         override fun keyboards(pkg: String) = listOf("$pkg/.Ime")
+        override val brandAssistants = assistants
         override fun mayDisable(pkg: String) = pkg !in locked
         override suspend fun read(cell: Cell): CellRead = CellRead.Known(values[cell])
     }
@@ -202,6 +206,22 @@ class FeatureCatalogTest {
             assertEquals("watch", StrategySelector.select(feature(it), shizuku)?.id)
             assertEquals("hook", StrategySelector.select(feature(it), Phone("coloros"))?.id)
         }
+    }
+
+    @Test fun theBrandsAssistantIsReplacedOnlyWhereThereIsOne() = runTest {
+        val feature = feature("google_handover")
+        assertEquals(null, StrategySelector.select(feature, Phone("generic")))
+        val off = Phone("magicos", assistants = emptyList())
+        assertEquals(null, StrategySelector.select(feature, off))
+        assertEquals(HealthState.NOT_NEEDED, feature.diagnose(off)?.state)
+        val phone = Phone("originos", options = mapOf("google_handover/target" to "com.openai.chatgpt"))
+        // The target comes first, so that nothing is closed before it is known what opens instead.
+        assertEquals(
+            listOf(WatchAppCell(WatchList.ASSISTANT_TARGET, "com.openai.chatgpt"), WatchAppCell(WatchList.ASSISTANT, "com.brand.voice")),
+            StrategySelector.select(feature, phone)!!.changes(phone).map { it.cell },
+        )
+        val without = Phone("originos", installed = { it != Google.APP })
+        assertEquals(R.string.google_handover_missing, feature.diagnose(without)?.detailRes)
     }
 
     @Test fun onlyTheTriedVersionCountsAsConfirmed() {

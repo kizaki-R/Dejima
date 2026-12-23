@@ -1,0 +1,63 @@
+name: Release
+
+# Runs only when a version tag such as v1.0.0 is pushed. It needs four repository secrets:
+#   DEJIMA_KEYSTORE_BASE64    the keystore file, encoded with `base64 -w0`
+#   DEJIMA_KEYSTORE_PASSWORD, DEJIMA_KEY_ALIAS, DEJIMA_KEY_PASSWORD
+on:
+  push:
+    tags: [ 'v*.*.*' ]
+
+permissions:
+  contents: read
+
+concurrency: release
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    # Secrets are kept in an environment, so that the owner can ask for an approval before each release.
+    environment: release
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 21
+      - uses: gradle/actions/setup-gradle@v4
+      - name: Test, lint and check
+        run: |
+          chmod +x gradlew
+          ./gradlew test testDebugUnitTest :app:lintDebug :app:verifyXposedApkDebug
+      - name: Build and sign
+        env:
+          KEYSTORE_BASE64: ${{ secrets.DEJIMA_KEYSTORE_BASE64 }}
+          DEJIMA_KEYSTORE_PASSWORD: ${{ secrets.DEJIMA_KEYSTORE_PASSWORD }}
+          DEJIMA_KEY_ALIAS: ${{ secrets.DEJIMA_KEY_ALIAS }}
+          DEJIMA_KEY_PASSWORD: ${{ secrets.DEJIMA_KEY_PASSWORD }}
+        run: |
+          set -euo pipefail
+          test -n "$KEYSTORE_BASE64" || { echo "::error::The signing secrets are missing"; exit 1; }
+          export DEJIMA_KEYSTORE_PATH="$RUNNER_TEMP/release.p12"
+          trap 'rm -f "$DEJIMA_KEYSTORE_PATH"' EXIT
+          printf '%s' "$KEYSTORE_BASE64" | base64 -d > "$DEJIMA_KEYSTORE_PATH"
+          ./gradlew --no-daemon :app:assembleRelease :app:verifyXposedApkRelease
+      - name: Check the result
+        id: apk
+        run: |
+          set -euo pipefail
+          tools=$(ls -d "$ANDROID_HOME"/build-tools/* | sort -V | tail -1)
+          built=app/build/outputs/apk/release/app-release.apk
+          version=$("$tools/aapt2" dump badging "$built" | sed -nE "s/.*versionName='([^']+)'.*/\1/p" | head -1)
+          test "v$version" = "$GITHUB_REF_NAME" || { echo "::error::The tag is $GITHUB_REF_NAME but the app says $version"; exit 1; }
+          "$tools/apksigner" verify --print-certs "$built"
+          # The app looks for exactly these names when it updates itself.
+          mkdir out && cp "$built" "out/Dejima-$version.apk"
+          (cd out && sha256sum "Dejima-$version.apk" | tee "Dejima-$version.apk.sha256")
+          echo "version=$version" >> "$GITHUB_OUTPUT"
+      - name: Publish
+        env:
+          GH_TOKEN: ${{ github.token }}
+          VERSION: ${{ steps.apk.outputs.version }}
+        run: gh release create "$GITHUB_REF_NAME" out/* --verify-tag --title "Dejima $VERSION" --generate-notes

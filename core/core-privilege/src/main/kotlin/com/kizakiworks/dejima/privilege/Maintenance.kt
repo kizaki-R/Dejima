@@ -7,6 +7,9 @@ import android.app.job.JobService
 import android.content.ComponentName
 import android.content.Context
 import com.kizakiworks.dejima.api.Capability
+import com.kizakiworks.dejima.api.Command
+import com.kizakiworks.dejima.prefs.HookContract
+import com.kizakiworks.dejima.safety.RestoreOutcome
 import dagger.hilt.android.AndroidEntryPoint
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
@@ -28,6 +31,9 @@ class Maintenance @Inject constructor(
     private val flags: AppFlags,
     private val guard: ListGuard,
     private val watch: BackgroundWatch,
+    private val devices: DeviceRepository,
+    private val executor: ModeAwareExecutor,
+    private val notice: RestoreNotice,
 ) {
     private val lock = Mutex()
 
@@ -44,7 +50,13 @@ class Maintenance @Inject constructor(
      */
     suspend fun tidy(): Boolean = lock.withLock {
         val env = environment.status.value
-        if (runtime.engine.hasTransientLeftOver()) runtime.engine.rollbackTransient()
+        // Needs nothing but the app itself, so it comes first and does not wait for Shizuku.
+        var restored = flags.tidiedBoot != devices.bootCount && watch.finishAsApp()
+        flags.tidiedBoot = devices.bootCount
+        if (runtime.engine.hasTransientLeftOver()) {
+            restored = runtime.engine.rollbackTransient().steps.any { it.outcome == RestoreOutcome.RESTORED } || restored
+        }
+        if (restored) notice.show()
         if (Capability.SHELL in env.capabilities) runCatching { guard.complete() }
         flags.armListGuard()
         // Also stops it when the mode no longer allows it.
@@ -53,7 +65,16 @@ class Maintenance @Inject constructor(
             rootModule.renewStaleOverlay()
             rootModule.trustUpdatedShizuku()
         }
+        reopen()
         !runtime.engine.hasTransientLeftOver()
+    }
+
+    /** An update that needed no confirmation closes the app without a word. */
+    private suspend fun reopen() {
+        if (!flags.isOn(AppFlags.REOPEN)) return
+        flags.set(AppFlags.REOPEN, false)
+        flags.updateFile.delete()
+        executor.exec(Command("cmd", "activity", "start-activity", "--user", "0", "-n", "${HookContract.APPLICATION_ID}/.MainActivity"))
     }
 }
 

@@ -55,6 +55,9 @@ class DejimaContext @Inject constructor(
     // These files only change with a restart.
     override val missingGoogleConfig by lazy { SystemConfigFiles.read().takeIf { it.isNotEmpty() }?.let(GoogleConfig::missing) }
     override fun keyboards(pkg: String) = packages.keyboards(pkg)
+    override val brandAssistants get() = devices.assistantPackages.filter { pkg ->
+        runCatching { app.packageManager.getApplicationInfo(pkg, 0).enabled }.getOrDefault(false)
+    }
     override fun mayDisable(pkg: String) = packages.mayDisable(pkg)
     override suspend fun read(cell: Cell): CellRead = io.read(cell)
 }

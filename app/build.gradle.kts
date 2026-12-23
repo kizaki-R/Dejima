@@ -29,7 +29,7 @@ android {
         localeFilters += listOf("en", "zh-rTW", "zh-rCN")
     }
 
-    // Release builds are signed on the maintainer's machine only. Without these variables they stay unsigned.
+    // Without these variables a release build stays unsigned.
     val keystore = providers.environmentVariable("DEJIMA_KEYSTORE_PATH").orNull
     if (!keystore.isNullOrBlank()) {
         signingConfigs.create("release") {

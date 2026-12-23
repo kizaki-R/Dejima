@@ -23,6 +23,7 @@ import kotlinx.coroutines.cancel
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withTimeoutOrNull
+import java.io.File
 import java.util.UUID
 import javax.inject.Inject
 import javax.inject.Singleton
@@ -39,6 +40,9 @@ class AppFlags @Inject constructor(@param:ApplicationContext private val context
         if (flag == LIST_GUARD) if (on) armListGuard() else scheduler.cancel(JOB_ID)
     }
 
+    /** Cannot be deleted by the app that installs it, because the installation ends that app. */
+    val updateFile get() = File(context.cacheDir, "update.apk")
+
     /** What the background part should be doing. */
     var tasks: WatchTasks
         get() = WatchTasks(isOn(NAVIGATION_SEARCH), WatchList.entries.associateWith { prefs.getStringSet(it.key, null).orEmpty().toSet() })
@@ -52,6 +56,16 @@ class AppFlags @Inject constructor(@param:ApplicationContext private val context
         val name = prefs.getString(WATCH_FILE, null) ?: UUID.randomUUID().toString().also { prefs.edit(commit = true) { putString(WATCH_FILE, it) } }
         "/data/local/tmp/$name"
     }
+
+    /** The start of the phone that Dejima has already cleaned up after. */
+    var tidiedBoot: Int
+        get() = prefs.getInt(TIDIED_BOOT, -1)
+        set(value) = prefs.edit(commit = true) { putInt(TIDIED_BOOT, value) }
+
+    /** When the leftovers that were last put back had been written. */
+    var finishedWatch: Long
+        get() = prefs.getLong(FINISHED_WATCH, 0)
+        set(value) = prefs.edit(commit = true) { putLong(FINISHED_WATCH, value) }
 
     private val WatchList.key get() = "watch_${name.lowercase()}"
 
@@ -73,7 +87,12 @@ class AppFlags @Inject constructor(@param:ApplicationContext private val context
         const val LIST_GUARD = "list_guard"
         const val DEVELOPER_NOTICES = "developer_notices"
         const val NAVIGATION_SEARCH = "navigation_search"
+
+        /** Set right before an update, so that the new version comes back to the front. */
+        const val REOPEN = "reopen"
         private const val WATCH_FILE = "watch_file"
+        private const val TIDIED_BOOT = "tidied_boot"
+        private const val FINISHED_WATCH = "finished_watch"
         private const val JOB_ID = 4201
     }
 }

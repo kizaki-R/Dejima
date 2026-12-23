@@ -375,7 +375,16 @@ data class AppFlagCell(val flag: String) : Cell {
 
 /** What the background part does for an app while it is in use. */
 @Serializable
-enum class WatchList { DEVELOPER, ACCESSIBILITY }
+enum class WatchList {
+    DEVELOPER,
+    ACCESSIBILITY,
+
+    /** The brand's assistants that are replaced as soon as they start to listen. */
+    ASSISTANT,
+
+    /** What opens instead of them. Holds one app at most. */
+    ASSISTANT_TARGET,
+}
 
 /** An app the background part looks out for. Values: "1" or null. */
 @Serializable

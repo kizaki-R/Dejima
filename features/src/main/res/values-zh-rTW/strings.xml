@@ -33,6 +33,11 @@
     <string name="google_power_title">長按電源鍵開啟助理</string>
     <string name="google_power_text">開啟預設助理，而不是品牌自家助理。關機與緊急手勢維持原樣。</string>
     <string name="way_watch">背景監聽</string>
+    <string name="google_handover_title">取代品牌自家助理</string>
+    <string name="google_handover_text">以喚醒詞等方式叫出品牌自家助理時，將它關閉並改為開啟你選擇的助理。喚醒詞本身不會改變。</string>
+    <string name="google_handover_warning">啟用期間無法以語音使用品牌自家助理。此功能會在背景持續執行，重新開機後需等 Shizuku 或 ROOT 可用才會恢復運作。</string>
+    <string name="google_handover_missing">尚未安裝所選的助理：</string>
+    <string name="option_target">改為開啟</string>
     <string name="google_navigation_title">長按導航條啟動圈選搜尋</string>
     <string name="google_navigation_text">榮耀手機長按底部導航條固定會呼叫 YOYO，這項功能改為開啟圈選搜尋。請先將 Google 設為助理。未使用 LSPosed 時，會有一個小程序在背景執行；重新開機後，等 Shizuku 或 Root 可用時就會恢復。</string>
     <string name="google_navigation_yoyo">YOYO 仍在啟用，會搶先回應。請先用「停用 YOYO」的方式將 Google 設為助理。</string>

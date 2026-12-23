@@ -2,7 +2,7 @@ package com.kizakiworks.dejima.privilege;
 
 interface IBackgroundWatch {
     /** Replaces everything asked for before. Returns what it will not do and why, or null. */
-    String configure(boolean navigation, in List<String> developerApps, in List<String> accessibilityApps, String stateFile) = 1;
+    String configure(boolean navigation, in List<String> developerApps, in List<String> accessibilityApps, in List<String> assistants, String assistantTarget, String stateFile) = 1;
     boolean isWatching() = 2;
     // Fixed transaction id required by Shizuku.
     void destroy() = 16777114;

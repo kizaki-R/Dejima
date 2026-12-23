@@ -283,6 +283,7 @@ private fun hookName(flag: String): String = when (flag) {
     com.kizakiworks.dejima.prefs.HookFlags.REMOVE_CN_MARKER -> stringResource(com.kizakiworks.dejima.features.R.string.google_region_title)
     com.kizakiworks.dejima.prefs.HookFlags.HIDE_DEVELOPER -> stringResource(com.kizakiworks.dejima.features.R.string.system_developer_title)
     com.kizakiworks.dejima.prefs.HookFlags.POWER_KEY_ASSISTANT -> stringResource(com.kizakiworks.dejima.features.R.string.google_power_title)
+    com.kizakiworks.dejima.prefs.HookFlags.NAVIGATION_SEARCH -> stringResource(com.kizakiworks.dejima.features.R.string.google_navigation_title)
     else -> flag
 }
 

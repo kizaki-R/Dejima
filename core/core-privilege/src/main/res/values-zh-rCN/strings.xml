@@ -1,0 +1,5 @@
+<resources>
+    <string name="restore_notice_channel">重启后的恢复</string>
+    <string name="restore_notice_title">已恢复原来的设置</string>
+    <string name="restore_notice_text">手机在临时更改期间重启，Dejima 已将设置恢复原状。</string>
+</resources>

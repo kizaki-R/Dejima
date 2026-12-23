@@ -1,0 +1,48 @@
+package com.kizakiworks.dejima.features
+
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
+import org.junit.Test
+
+class UpdateRulesTest {
+    private val project = "https://github.com/owner/App"
+    private val own = ApkIdentity("a.b", 100, setOf("me"))
+
+    @Test fun theAddressNamesTheRelease() {
+        val release = UpdateRules.release("$project/releases/tag/v1.2.3", project)!!
+        assertEquals("1.2.3", release.version)
+        assertEquals("$project/releases/download/v1.2.3/Dejima-1.2.3.apk", release.apk)
+        assertEquals("${release.apk}.sha256", release.checksum)
+    }
+
+    @Test fun anythingElseIsNoRelease() {
+        // This is where GitHub leads when nothing has been published.
+        listOf(null, "", "$project/releases", "$project/releases/tag/nightly", "$project/releases/tag/v1.2.3/../x", "https://evil.example/releases/tag/v9.9.9")
+            .forEach { assertNull(it, UpdateRules.release(it, project)) }
+    }
+
+    @Test fun versionsAreComparedAsNumbers() {
+        assertTrue(UpdateRules.isNewer("0.10.0", "0.9.9"))
+        assertTrue(UpdateRules.isNewer("1.0.0", "0.99.99"))
+        assertFalse(UpdateRules.isNewer("0.1.0", "0.1.0"))
+        assertFalse(UpdateRules.isNewer("0.1.9", "0.2.0"))
+    }
+
+    @Test fun checksumFilesAreReadStrictly() {
+        val sum = "ab".repeat(32)
+        assertEquals(sum, UpdateRules.checksum("${sum.uppercase()} *Dejima-1.0.0.apk\n"))
+        assertNull(UpdateRules.checksum("<html>not found</html>"))
+        assertNull(UpdateRules.checksum(sum.dropLast(1)))
+    }
+
+    @Test fun onlyANewerDejimaFromTheSameMakerIsInstalled() {
+        assertNull(UpdateRules.problem(own.copy(versionCode = 101), own))
+        assertEquals(UpdateProblem.OTHER_APP, UpdateRules.problem(null, own))
+        assertEquals(UpdateProblem.OTHER_APP, UpdateRules.problem(ApkIdentity("a.c", 101, setOf("me")), own))
+        assertEquals(UpdateProblem.OTHER_SIGNER, UpdateRules.problem(ApkIdentity("a.b", 101, setOf("other")), own))
+        assertEquals(UpdateProblem.OTHER_SIGNER, UpdateRules.problem(ApkIdentity("a.b", 101, emptySet()), own))
+        assertEquals(UpdateProblem.NOT_NEWER, UpdateRules.problem(own, own))
+    }
+}

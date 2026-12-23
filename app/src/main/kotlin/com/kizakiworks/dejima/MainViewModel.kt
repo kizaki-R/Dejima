@@ -17,11 +17,16 @@ import com.kizakiworks.dejima.api.Identifiers
 import com.kizakiworks.dejima.api.StrategySelector
 import com.kizakiworks.dejima.api.WorkingMode
 import com.kizakiworks.dejima.features.ApkInstaller
+import com.kizakiworks.dejima.features.AppUpdate
 import com.kizakiworks.dejima.features.PhoneFact
 import com.kizakiworks.dejima.features.PhoneNetworkInfo
 import com.kizakiworks.dejima.features.PushConnection
 import com.kizakiworks.dejima.features.PushStatus
+import com.kizakiworks.dejima.features.Release
 import com.kizakiworks.dejima.features.SafeFix
+import com.kizakiworks.dejima.features.UpdateProblem
+import com.kizakiworks.dejima.features.UpdateResult
+import com.kizakiworks.dejima.features.UpdateRules
 import com.kizakiworks.dejima.prefs.Choices
 import com.kizakiworks.dejima.privilege.DeviceRepository
 import com.kizakiworks.dejima.privilege.DisableLevel
@@ -64,6 +69,7 @@ sealed interface Overlay {
     data class Picker(val feature: Feature) : Overlay
     data class Message(val titleRes: Int, val text: String?) : Overlay
     data class InstallApk(val uri: Uri) : Overlay
+    data class Update(val release: Release) : Overlay
 }
 
 enum class Page { MODE, MAIN, COMMANDS, ABOUT }
@@ -82,6 +88,7 @@ class MainViewModel @Inject constructor(
     private val shizuku: ShizukuConnection,
     private val packages: PackageGuard,
     private val installer: ApkInstaller,
+    private val updater: AppUpdate,
     private val phone: PhoneNetworkInfo,
     private val pushLine: PushConnection,
     private val report: DiagnosticReport,
@@ -262,6 +269,32 @@ class MainViewModel @Inject constructor(
         close()
         val error = installer.install(uri, allowDowngrade, asPlayStore)
         _overlay.value = Overlay.Message(if (error == null) R.string.install_done else R.string.install_failed, error)
+    }
+
+    fun checkUpdate() = work {
+        val answer = runCatching { updater.latest() }
+        val release = answer.getOrNull()
+        _overlay.value = when {
+            answer.isFailure -> Overlay.Message(R.string.update_offline, answer.exceptionOrNull()?.message)
+            release == null -> Overlay.Message(R.string.update_no_release, null)
+            UpdateRules.isNewer(release.version, BuildConfig.VERSION_NAME) -> Overlay.Update(release)
+            else -> Overlay.Message(R.string.update_current, null)
+        }
+    }
+
+    fun installUpdate(release: Release) = work {
+        when (val result = updater.install(release)) {
+            UpdateResult.Installed, UpdateResult.Asking -> close()
+            is UpdateResult.Failed -> _overlay.value = Overlay.Message(R.string.update_failed, result.reason)
+            is UpdateResult.Refused -> _overlay.value = Overlay.Message(
+                when (result.problem) {
+                    UpdateProblem.OTHER_SIGNER -> R.string.update_other_signer
+                    UpdateProblem.NOT_NEWER -> R.string.update_current
+                    UpdateProblem.CHECKSUM, UpdateProblem.OTHER_APP -> R.string.update_broken
+                },
+                null,
+            )
+        }
     }
 
     fun loadPhoneFacts() = work { _phoneFacts.value = phone.collect() }
