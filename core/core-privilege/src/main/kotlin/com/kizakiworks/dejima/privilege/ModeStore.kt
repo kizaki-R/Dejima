@@ -19,12 +19,14 @@ class ModeStore @Inject constructor(@ApplicationContext context: Context) {
     val mode: StateFlow<WorkingMode> = _mode.asStateFlow()
 
     /** False until the user has been to the mode screen. */
-    val chosen: Boolean get() = prefs.contains(KEY_MODE)
+    private val _chosen = MutableStateFlow(prefs.contains(KEY_MODE))
+    val chosen: StateFlow<Boolean> = _chosen.asStateFlow()
 
     fun set(wanted: WorkingMode) {
         val mode = if (isMainUser) wanted else WorkingMode.NONE
         prefs.edit(commit = true) { putString(KEY_MODE, mode.name) }
         _mode.value = mode
+        _chosen.value = true
     }
 
     companion object {

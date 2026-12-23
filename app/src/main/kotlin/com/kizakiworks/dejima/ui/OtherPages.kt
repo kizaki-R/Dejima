@@ -57,7 +57,8 @@ internal fun ModePage(model: MainViewModel, padding: PaddingValues) {
     val states by model.runtime.states.collectAsStateWithLifecycle()
     val busy by model.busy.collectAsStateWithLifecycle()
     val env by model.environment.status.collectAsStateWithLifecycle()
-    val inUse = current.takeIf { model.modeChosen }
+    val chosen by model.modeChosen.collectAsStateWithLifecycle()
+    val inUse = current.takeIf { chosen }
     val (visit, wanted) = model.wantedMode
     var viewed by rememberSaveable(visit) { mutableStateOf(wanted ?: current) }
     if (!model.isMainUser) {
@@ -88,7 +89,7 @@ internal fun ModePage(model: MainViewModel, padding: PaddingValues) {
             val name = stringResource(if (viewed == WorkingMode.FULL) LookR.string.mode_full else LookR.string.mode_basic)
             Column(Modifier.padding(top = 18.dp), Arrangement.spacedBy(12.dp)) {
                 if (inUse != viewed) {
-                    LookButton(stringResource(R.string.mode_use, name), { model.chooseMode(viewed) }, Modifier.fillMaxWidth(), ButtonKind.MAIN, !busy, 52.dp)
+                    LookButton(stringResource(R.string.mode_use, name), { model.chooseMode(viewed) }, Modifier.fillMaxWidth(), ButtonKind.MAIN, !busy || !chosen, 52.dp)
                 } else {
                     LookButton(stringResource(R.string.action_done), { model.open(Page.MAIN) }, Modifier.fillMaxWidth(), ButtonKind.MAIN, height = 52.dp)
                 }

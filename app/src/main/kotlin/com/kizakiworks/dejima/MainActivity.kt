@@ -38,6 +38,7 @@ class MainActivity : ComponentActivity() {
     /** The user often comes back from Settings, Shizuku or the root manager with something changed. */
     override fun onStart() {
         super.onStart()
-        if (model.modeChosen) model.refresh()
+        // Before a mode is picked this only looks, and never asks for root.
+        model.refresh()
     }
 }

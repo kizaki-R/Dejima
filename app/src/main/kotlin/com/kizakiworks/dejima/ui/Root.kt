@@ -39,7 +39,8 @@ fun DejimaRoot(model: MainViewModel) {
         return
     }
     val home = { model.open(Page.MAIN) }
-    BackHandler(sheet != null || page != Page.MAIN && model.modeChosen || page == Page.MAIN && tab != Tab.CHECKUP) {
+    val chosen by model.modeChosen.collectAsStateWithLifecycle()
+    BackHandler(sheet != null || page != Page.MAIN && chosen || page == Page.MAIN && tab != Tab.CHECKUP) {
         when {
             sheet != null -> sheet.close()
             page != Page.MAIN -> home()
@@ -53,7 +54,7 @@ fun DejimaRoot(model: MainViewModel) {
             else -> R.string.mode_title
         }
         val back = if (page == Page.COMMANDS) ({ model.open(Page.SETTINGS) }) else home
-        Stage(TopUi(stringResource(title), busy, back = back.takeIf { model.modeChosen }), null, sheet) { padding ->
+        Stage(TopUi(stringResource(title), busy, back = back.takeIf { chosen }), null, sheet) { padding ->
             memory.SaveableStateProvider(page.name) {
                 when (page) {
                     Page.COMMANDS -> CommandsPage(model, padding)

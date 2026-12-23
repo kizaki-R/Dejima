@@ -111,7 +111,7 @@ class MainViewModel @Inject constructor(
 ) : ViewModel() {
     private val ui = context.getSharedPreferences("ui", Context.MODE_PRIVATE)
 
-    private val _page = MutableStateFlow(if (modes.chosen || !ModeStore.isMainUser) Page.MAIN else Page.MODE)
+    private val _page = MutableStateFlow(if (modes.chosen.value || !ModeStore.isMainUser) Page.MAIN else Page.MODE)
     val page: StateFlow<Page> = _page.asStateFlow()
     private val _overlay = MutableStateFlow<Overlay?>(null)
     val overlay: StateFlow<Overlay?> = _overlay.asStateFlow()
@@ -141,9 +141,9 @@ class MainViewModel @Inject constructor(
 
     init {
         // Shizuku answers its permission dialog, starts and stops on its own schedule.
-        viewModelScope.launch { shizuku.shizukuState.drop(1).collect { if (modeChosen) refresh() } }
+        viewModelScope.launch { shizuku.shizukuState.drop(1).collect { refresh() } }
         // LSPosed reports in shortly after the start, often later than the first check.
-        viewModelScope.launch { hooks.framework.map { it != null }.distinctUntilChanged().drop(1).collect { if (modeChosen) refresh() } }
+        viewModelScope.launch { hooks.framework.map { it != null }.distinctUntilChanged().drop(1).collect { refresh() } }
     }
 
     fun open(page: Page) { _page.value = page }
@@ -177,7 +177,7 @@ class MainViewModel @Inject constructor(
     }
 
     /** False until the user has picked a mode for the first time. */
-    val modeChosen get() = modes.chosen
+    val modeChosen: StateFlow<Boolean> = modes.chosen
 
     /** Stays on the page, because the steps to get the mode going are there. */
     fun chooseMode(mode: WorkingMode) {
