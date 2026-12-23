@@ -31,6 +31,7 @@
     <string name="google_assistant_yoyo_warning">榮耀的 YOYO 會立刻把這項設定改回去，因此必須先停用它。還原之前，YOYO 與相關功能（例如 AI 通話）將無法使用。</string>
     <string name="google_assistant_title">將 Google 設為助理</string>
     <string name="google_assistant_text">一次設定好 Android 儲存助理的所有位置，不只是看得到的那一個。使用圈選搜尋也需要這項。</string>
+    <string name="google_assistant_restart">缺少 Google 的「語音辨識與語音合成」App，重新開機後手機會改回自家助理。請從 Play 商店安裝，再重新套用：</string>
     <string name="google_power_title">長按電源鍵開啟助理</string>
     <string name="google_power_text">開啟預設助理，而不是品牌自家助理。關機與緊急手勢維持原樣。</string>
     <string name="way_watch">背景監聽</string>

@@ -1,6 +1,7 @@
 package com.kizakiworks.dejima.features
 
 import com.kizakiworks.dejima.api.AppFlagCell
+import com.kizakiworks.dejima.api.AppOpCell
 import com.kizakiworks.dejima.api.Capability
 import com.kizakiworks.dejima.api.Cell
 import com.kizakiworks.dejima.api.CellRead
@@ -170,6 +171,30 @@ class FeatureCatalogTest {
         assertEquals(setOf(picked), unfrozen("push_apps_background", Phone("hyperos")))
         assertEquals(setOf(Google.GMS, Google.GSF, picked), unfrozen("push_connection", Phone("hyperos")))
         assertEquals(emptySet<String>(), unfrozen("push_apps_background", Phone("coloros")))
+    }
+
+    @Test fun assistantSurvivesARestart() = runTest {
+        val assistant = feature("google_assistant")
+        val key = secure("voice_recognition_service")
+        suspend fun recognizer(phone: Phone) = assistant.strategies.first().changes(phone).singleOrNull { it.cell == key }?.target
+        assertEquals(Google.RECOGNIZERS.first(), recognizer(Phone("hyperos")))
+        assertNull(assistant.diagnose(Phone("hyperos")))
+        // The Google app of today no longer has one, and the brand's assistant would be back after the next start.
+        class Bare(val inner: Phone) : FeatureContext by inner {
+            override fun hasService(component: String) = component !in Google.RECOGNIZERS && inner.hasService(component)
+        }
+        val bare = Bare(Phone("hyperos"))
+        assertFalse(assistant.strategies.first().changes(bare).any { it.cell == key })
+        assertEquals(R.string.google_assistant_restart, assistant.diagnose(bare)?.detailRes)
+        assertNull(assistant.diagnose(Bare(Phone("hyperos", values = mapOf(key to "com.brand.speech/.Asr")))))
+        assertNull(assistant.diagnose(Bare(Phone(assistants = emptyList()))))
+    }
+
+    @Test fun hyperOsMayStartDejimaForWhatRunsInTheBackground() = runTest {
+        val own = AppOpCell("com.kizakiworks.dejima", "10008")
+        suspend fun allows(id: String, rom: String) = StrategySelector.select(feature(id), Phone(rom))!!.changes(Phone(rom)).any { it.cell == own }
+        listOf("google_navigation", "google_handover").forEach { assertTrue(it, allows(it, "hyperos")) }
+        assertFalse(allows("google_handover", "coloros"))
     }
 
     @Test fun speechOutputNamesTheAppItNeeds() = runTest {

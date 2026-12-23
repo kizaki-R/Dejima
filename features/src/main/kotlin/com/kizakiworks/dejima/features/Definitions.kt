@@ -90,7 +90,12 @@ internal object Google {
     const val APP = "com.google.android.googlequicksearchbox"
     const val TTS = "com.google.android.tts"
     const val VOICE = "$APP/com.google.android.voiceinteraction.GsaVoiceInteractionService"
-    const val RECOGNIZER = "$APP/com.google.android.voicesearch.serviceapi.GoogleRecognitionService"
+
+    /** Speech recognition moved out of the Google app into the app that also reads aloud. */
+    val RECOGNIZERS = listOf(
+        "$TTS/com.google.android.apps.speech.tts.googletts.service.GoogleTTSRecognitionService",
+        "$APP/com.google.android.voicesearch.serviceapi.GoogleRecognitionService",
+    )
     const val KEYBOARD = "com.google.android.inputmethod.latin/com.android.inputmethod.latin.LatinIME"
     const val CN_MARKER = "cn.google.services"
 }

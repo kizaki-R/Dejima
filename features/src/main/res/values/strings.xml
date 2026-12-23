@@ -31,6 +31,7 @@
     <string name="google_assistant_yoyo_warning">HONOR\'s YOYO assistant takes this setting back at once, so it has to be turned off. YOYO and what builds on it, such as AI call features, will not work until you undo this.</string>
     <string name="google_assistant_title">Make Google the assistant</string>
     <string name="google_assistant_text">Sets every place where Android stores the assistant, not only the visible one. Also needed for Circle to Search.</string>
+    <string name="google_assistant_restart">After a restart the phone goes back to its own assistant, because Google’s app “Speech Recognition &amp; Synthesis” is missing. Install it from the Play Store, then apply this again:</string>
     <string name="google_power_title">Hold the power key for the assistant</string>
     <string name="google_power_text">Opens the default assistant instead of the brand\'s own one. Shutting down and emergency gestures stay as they are.</string>
     <string name="way_watch">Background part</string>

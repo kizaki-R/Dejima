@@ -80,6 +80,7 @@ internal fun googleFeatures(): List<Feature> = listOf(
     ),
     Definition(
         "google_assistant", GOOGLE, R.string.google_assistant_title, R.string.google_assistant_text,
+        diagnose = ::lostOnRestart,
         strategies = listOf(
             Way("shell", R.string.way_shell, setOf(Capability.SHELL), support = ::assistantSupport, changes = ::assistant),
             Way(
@@ -156,7 +157,7 @@ internal fun googleFeatures(): List<Feature> = listOf(
                     }
                 },
             ) { ctx ->
-                keepAwake(ctx) + Change(secure("NavLongPress"), "none") + Change(AppFlagCell(AppFlags.NAVIGATION_SEARCH), "1")
+                keepAwake(ctx) + Change(secure("NavLongPress"), "none") + Change(AppFlagCell(AppFlags.NAVIGATION_SEARCH), "1") + comesBack(ctx)
             },
         ),
     ),
@@ -186,7 +187,7 @@ internal fun googleFeatures(): List<Feature> = listOf(
                 },
             ) { ctx ->
                 listOf(Change(WatchAppCell(WatchList.ASSISTANT_TARGET, ctx.choice("google_handover", HANDOVER_TARGET)), "1")) +
-                    ctx.brandAssistants.sorted().map { Change(WatchAppCell(WatchList.ASSISTANT, it), "1") }
+                    ctx.brandAssistants.sorted().map { Change(WatchAppCell(WatchList.ASSISTANT, it), "1") } + comesBack(ctx)
             },
         ),
     ),
@@ -257,8 +258,8 @@ private fun powerSettingSupport(ctx: FeatureContext) = when (ctx.device.romId) {
  * have Google as role holder and still start the brand's assistant. All values are therefore written.
  */
 private suspend fun assistant(ctx: FeatureContext): List<Change> = buildList {
-    // Without a valid recogniser Android picks a new assistant on the next start.
-    if (ctx.hasService(Google.RECOGNIZER)) add(Change(secure("voice_recognition_service"), Google.RECOGNIZER))
+    // Without a valid recogniser Android picks a new assistant on every start, and takes the one that came with the phone.
+    googleRecognizer(ctx)?.let { add(Change(secure(RECOGNIZER_KEY), it)) }
     add(Change(RoleCell("android.app.role.ASSISTANT"), Google.APP))
     add(Change(secure("assistant"), Google.VOICE))
     add(Change(secure("voice_interaction_service"), Google.VOICE))
@@ -267,6 +268,18 @@ private suspend fun assistant(ctx: FeatureContext): List<Change> = buildList {
         if ((ctx.read(secure(key)) as? CellRead.Known)?.value != null) add(Change(secure(key), "1"))
     }
     addAll(keepAwake(ctx))
+}
+
+private const val RECOGNIZER_KEY = "voice_recognition_service"
+
+private fun googleRecognizer(ctx: FeatureContext) = Google.RECOGNIZERS.firstOrNull(ctx::hasService)
+
+/** Whether the phone goes back to its own assistant with the next restart. */
+private suspend fun lostOnRestart(ctx: FeatureContext): Health? {
+    if (ctx.brandAssistants.isEmpty() || !ctx.hasService(Google.VOICE) || googleRecognizer(ctx) != null) return null
+    val current = (ctx.read(secure(RECOGNIZER_KEY)) as? CellRead.Known ?: return null).value
+    if (!current.isNullOrEmpty() && ctx.hasService(current)) return null
+    return Health(HealthState.WARNING, Google.TTS, R.string.google_assistant_restart)
 }
 
 /** Even the current assistant gets frozen, and then it answers nobody. */

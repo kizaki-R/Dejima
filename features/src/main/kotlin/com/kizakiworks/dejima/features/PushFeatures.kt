@@ -16,6 +16,7 @@ import com.kizakiworks.dejima.api.Risk
 import com.kizakiworks.dejima.api.SettingListItemCell
 import com.kizakiworks.dejima.api.StandbyBucketCell
 import com.kizakiworks.dejima.api.SupportLevel
+import com.kizakiworks.dejima.prefs.HookContract
 import com.kizakiworks.dejima.prefs.HookFlags
 import com.kizakiworks.dejima.prefs.ListSetting
 import com.kizakiworks.dejima.privilege.AppFlags
@@ -94,5 +95,11 @@ private suspend fun autostart(ctx: FeatureContext, pkg: String): List<Change> {
     val cell = AppOpCell(pkg, "10008")
     return if (ctx.read(cell) is CellRead.Known) listOf(Change(cell, "allow")) else emptyList()
 }
+
+/**
+ * Without autostart HyperOS starts Dejima neither after a restart nor when Shizuku calls it, so everything that runs in
+ * the background would wait until someone opens the app.
+ */
+internal suspend fun comesBack(ctx: FeatureContext): List<Change> = autostart(ctx, HookContract.APPLICATION_ID)
 
 private fun hookApps(ctx: FeatureContext) = ctx.selection(PUSH_APPS).sorted().map { Change(HookAppCell(HookList.PUSH, it), "1") }

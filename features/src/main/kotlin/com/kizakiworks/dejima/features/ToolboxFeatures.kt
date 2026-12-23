@@ -121,8 +121,8 @@ internal fun toolboxFeatures(): List<Feature> = listOf(
     Definition(
         "tool_developer_notices", TOOLBOX, R.string.tool_notices_title, R.string.tool_notices_text,
         strategies = listOf(
-            Way("shell", R.string.way_shell, setOf(Capability.SHELL), support = { if (it.seenOnHyperOs4()) SupportLevel.VERIFIED else SupportLevel.POSSIBLE }) {
-                listOf(
+            Way("shell", R.string.way_shell, setOf(Capability.SHELL), support = { if (it.seenOnHyperOs4()) SupportLevel.VERIFIED else SupportLevel.POSSIBLE }) { ctx ->
+                comesBack(ctx) + listOf(
                     // Undone the other way round, so the notices can be brought back while there is still access.
                     Change(NotificationListenerCell("${HookContract.APPLICATION_ID}/.notices.NoticeListener"), "1"),
                     Change(AppFlagCell(AppFlags.DEVELOPER_NOTICES), "1"),
