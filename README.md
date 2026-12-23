@@ -17,7 +17,7 @@ Without either, Dejima still shows what is limited on this phone.
 
 Requires Android 10 or newer.
 
-The app comes in four looks, each light and dark: Glass (the default), List, Instrument and Blocks. Pick one in the settings. The bending of the glass needs Android 13; older versions show it plain.
+The app comes in four looks, each light and dark: Ocean (the default), Minimal, Geek and Morandi. Pick one in the settings. Ocean bends what is behind its glass from Android 13 on; older versions show the glass plain.
 
 ## Features
 
