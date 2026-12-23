@@ -37,15 +37,25 @@ open class BackgroundWatchImpl internal constructor(private val context: Context
 
     /**
      * When only the Android part of the phone restarts, this process lives on, but what it holds of the system is dead:
-     * it would neither hear assistants nor notice that the screen is off. The app puts back what is still hidden.
+     * it would neither hear assistants nor notice that the screen is off. What is still hidden is put back from here,
+     * because some brands do not tell every app that the phone has started.
      * Shizuku itself lives on as well and answers nobody until the user starts it anew, so the navigation bar, which
      * needs only the log and commands, is worth keeping until then.
      */
     private fun onSystemGone() {
         systemGone = true
-        if (navigation?.isAlive != true) leave()
         opened?.stop()
         restorer?.interrupt()
+        val traces = traces?.takeIf { it.isHiding }
+        thread(name = "dejima-restart", isDaemon = true) {
+            // Fails until the new system answers.
+            while (traces?.isHiding == true) {
+                leaveIfReplaced()
+                traces.restore()
+                Thread.sleep(IDLE_CHECK_MS)
+            }
+            if (navigation?.isAlive != true) leave()
+        }
     }
 
     /** Ends without touching any setting. */
@@ -177,7 +187,7 @@ open class BackgroundWatchImpl internal constructor(private val context: Context
         restorer = thread(name = "dejima-restore", isDaemon = true) {
             val power = context.getSystemService(PowerManager::class.java)
             try {
-                while (traces.isHiding) {
+                while (traces.isHiding && !systemGone) {
                     leaveIfReplaced()
                     // Fails while the system goes down, which must not take the navigation bar with it.
                     if (runCatching { power.isInteractive }.getOrDefault(true)) traces.hideAgain() else traces.restore()

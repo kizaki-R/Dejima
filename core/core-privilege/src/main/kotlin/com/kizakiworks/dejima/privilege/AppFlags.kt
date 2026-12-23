@@ -33,11 +33,15 @@ import javax.inject.Singleton
 class AppFlags @Inject constructor(@param:ApplicationContext private val context: Context) {
     private val prefs = context.createDeviceProtectedStorageContext().getSharedPreferences("app_flags", Context.MODE_PRIVATE)
 
+    /** Called before [set] returns, because the part that listens may lose its access right after that. */
+    @Volatile var onNoticesChanged: (() -> Unit)? = null
+
     fun isOn(flag: String): Boolean = prefs.getBoolean(flag, false)
 
     fun set(flag: String, on: Boolean) {
         prefs.edit(commit = true) { putBoolean(flag, on) }
         if (flag == LIST_GUARD) if (on) armListGuard() else scheduler.cancel(JOB_ID)
+        if (flag == DEVELOPER_NOTICES) onNoticesChanged?.invoke()
     }
 
     /** Cannot be deleted by the app that installs it, because the installation ends that app. */

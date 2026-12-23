@@ -108,8 +108,9 @@ internal fun toolboxFeatures(): List<Feature> = listOf(
         strategies = listOf(
             Way("shell", R.string.way_shell, setOf(Capability.SHELL), support = { SupportLevel.POSSIBLE }) {
                 listOf(
-                    Change(AppFlagCell(AppFlags.DEVELOPER_NOTICES), "1"),
+                    // Undone the other way round, so the notices can be brought back while there is still access.
                     Change(NotificationListenerCell("${HookContract.APPLICATION_ID}/.notices.NoticeListener"), "1"),
+                    Change(AppFlagCell(AppFlags.DEVELOPER_NOTICES), "1"),
                 )
             },
         ),

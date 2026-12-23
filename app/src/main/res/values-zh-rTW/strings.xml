@@ -84,7 +84,7 @@
     <string name="connection_failures">登入失敗次數</string>
     <string name="connection_retry">重新連線</string>
     <string name="limits_title">手機自家的背景限制</string>
-    <string name="limits_text">許多品牌另有一份自啟動清單，其他 App 無法讀取。請自行在裡面允許你的通訊軟體。</string>
+    <string name="limits_text">許多品牌另有一份自啟動清單，其他 App 無法讀取。請自行在裡面允許你的通訊軟體與 Dejima。</string>
     <string name="limits_autostart">自啟動清單</string>
     <string name="limits_battery">電池最佳化</string>
     <string name="limits_failed">這支手機無法開啟這個頁面</string>

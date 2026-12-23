@@ -88,7 +88,7 @@
     <string name="connection_failures">Failed logins</string>
     <string name="connection_retry">Reconnect</string>
     <string name="limits_title">The phone\'s own limits</string>
-    <string name="limits_text">Many brands have an extra list of apps that may start by themselves. Other apps cannot read it. Allow your messengers there by hand.</string>
+    <string name="limits_text">Many brands have an extra list of apps that may start by themselves. Other apps cannot read it. Allow your messengers and Dejima there by hand.</string>
     <string name="limits_autostart">Autostart list</string>
     <string name="limits_battery">Battery optimisation</string>
     <string name="limits_failed">This page cannot be opened on this phone</string>
