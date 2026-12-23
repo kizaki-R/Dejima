@@ -27,6 +27,7 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyListScope
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
@@ -61,7 +62,7 @@ import kotlin.math.PI
 import kotlin.math.cos
 import kotlin.math.sin
 
-/** Water behind, text written straight onto it, and glass for everything that floats. The check-up is a fan. */
+/** Water behind, a pale panel under everything that is read, and glass for what floats. The check-up is a fan. */
 internal object GlassLook : Look {
     @Composable
     override fun Stage(top: TopUi, bar: BarUi?, sheet: SheetUi?, content: @Composable (PaddingValues) -> Unit) =
@@ -154,15 +155,28 @@ internal object GlassLook : Look {
     override fun Group(section: Section) {
         val p = LocalPalette.current
         Column(Modifier.fillMaxWidth().padding(top = 26.dp)) {
-            Spread(Modifier.heightIn(min = 32.dp)) {
+            Spread(Modifier.padding(start = 4.dp).heightIn(min = 32.dp)) {
                 Heading(section.title, Modifier.weight(1f), 20.sp, weight = FontWeight.ExtraBold)
                 section.act?.let { LookButton(it.label, it.run, kind = ButtonKind.LINK, enabled = it.enabled, size = 15.sp) }
             }
-            section.note?.let { Label(it, Modifier.padding(top = 2.dp, bottom = 4.dp), 13.5.sp, color = p.sub, line = 21.sp) }
+            // A note with nothing below it is all there is to say, so it goes on the panel itself.
+            val alone = section.entries.isEmpty() && section.facts.isEmpty() && section.body == null
+            if (!alone) section.note?.let { Label(it, Modifier.padding(start = 4.dp, top = 2.dp), 13.5.sp, color = p.sub, line = 21.sp) }
+            Panel(section, section.note.takeIf { alone })
+        }
+    }
+
+    /** The waves behind would run through the words without it. */
+    @Composable
+    private fun Panel(section: Section, only: String?) {
+        val p = LocalPalette.current
+        val side = Modifier.padding(horizontal = 16.dp)
+        Column(Modifier.fillMaxWidth().padding(top = 8.dp).clip(RoundedCornerShape(22.dp)).background(p.panel).padding(vertical = 5.dp)) {
+            only?.let { Label(it, side.padding(vertical = 9.dp), 15.sp, color = p.sub) }
             section.entries.forEachIndexed { i, e ->
-                if (i > 0) Line(Modifier.padding(start = 39.dp))
+                if (i > 0) Line(Modifier.padding(start = 55.dp, end = 16.dp))
                 Row(
-                    Modifier.fillMaxWidth().then(if (e.open != null) Modifier.clickable(role = Role.Button, onClick = e.open) else Modifier).heightIn(min = 58.dp).padding(vertical = 9.dp),
+                    Modifier.fillMaxWidth().then(if (e.open != null) Modifier.clickable(role = Role.Button, onClick = e.open) else Modifier).heightIn(min = 58.dp).padding(horizontal = 16.dp, vertical = 9.dp),
                     Arrangement.spacedBy(13.dp), Alignment.CenterVertically,
                 ) {
                     if (section.zone == Zone.OTHER && e.tone == Tone.OFF) Box(Modifier.size(26.dp), Alignment.Center) { LineIcon(e.icon, size = 23.dp) } else Disc(e.tone)
@@ -176,8 +190,8 @@ internal object GlassLook : Look {
                     if (e.open != null) LineIcon("right", size = 18.dp, tint = p.sub, weight = 2.2f)
                 }
             }
-            if (section.facts.isNotEmpty()) Facts(section.facts)
-            section.body?.let { Column(Modifier.padding(top = 6.dp), Arrangement.spacedBy(12.dp), content = it) }
+            if (section.facts.isNotEmpty()) Column(side.padding(vertical = 6.dp)) { Facts(section.facts) }
+            section.body?.let { Column(side.padding(vertical = 10.dp), Arrangement.spacedBy(12.dp), content = it) }
         }
     }
 

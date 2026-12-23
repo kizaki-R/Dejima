@@ -39,7 +39,7 @@
     <string name="google_handover_missing">尚未安裝所選的助理：</string>
     <string name="option_target">改為開啟</string>
     <string name="google_navigation_title">長按導航條啟動圈選搜尋</string>
-    <string name="google_navigation_text">榮耀手機長按底部導航條固定會呼叫 YOYO，這項功能改為開啟圈選搜尋。請先將 Google 設為助理。未使用 LSPosed 時，會有一個小程序在背景執行；重新開機後，等 Shizuku 或 Root 可用時就會恢復。</string>
+    <string name="google_navigation_text">長按底部導航條時改為開啟圈選搜尋，取代手機品牌的助理。目前只支援榮耀 MagicOS。請先將 Google 設為助理。未使用 LSPosed 時，會有一個小程序在背景執行；重新開機後，等 Shizuku 或 Root 可用時就會恢復。</string>
     <string name="google_navigation_yoyo">YOYO 仍在啟用，會搶先回應。請先用「停用 YOYO」的方式將 Google 設為助理。</string>
     <string name="google_navigation_hidden">導航條目前隱藏，無法長按。請在手機的系統導航設定中開啟顯示。</string>
     <string name="google_tts_title">使用 Google 語音輸出</string>

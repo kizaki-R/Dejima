@@ -176,8 +176,6 @@
     <string name="file_failed">The file could not be written</string>
     <string name="rescue_title">If the phone misbehaves</string>
     <string name="rescue_text">The module and the hooks switch themselves off after failed starts. To keep all hooks off yourself, run this with root and restart:</string>
-    <string name="credits_title">Built on the work of others</string>
-    <string name="credits_text">Dejima would not exist without these projects:</string>
     <plurals name="checkup_issues">
         <item quantity="one">%d thing needs attention</item>
         <item quantity="other">%d things need attention</item>

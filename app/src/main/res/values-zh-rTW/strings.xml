@@ -173,8 +173,6 @@
     <string name="file_failed">無法寫入檔案</string>
     <string name="rescue_title">手機出現異常時</string>
     <string name="rescue_text">開機失敗後，模組與 Hook 會自動停用。若要自行關閉所有 Hook，請以 ROOT 執行下列指令並重新開機：</string>
-    <string name="credits_title">致謝</string>
-    <string name="credits_text">感謝以下專案，沒有它們就沒有 Dejima：</string>
     <plurals name="checkup_issues">
         <item quantity="other">%d 個項目需要處理</item>
     </plurals>

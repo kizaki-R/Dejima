@@ -173,8 +173,6 @@
     <string name="file_failed">无法写入文件</string>
     <string name="rescue_title">手机出现异常时</string>
     <string name="rescue_text">开机失败后，模块与 Hook 会自动停用。若要自行关闭所有 Hook，请以 ROOT 执行下列命令并重启：</string>
-    <string name="credits_title">致谢</string>
-    <string name="credits_text">感谢以下项目，没有它们就没有 Dejima：</string>
     <plurals name="checkup_issues">
         <item quantity="other">%d 个项目需要处理</item>
     </plurals>

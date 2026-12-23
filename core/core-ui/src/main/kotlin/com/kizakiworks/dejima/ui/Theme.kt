@@ -11,10 +11,10 @@ import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.unit.dp
 
 /** The user picks one in the settings. The names are stored, so they must stay. */
-enum class UiStyle(val titleRes: Int) {
+enum class UiStyle(val titleRes: Int, val brightness: ThemeChoice = ThemeChoice.LIGHT) {
     GLASS(R.string.style_glass),
     LIST(R.string.style_list),
-    INSTRUMENT(R.string.style_instrument),
+    INSTRUMENT(R.string.style_instrument, ThemeChoice.DARK),
     BLOCKS(R.string.style_blocks);
 
     fun palette(dark: Boolean): Palette = when (this) {
@@ -41,7 +41,8 @@ enum class ThemeChoice(val titleRes: Int, internal val icon: String) {
     SYSTEM(R.string.theme_system, "tab_system"), LIGHT(R.string.theme_light, "sun"), DARK(R.string.theme_dark, "moon");
 
     companion object {
-        fun of(name: String?): ThemeChoice = entries.firstOrNull { it.name == name } ?: SYSTEM
+        /** What was picked for [style], or what the style starts with. */
+        fun of(name: String?, style: UiStyle): ThemeChoice = entries.firstOrNull { it.name == name } ?: style.brightness
     }
 }
 

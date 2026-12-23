@@ -39,7 +39,7 @@
     <string name="google_handover_missing">The chosen assistant is not installed:</string>
     <string name="option_target">Open instead</string>
     <string name="google_navigation_title">Hold the navigation bar for Circle to Search</string>
-    <string name="google_navigation_text">On HONOR phones, holding the bar at the bottom always calls YOYO. This opens Circle to Search instead. Make Google the assistant first. Without LSPosed, a small part keeps running in the background, and after a restart it works again once Shizuku or root is available.</string>
+    <string name="google_navigation_text">Holding the bar at the bottom opens Circle to Search instead of the brand\'s own assistant. For now this works on HONOR phones with MagicOS only. Make Google the assistant first. Without LSPosed, a small part keeps running in the background, and after a restart it works again once Shizuku or root is available.</string>
     <string name="google_navigation_yoyo">YOYO is still on and answers instead. Make Google the assistant with the way that turns off YOYO.</string>
     <string name="google_navigation_hidden">The navigation bar is hidden, so it cannot be held. Show it in the phone\'s system navigation settings.</string>
     <string name="google_tts_title">Use Google speech output</string>

@@ -121,7 +121,7 @@ class MainViewModel @Inject constructor(
     val phoneFacts: StateFlow<List<PhoneFact>> = _phoneFacts.asStateFlow()
     private val _style = MutableStateFlow(UiStyle.of(ui.getString("style", null)))
     val style: StateFlow<UiStyle> = _style.asStateFlow()
-    private val _theme = MutableStateFlow(ThemeChoice.of(ui.getString("theme", null)))
+    private val _theme = MutableStateFlow(themeOf(_style.value))
     val theme: StateFlow<ThemeChoice> = _theme.asStateFlow()
 
     /** What the feature on screen would do. Null while it is being worked out or when there is nothing to do. */
@@ -153,10 +153,14 @@ class MainViewModel @Inject constructor(
     fun setStyle(style: UiStyle) {
         ui.edit { putString("style", style.name) }
         _style.value = style
+        _theme.value = themeOf(style)
     }
 
+    /** Every style keeps its own, so that Geek can stay dark while the others are light. */
+    private fun themeOf(style: UiStyle) = ThemeChoice.of(ui.getString("theme_${style.name}", null), style)
+
     fun setTheme(theme: ThemeChoice) {
-        ui.edit { putString("theme", theme.name) }
+        ui.edit { putString("theme_${_style.value.name}", theme.name) }
         _theme.value = theme
     }
 

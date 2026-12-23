@@ -219,9 +219,6 @@ internal fun SettingsPage(model: MainViewModel, padding: PaddingValues) {
                         LookButton(stringResource(R.string.about_project), { context.show(AppUpdate.PROJECT) })
                     }
                     if (busy) LinearProgressIndicator(Modifier.fillMaxWidth())
-                    SmallTitle(stringResource(R.string.credits_title))
-                    BodyText(stringResource(R.string.credits_text))
-                    CodeText(CREDITS)
                 },
             )
         }
@@ -303,16 +300,3 @@ internal fun PickerPage(model: MainViewModel, feature: Feature) {
 }
 
 /** Names and licences are the same in every language. The full texts are in NOTICE. */
-private const val CREDITS = """fcmfix (kooritea), MIT
-fcmfix-coloros (kooritea, ByteJuno), MIT
-mos-fcmfix-magicos (superboyyy), MIT
-hyperos-cn-notification-fix (waleed46shah), MIT
-MiCTS (parallelcc), GPL-3.0
-Universal Android Debloater NG, GPL-3.0
-Shizuku API (RikkaApps), MIT
-libsu (topjohnwu), Apache-2.0
-libxposed, Apache-2.0
-AndroidHiddenApiBypass (LSPosed), Apache-2.0
-LiquidGlassTabBar-Android (kizaki-R), Apache-2.0
-AndroidLiquidGlass (Kyant), Apache-2.0
-AndroidX, Kotlin, Dagger Hilt, Apache-2.0"""
