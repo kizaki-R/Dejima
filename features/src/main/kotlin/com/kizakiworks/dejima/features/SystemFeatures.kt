@@ -34,19 +34,20 @@ internal fun systemFeatures(): List<Feature> = listOf(
             Way(
                 "module", R.string.way_module, setOf(Capability.ROOT, Capability.BOOT_MODULE), Risk.HIGH, needsReboot = true,
                 support = {
-                    if (it.isInstalled(ShizukuConnection.MANAGER_PACKAGE)) triedOnMagicOs11(it) else SupportLevel.UNSUPPORTED
+                    if (it.isInstalled(ShizukuConnection.MANAGER_PACKAGE)) triedOnBoth(it) else SupportLevel.UNSUPPORTED
                 },
             ) { listOf(Change(ModuleComponentCell(ModuleLayout.START_SHIZUKU), "1")) },
         ),
     ),
     hiding(
         "system_hide_developer", R.string.system_developer_title, R.string.system_developer_text, null, Risk.MEDIUM,
-        HookList.STEALTH, WatchList.DEVELOPER, R.string.system_developer_watch, ::triedOnMagicOs11,
+        HookList.STEALTH, WatchList.DEVELOPER, R.string.system_developer_watch, ::triedOnBoth,
     ),
     hiding(
         "system_hide_accessibility", R.string.system_accessibility_title, R.string.system_accessibility_text,
         R.string.system_accessibility_warning, Risk.HIGH,
-        HookList.STEALTH_ACCESSIBILITY, WatchList.ACCESSIBILITY, R.string.system_accessibility_watch, { SupportLevel.POSSIBLE },
+        HookList.STEALTH_ACCESSIBILITY, WatchList.ACCESSIBILITY, R.string.system_accessibility_watch,
+        { if (it.seenOnHyperOs4()) SupportLevel.VERIFIED else SupportLevel.POSSIBLE },
     ),
     Definition(
         "system_debloat", SYSTEM, R.string.system_debloat_title, R.string.system_debloat_text,
@@ -58,6 +59,10 @@ internal fun systemFeatures(): List<Feature> = listOf(
             ),
             // HyperOS 4 refuses this to Shizuku for every app that belongs to the system, whatever the developer options say.
             Way(
+                "root", R.string.way_shell, setOf(Capability.ROOT), Risk.MEDIUM,
+                support = { if (it.seenOnHyperOs4()) SupportLevel.VERIFIED else SupportLevel.UNSUPPORTED }, changes = ::disabled,
+            ),
+            Way(
                 "freeze", R.string.way_freeze, setOf(Capability.SHELL), Risk.MEDIUM, warningRes = R.string.system_debloat_freeze,
                 support = { if (it.seenOnHyperOs4()) SupportLevel.VERIFIED else SupportLevel.UNSUPPORTED },
             ) { ctx ->
@@ -65,10 +70,6 @@ internal fun systemFeatures(): List<Feature> = listOf(
                     BACKGROUND_OPS.map { Change(AppOpCell(pkg, it), "ignore") } + Change(PackageSuspendCell(pkg), "1")
                 }
             },
-            Way(
-                "root", R.string.way_shell, setOf(Capability.ROOT), Risk.MEDIUM,
-                support = { if (it.seenOnHyperOs4()) SupportLevel.POSSIBLE else SupportLevel.UNSUPPORTED }, changes = ::disabled,
-            ),
         ),
     ),
 )
@@ -89,7 +90,7 @@ private fun hiding(
         },
         Way(
             "watch", R.string.way_watch, setOf(Capability.SHELL), risk, warningRes = watchWarning,
-            support = { if (it.seenOnHyperOs4()) SupportLevel.VERIFIED else triedOnMagicOs11(it) },
+            support = ::triedOnBoth,
         ) { ctx ->
             ctx.selection(id).sorted().map { Change(WatchAppCell(watch, it), "1") } + comesBack(ctx)
         },

@@ -53,16 +53,21 @@ internal fun pushFeatures(): List<Feature> = listOf(
                 unfrozen(listOf(Google.GMS, Google.GSF) + ctx.selection(PUSH_APPS))
             },
             Way(
-                "hook", R.string.way_hook, setOf(Capability.HOOK_SYSTEM), Risk.MEDIUM,
-                support = { it.brandSupport("hyperos", "coloros", "magicos") },
-            ) { ctx -> hookApps(ctx) + Change(HookFlagCell(HookFlags.PUSH_UNFREEZE), "1") },
+                "hook", R.string.way_hook, setOf(Capability.SHELL, Capability.HOOK_SYSTEM), Risk.MEDIUM,
+                support = { if (it.seenOnHyperOs4()) SupportLevel.VERIFIED else it.brandSupport("hyperos", "coloros", "magicos") },
+            ) { ctx ->
+                // The hook only keeps the list complete. Dejima has to write the entries itself to be able to take them out
+                // again, which happens in reverse order: first the hook has to stop.
+                val entries = if (ctx.device.romId == "hyperos") unfrozen(listOf(Google.GMS, Google.GSF) + ctx.selection(PUSH_APPS)) else emptyList()
+                entries + hookApps(ctx) + Change(HookFlagCell(HookFlags.PUSH_UNFREEZE), "1")
+            },
         ),
     ),
     Definition(
         "push_wake", PUSH, R.string.push_wake_title, R.string.push_wake_text, picksApps = true, selectionKey = PUSH_APPS,
         strategies = listOf(
             Way(
-                "hook", R.string.way_hook, setOf(Capability.HOOK_SYSTEM), Risk.MEDIUM, support = ::triedOnMagicOs11,
+                "hook", R.string.way_hook, setOf(Capability.HOOK_SYSTEM), Risk.MEDIUM, support = ::triedOnBoth,
             ) { ctx -> hookApps(ctx) + Change(HookFlagCell(HookFlags.PUSH_WAKE), "1") },
         ),
     ),

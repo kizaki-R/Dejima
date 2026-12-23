@@ -68,6 +68,8 @@ interface FeatureContext {
     val brandAssistants: List<String>
     /** False for everything the phone needs to start, to be unlocked or to stay reachable. */
     fun mayDisable(pkg: String): Boolean
+    /** Undone since the phone was started. What only changes with a restart still looks as if it were applied. */
+    fun undoneSinceStart(featureId: String): Boolean
     suspend fun read(cell: Cell): CellRead
 }
 

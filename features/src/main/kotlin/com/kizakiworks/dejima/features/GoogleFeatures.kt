@@ -65,8 +65,11 @@ internal fun googleFeatures(): List<Feature> = listOf(
         "google_region", GOOGLE, R.string.google_region_title, R.string.google_region_text, partOfCheckup = true,
         warningRes = R.string.google_region_warning,
         diagnose = { ctx ->
-            if (ctx.hasSystemFeature(Google.CN_MARKER)) Health(HealthState.WARNING, detailRes = R.string.google_region_present)
-            else Health(HealthState.HEALTHY)
+            when {
+                ctx.hasSystemFeature(Google.CN_MARKER) -> Health(HealthState.WARNING, detailRes = R.string.google_region_present)
+                markerReturns(ctx) -> Health(HealthState.WARNING, detailRes = R.string.google_region_returns)
+                else -> Health(HealthState.HEALTHY)
+            }
         },
         strategies = listOf(
             Way(
@@ -99,17 +102,19 @@ internal fun googleFeatures(): List<Feature> = listOf(
         "google_power_key", GOOGLE, R.string.google_power_title, R.string.google_power_text,
         strategies = listOf(
             Way("shell", R.string.way_shell, setOf(Capability.SHELL), support = ::powerSettingSupport) { ctx ->
-                buildList {
-                    // 5 means "start the default assistant".
-                    add(Change(global("power_button_long_press"), "5"))
-                    if (ctx.device.romId == "hyperos") add(Change(system("long_press_power_key"), "launch_google_search"))
-                }
+                // HyperOS has a setting of its own, ignores the one of Android and clears that one on every start.
+                if (ctx.device.romId == "hyperos") listOf(Change(system("long_press_power_key"), "launch_google_search"))
+                // 5 means "start the default assistant".
+                else listOf(Change(global("power_button_long_press"), "5"))
             },
             Way(
                 "hook", R.string.way_hook, setOf(Capability.HOOK_SYSTEM), Risk.MEDIUM,
                 support = {
-                    if (it.device.romId in setOf("hyperos", "coloros", "originos") && it.hasService(Google.VOICE)) SupportLevel.POSSIBLE
-                    else SupportLevel.UNSUPPORTED
+                    when {
+                        it.device.romId !in setOf("hyperos", "coloros", "originos") || !it.hasService(Google.VOICE) -> SupportLevel.UNSUPPORTED
+                        it.seenOnHyperOs4() -> SupportLevel.VERIFIED
+                        else -> SupportLevel.POSSIBLE
+                    }
                 },
             ) { listOf(Change(HookFlagCell(HookFlags.POWER_KEY_ASSISTANT), "1")) },
         ),
@@ -227,7 +232,10 @@ private val CORE = listOf(Google.GMS, Google.GSF, Google.PLAY)
 
 private fun markerSupport(ctx: FeatureContext) =
     // Once removed the marker is gone, which must not hide the switch that removed it.
-    if (ctx.hasSystemFeature(Google.CN_MARKER)) triedOnMagicOs11(ctx) else SupportLevel.NOT_NEEDED
+    if (ctx.hasSystemFeature(Google.CN_MARKER) || markerReturns(ctx)) triedOnBoth(ctx) else SupportLevel.NOT_NEEDED
+
+/** Undone, but the list of features was made when the phone started. */
+private fun markerReturns(ctx: FeatureContext) = ctx.undoneSinceStart("google_region")
 
 /**
  * HONOR's assistant watches the setting and puts itself back within milliseconds, whatever the user chose. Seen on

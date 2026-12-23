@@ -54,6 +54,7 @@ class FeatureCatalogTest {
         val version: String = "1",
         val assistants: List<String> = listOf("com.brand.voice"),
         val fixedCheck: Boolean = false,
+        val undone: Set<String> = emptySet(),
     ) : FeatureContext {
         override val device = DeviceInfo("m", "b", "x", sdk, "f", rom, rom, version, region, 1200)
         override fun selection(key: String) = picks
@@ -67,6 +68,7 @@ class FeatureCatalogTest {
         override fun keyboards(pkg: String) = listOf("$pkg/.Ime")
         override val brandAssistants = assistants
         override fun mayDisable(pkg: String) = pkg !in locked
+        override fun undoneSinceStart(featureId: String) = featureId in undone
         override suspend fun read(cell: Cell): CellRead = CellRead.Known(values[cell])
     }
 
@@ -173,6 +175,31 @@ class FeatureCatalogTest {
         assertEquals(emptySet<String>(), unfrozen("push_apps_background", Phone("coloros")))
     }
 
+    @Test fun whatTheHookKeepsInTheListCanBeTakenOutAgain() = runTest {
+        val way = feature("push_connection").strategies.single { it.id == "hook" }
+        val changes = way.changes(Phone("hyperos"))
+        assertEquals(setOf(Google.GMS, Google.GSF, "jp.naver.line.android"), changes.mapNotNull { (it.cell as? SettingListItemCell)?.item }.toSet())
+        // Undone in reverse order. While it is on, the hook would put the entries back.
+        assertEquals(HookFlagCell(HookFlags.PUSH_UNFREEZE), changes.last().cell)
+        assertTrue(way.changes(Phone("magicos")).none { it.cell is SettingListItemCell })
+    }
+
+    @Test fun aMarkerThatComesBackCanBeRemovedAgain() = runTest {
+        val feature = feature("google_region")
+        val gone = Phone("hyperos", features = emptySet())
+        assertEquals(HealthState.HEALTHY, feature.diagnose(gone)?.state)
+        assertNull(StrategySelector.select(feature, gone))
+        val undone = Phone("hyperos", features = emptySet(), undone = setOf("google_region"))
+        assertEquals(R.string.google_region_returns, feature.diagnose(undone)?.detailRes)
+        assertEquals("module", StrategySelector.select(feature, undone)?.id)
+    }
+
+    @Test fun hyperOsClearsTheAndroidSettingOfThePowerKey() = runTest {
+        suspend fun cells(rom: String) = feature("google_power_key").strategies.first().changes(Phone(rom)).map { it.cell }
+        assertEquals(listOf(system("long_press_power_key")), cells("hyperos"))
+        assertEquals(listOf(global("power_button_long_press")), cells("magicos"))
+    }
+
     @Test fun assistantMaySeeTheScreenSinceAndroid17() = runTest {
         suspend fun cells(sdk: Int) = feature("google_assistant").strategies.first()
             .changes(Phone("hyperos", sdk = sdk, values = mapOf(secure("assist_screenshot_enabled") to "0"))).map { it.cell }
@@ -252,9 +279,13 @@ class FeatureCatalogTest {
     }
 
     @Test fun hyperOs4FreezesInsteadOfDisabling() = runTest {
-        val phone = Phone("hyperos", RomRegion.CHINA, version = "OS4.0.0.15.XHPCNXM", picks = setOf("a.ok"))
+        val shizuku = EnvironmentStatus(mode = WorkingMode.BASIC, shizuku = ShizukuState.READY)
+        fun phone(env: EnvironmentStatus) = Phone("hyperos", RomRegion.CHINA, version = "OS4.0.0.15.XHPCNXM", picks = setOf("a.ok"), env = env)
+        val phone = phone(shizuku)
         val way = StrategySelector.select(feature("system_debloat"), phone)!!
         assertEquals("freeze", way.id)
+        // Root may disable them for good.
+        assertEquals("root", StrategySelector.select(feature("system_debloat"), phone(ALL))?.id)
         // Last, because the app has to be stopped after its background work was forbidden.
         assertEquals(PackageSuspendCell("a.ok"), way.changes(phone).last().cell)
         assertEquals("shell", StrategySelector.select(feature("system_debloat"), Phone("magicos"))?.id)

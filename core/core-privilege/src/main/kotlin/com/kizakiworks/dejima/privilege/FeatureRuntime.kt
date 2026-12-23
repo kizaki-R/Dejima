@@ -2,6 +2,7 @@ package com.kizakiworks.dejima.privilege
 
 import android.content.Context
 import android.content.pm.PackageManager
+import androidx.core.content.edit
 import com.kizakiworks.dejima.api.Capability
 import com.kizakiworks.dejima.api.Cell
 import com.kizakiworks.dejima.api.CellRead
@@ -41,6 +42,7 @@ class DejimaContext @Inject constructor(
     private val choices: UserChoices,
     private val io: SystemCellIo,
     private val packages: PackageGuard,
+    private val undone: UndoneNotes,
 ) : FeatureContext {
     override val device get() = devices.info
     override val env get() = environment.status.value
@@ -68,7 +70,18 @@ class DejimaContext @Inject constructor(
         runCatching { app.packageManager.getApplicationInfo(pkg, 0).enabled }.getOrDefault(false)
     }
     override fun mayDisable(pkg: String) = packages.mayDisable(pkg)
+    override fun undoneSinceStart(featureId: String) = undone.sinceStart(featureId)
     override suspend fun read(cell: Cell): CellRead = io.read(cell)
+}
+
+/** Remembers until the next start what was undone, because some of it takes a restart to come back. */
+@Singleton
+class UndoneNotes @Inject constructor(@ApplicationContext context: Context, private val devices: DeviceRepository) {
+    private val prefs = context.createDeviceProtectedStorageContext().getSharedPreferences("undone", Context.MODE_PRIVATE)
+
+    fun add(featureId: String) = prefs.edit { putInt(featureId, devices.bootCount) }
+    fun remove(featureId: String) = prefs.edit { remove(featureId) }
+    fun sinceStart(featureId: String) = prefs.getInt(featureId, -1) == devices.bootCount
 }
 
 data class StrategyInfo(
@@ -109,6 +122,7 @@ class FeatureRuntime @Inject constructor(
     devices: DeviceRepository,
     io: SystemCellIo,
     private val direct: DirectSettings,
+    private val undone: UndoneNotes,
 ) {
     val engine = ChangeEngine(io, snapshots, boot = devices::bootCount)
 
@@ -202,6 +216,7 @@ class FeatureRuntime @Inject constructor(
     suspend fun apply(plan: Plan): ApplyReport = busy(plan.featureId) {
         engine.prune(plan.featureId, plan.steps.mapTo(mutableSetOf()) { it.change.cell })
         val report = engine.apply(plan.featureId, plan.steps.map { it.change }, feature(plan.featureId).temporary)
+        if (report.isSuccess) undone.remove(plan.featureId)
         if (plan.strategy.needsReboot && report.isSuccess) {
             _states.update { it + (plan.featureId to it.getValue(plan.featureId).copy(rebootPending = true)) }
         }
@@ -229,7 +244,9 @@ class FeatureRuntime @Inject constructor(
         return RestoreReport(steps)
     }
 
-    suspend fun rollback(id: String, force: Boolean = false): RestoreReport = busy(id) { engine.rollback(id, force) }
+    suspend fun rollback(id: String, force: Boolean = false): RestoreReport = busy(id) {
+        engine.rollback(id, force).also { if (feature(id).strategies.any { way -> way.needsReboot }) undone.add(id) }
+    }
 
     private suspend fun <T> busy(id: String, block: suspend () -> T): T {
         fun mark(value: Boolean) = _states.update { it + (id to it.getValue(id).copy(busy = value)) }
