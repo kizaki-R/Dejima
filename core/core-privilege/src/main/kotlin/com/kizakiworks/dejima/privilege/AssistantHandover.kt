@@ -9,6 +9,8 @@ import android.media.MediaRecorder
 import android.os.Build
 import android.os.Handler
 import android.os.HandlerThread
+import android.os.IBinder
+import android.os.Process
 import android.os.SystemClock
 import android.util.Log
 import kotlin.concurrent.thread
@@ -106,10 +108,32 @@ internal class AssistantHandover(private val context: Context, private val run: 
         handler.postDelayed({
             when {
                 audio.getStreamVolume(AudioManager.STREAM_MUSIC) == 0 ->
-                    run(listOf("cmd", "media_session", "volume", "--stream", AudioManager.STREAM_MUSIC.toString(), "--set", volume.toString()))
+                    runCatching { setVolume(volume) }.onFailure { Log.w(LogFollower.LOG_TAG, "volume", it) }
                 SystemClock.elapsedRealtime() < until -> keepAudible(volume, until)
             }
         }, 1_000)
+    }
+
+    /** Android only accepts this from a package that belongs to the caller, which "cmd media_session" is not for the shell. */
+    private fun setVolume(volume: Int) {
+        if (Process.myUid() == 0) {
+            run(listOf("cmd", "media_session", "volume", "--stream", AudioManager.STREAM_MUSIC.toString(), "--set", volume.toString()))
+            return
+        }
+        val binder = Class.forName("android.os.ServiceManager").getMethod("getService", String::class.java).invoke(null, "audio") as IBinder
+        val service = Class.forName("android.media.IAudioService\$Stub").getMethod("asInterface", IBinder::class.java).invoke(null, binder)
+        val methods = Class.forName("android.media.IAudioService").methods
+        val method = methods.firstOrNull { it.name == "setStreamVolumeWithAttribution" } ?: methods.first { it.name == "setStreamVolume" }
+        val numbers = listOf(AudioManager.STREAM_MUSIC, volume, 0).iterator()
+        val names = listOf(SHELL).iterator()
+        val args = method.parameterTypes.map<Class<*>, Any?> { type ->
+            when (type) {
+                Int::class.javaPrimitiveType -> if (numbers.hasNext()) numbers.next() else 0
+                String::class.java -> if (names.hasNext()) names.next() else null
+                else -> null
+            }
+        }
+        method.invoke(service, *args.toTypedArray())
     }
 
     /** The page for a conversation, or whatever the app shows on the home screen. */
@@ -130,6 +154,7 @@ internal class AssistantHandover(private val context: Context, private val run: 
 
     private companion object {
         const val CLOSE_PANELS = "android.intent.action.CLOSE_SYSTEM_DIALOGS"
+        const val SHELL = "com.android.shell"
         const val CLOSE_MS = 1_500L
         const val AUDIBLE_MS = 12_000L
         val ENTRIES = listOf("android.intent.action.VOICE_ASSIST" to null, Intent.ACTION_ASSIST to null, Intent.ACTION_MAIN to Intent.CATEGORY_LAUNCHER)

@@ -3,7 +3,10 @@ package com.kizakiworks.dejima.hook
 import android.content.Context
 import android.database.Cursor
 import android.net.Uri
+import android.os.Build
 import android.os.Bundle
+import android.os.Handler
+import android.os.Looper
 import android.provider.Settings
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
@@ -12,6 +15,7 @@ import dalvik.system.PathClassLoader
 import io.github.libxposed.api.XposedInterface
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
+import org.junit.Assume.assumeTrue
 import org.junit.Test
 import org.junit.runner.RunWith
 import java.lang.reflect.Method
@@ -43,7 +47,7 @@ class HookTargetsTest {
         }
     } as XposedInterface
 
-    private fun install(hook: SystemHook): List<String> {
+    private fun install(hook: SystemHook, loader: ClassLoader = this.loader): List<String> {
         hooked.clear()
         val runtime = HookRuntime(framework)
         runtime.accept(config.copy(revision = 1))
@@ -62,6 +66,29 @@ class HookTargetsTest {
         listOf("Transport.call", "Transport.query", "AccessibilityManagerService.getEnabledAccessibilityServiceList").forEach { wanted ->
             assertTrue("$wanted not in $found", found.any { it.startsWith(wanted) })
         }
+    }
+
+    @Test fun assistantGuardExists() = assertTrue(install(AssistantGuardHook(Callers())).isNotEmpty())
+
+    /** Both ways to open the assistant look their method up by name, so there must be exactly one of each. */
+    @Test fun voiceSessionsCanBeOpened() {
+        val methods = Class.forName("com.android.internal.app.IVoiceInteractionManagerService").methods
+        listOf("showSessionForActiveService", "showSessionFromSession").forEach { name ->
+            val found = methods.single { it.name == name }
+            assertTrue("$found", Bundle::class.java in found.parameterTypes && found.returnsBoolean())
+        }
+    }
+
+    @Test fun honorsOwnCodeIsFound() {
+        val systemUi = context.packageManager.getApplicationInfo("com.android.systemui", 0).sourceDir
+        val found = install(NavigationSearchHook(), PathClassLoader(systemUi, javaClass.classLoader))
+        val network = install(PushUnfreezeHook(Handler(Looper.getMainLooper())))
+        val power = install(PowerKeyHook())
+        assumeTrue("not a HONOR phone", Build.MANUFACTURER.equals("HONOR", ignoreCase = true))
+        assertTrue("navigation bar: $found", found.isNotEmpty())
+        assertTrue("firewall: $network", network.any { "setFirewallChainEnabled" in it })
+        // This phone needs none of the changes for the other brands.
+        assertTrue("power key: $power", power.isEmpty())
     }
 
     /** The answers we rewrite must still look the way the rules expect. */

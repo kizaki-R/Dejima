@@ -80,6 +80,7 @@ class ShellFeaturesTest {
         override fun mayDisable(pkg: String) = true
         override fun holdsPermission(pkg: String, permission: String) = app.packageManager.checkPermission(permission, pkg) == PackageManager.PERMISSION_GRANTED
         override val missingGoogleConfig: List<String> = emptyList()
+        override val brandAssistants: List<String> = emptyList()
         // Every keyboard, no matter which app was picked. The one in use has to survive this.
         override fun keyboards(pkg: String) = run(Command("ime", "list", "-a", "-s")).stdout.lines().filter { it.isNotBlank() }
         override suspend fun read(cell: Cell) = io.read(cell)

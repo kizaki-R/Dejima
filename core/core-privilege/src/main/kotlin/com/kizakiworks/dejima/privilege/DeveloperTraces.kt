@@ -13,10 +13,12 @@ internal interface TraceSettings {
  * Waiting for the screen matters: many bank apps sign the user out when these values change while they are running.
  *
  * @param file what was changed, so that a new process can finish what an old one could not
+ * @param finished when the app has done that already, the time of that file. The user may have changed the values since.
  */
 internal class DeveloperTraces(
     private val settings: TraceSettings,
     private val file: File,
+    finished: Long,
     private val mayStopAdb: () -> Boolean,
 ) {
     private val hidden = LinkedHashMap<String, String>()
@@ -24,6 +26,7 @@ internal class DeveloperTraces(
     val isHiding: Boolean @Synchronized get() = hidden.isNotEmpty()
 
     init {
+        if (finished != 0L && file.lastModified() == finished) file.delete()
         runCatching { file.readLines() }.getOrDefault(emptyList()).filter { '=' in it }
             .forEach { hidden[it.substringBefore('=')] = it.substringAfter('=') }
     }

@@ -28,7 +28,7 @@ class DeveloperTracesTest {
         }
     }
 
-    private fun traces(adb: Boolean = true) = DeveloperTraces(settings, file) { adb }
+    private fun traces(adb: Boolean = true, finished: Long = 0) = DeveloperTraces(settings, file, finished) { adb }
 
     @Before fun setUp() { file = File(folder.root, "state") }
 
@@ -69,6 +69,16 @@ class DeveloperTracesTest {
         assertTrue(next.isHiding)
         next.restore()
         assertEquals(start, phone)
+    }
+
+    @Test fun whatTheAppHasFinishedIsNotDoneTwice() {
+        traces().hide(developer = true, accessibility = false)
+        assertTrue(traces(finished = file.lastModified() - 1_000).isHiding)
+        val again = traces(finished = file.lastModified())
+        assertFalse(again.isHiding || file.exists())
+        // The user switched it off in the meantime.
+        again.restore()
+        assertEquals("0", phone[DeveloperTraces.DEVELOPER])
     }
 
     @Test fun servicesSwitchedOnMeanwhileAreKept() {

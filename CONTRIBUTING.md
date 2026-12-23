@@ -54,7 +54,7 @@ Raise the version in `app/build.gradle.kts` and push a tag of the same name, suc
 ## Before a pull request
 
 ```sh
-./gradlew test testDebugUnitTest :app:lintDebug :app:verifyXposedApkDebug :app:verifyXposedApkRelease
+./gradlew test testDebugUnitTest :app:lintDebug :app:verifyXposedApkDebug :app:verifyXposedApkRelease :features:assembleDebugAndroidTest :xposed:assembleDebugAndroidTest
 ```
 
 `features` and `xposed` also have device tests. They change real settings, so only run them on an emulator. The hook test looks up every target in the system code of that Android version and needs `am instrument --no-hidden-api-checks`.

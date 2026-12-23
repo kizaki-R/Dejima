@@ -45,13 +45,17 @@ jobs:
           ./gradlew --no-daemon :app:assembleRelease :app:verifyXposedApkRelease
       - name: Check the result
         id: apk
+        env:
+          CERTIFICATE: 80adce851e69d8d29c6c163a97f5bc7cb9fa7405dddc21e5dcc0e8556ba56cd3
         run: |
           set -euo pipefail
           tools=$(ls -d "$ANDROID_HOME"/build-tools/* | sort -V | tail -1)
           built=app/build/outputs/apk/release/app-release.apk
           version=$("$tools/aapt2" dump badging "$built" | sed -nE "s/.*versionName='([^']+)'.*/\1/p" | head -1)
           test "v$version" = "$GITHUB_REF_NAME" || { echo "::error::The tag is $GITHUB_REF_NAME but the app says $version"; exit 1; }
-          "$tools/apksigner" verify --print-certs "$built"
+          # Android refuses an update signed with another key, so a wrong one must never be published.
+          "$tools/apksigner" verify --print-certs "$built" | tee certs.txt
+          grep -q "$CERTIFICATE" certs.txt || { echo "::error::This is not the release key"; exit 1; }
           # The app looks for exactly these names when it updates itself.
           mkdir out && cp "$built" "out/Dejima-$version.apk"
           (cd out && sha256sum "Dejima-$version.apk" | tee "Dejima-$version.apk.sha256")

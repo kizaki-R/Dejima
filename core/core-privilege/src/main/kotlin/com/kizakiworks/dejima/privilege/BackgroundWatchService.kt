@@ -36,7 +36,7 @@ open class BackgroundWatchImpl internal constructor(private val context: Context
     @Synchronized
     override fun configure(
         navigation: Boolean, developerApps: List<String>, accessibilityApps: List<String>, assistants: List<String>, assistantTarget: String,
-        stateFile: String,
+        stateFile: String, finished: Long,
     ): String? {
         checkCaller()
         if (assistants.isEmpty()) {
@@ -56,7 +56,7 @@ open class BackgroundWatchImpl internal constructor(private val context: Context
         this.developerApps = if (hiding) developerApps.toSet() else emptySet()
         this.accessibilityApps = if (hiding) accessibilityApps.toSet() else emptySet()
         // Also picks up what an earlier process could not finish.
-        val traces = traces ?: DeveloperTraces(CommandSettings, File(stateFile), ::mayStopAdb).also { traces = it }
+        val traces = traces ?: DeveloperTraces(CommandSettings, File(stateFile), finished, ::mayStopAdb).also { traces = it }
         if (hiding && opened?.isAlive != true) {
             opened = LogFollower("opened", { DeveloperTraces.logCommand(System.currentTimeMillis(), Build.VERSION.SDK_INT) }, ::onOpened)
         } else if (!hiding) {

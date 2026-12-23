@@ -23,7 +23,7 @@ jobs:
       - name: Test, lint and build
         run: |
           chmod +x gradlew
-          ./gradlew test testDebugUnitTest :app:lintDebug :app:verifyXposedApkDebug :app:verifyXposedApkRelease
+          ./gradlew test testDebugUnitTest :app:lintDebug :app:verifyXposedApkDebug :app:verifyXposedApkRelease :features:assembleDebugAndroidTest :xposed:assembleDebugAndroidTest
       # Signed versions come from release.yml. Nothing built here is meant to be installed for daily use.
       - uses: actions/upload-artifact@v4
         with:
