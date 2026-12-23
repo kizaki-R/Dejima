@@ -27,7 +27,6 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyListScope
-import androidx.compose.foundation.lazy.items
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
@@ -73,7 +72,7 @@ internal object GlassLook : Look {
         val p = LocalPalette.current
         StatusShade(p.head, 40.dp)
         Row(
-            Modifier.align(Alignment.TopCenter).padding(top = WindowInsets.safeDrawing.asPaddingValues().calculateTopPadding() + 8.dp).widthIn(max = MAX_WIDTH).fillMaxWidth().padding(horizontal = 16.dp),
+            Modifier.align(Alignment.TopCenter).padding(top = WindowInsets.safeDrawing.asPaddingValues().calculateTopPadding() + 8.dp).widthIn(max = barWidth(top)).fillMaxWidth().padding(horizontal = 16.dp),
             Arrangement.SpaceBetween, Alignment.CenterVertically,
         ) {
             val mode = top.mode
@@ -115,12 +114,12 @@ internal object GlassLook : Look {
 
     override fun LazyListScope.checkup(ui: CheckupUi) {
         item("head") {
-            Column {
-                Heading(ui.headline, size = 31.sp, weight = FontWeight.Black)
+            Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                Heading(ui.headline, Modifier.fillMaxWidth(), size = 31.sp, weight = FontWeight.Black)
                 Capped(1.15f) { Fan(ui.checks) }
                 ui.main?.let { act ->
                     Box(
-                        Modifier.fillMaxWidth().clip(Pill).background(LocalPalette.current.accent.copy(alpha = if (act.enabled) .92f else .5f))
+                        Modifier.widthIn(max = MAX_WIDTH).fillMaxWidth().clip(Pill).background(LocalPalette.current.accent.copy(alpha = if (act.enabled) .92f else .5f))
                             .clickable(enabled = act.enabled, role = Role.Button, onClick = act.run).heightIn(min = 54.dp),
                         Alignment.Center,
                     ) { Label(act.label, size = 17.sp, weight = FontWeight.Bold, color = LocalPalette.current.onAccent) }
@@ -130,7 +129,7 @@ internal object GlassLook : Look {
                 }
             }
         }
-        (listOf(ui.applied) + ui.sections).forEach { s -> item(s.key) { Group(s) } }
+        item("sections") { Parts((listOf(ui.applied) + ui.sections).map { s -> s.part { Group(it) } }, 32.dp) }
     }
 
     override fun LazyListScope.tab(ui: TabUi) {
@@ -148,7 +147,7 @@ internal object GlassLook : Look {
                 MiniFan(ui.entries.map { it.tone })
             }
         }
-        items(ui.sections, { it.key }) { Group(it) }
+        item("sections") { Parts(ui.sections.map { s -> s.part { Group(it) } }, 32.dp) }
     }
 
     @Composable

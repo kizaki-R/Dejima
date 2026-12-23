@@ -28,7 +28,6 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyListScope
-import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.foundation.selection.toggleable
@@ -87,8 +86,9 @@ internal object InstrumentLook : Look {
     @Composable
     private fun Head(top: TopUi, inset: Dp) {
         val p = LocalPalette.current
+        val width = barWidth(top)
         Column(Modifier.fillMaxWidth().padding(top = inset), horizontalAlignment = Alignment.CenterHorizontally) {
-            Row(Modifier.widthIn(max = MAX_WIDTH).padding(start = if (top.back != null) 4.dp else 16.dp, end = 4.dp).height(54.dp), Arrangement.spacedBy(6.dp), Alignment.CenterVertically) {
+            Row(Modifier.widthIn(max = width).padding(start = if (top.back != null) 4.dp else 16.dp, end = 4.dp).height(54.dp), Arrangement.spacedBy(6.dp), Alignment.CenterVertically) {
                 top.back?.let { RoundButton("back", stringResource(R.string.go_back), it) }
                 Heading(top.title, Modifier.weight(1f), 20.sp)
                 top.filter?.let { f ->
@@ -107,10 +107,10 @@ internal object InstrumentLook : Look {
                 top.action?.let { LookButton(it.label, it.run, Modifier.padding(end = 12.dp), ButtonKind.MAIN, it.enabled) }
             }
             top.mode?.let { mode ->
-                Way(mode)
+                Way(mode, width)
                 if (top.home) {
-                    Line(Modifier.widthIn(max = MAX_WIDTH).padding(horizontal = 16.dp))
-                    Row(Modifier.widthIn(max = MAX_WIDTH).padding(start = 16.dp, end = 8.dp), Arrangement.spacedBy(8.dp), Alignment.CenterVertically) {
+                    Line(Modifier.widthIn(max = width).padding(horizontal = 16.dp))
+                    Row(Modifier.widthIn(max = width).padding(start = 16.dp, end = 8.dp), Arrangement.spacedBy(8.dp), Alignment.CenterVertically) {
                         Label(mode.name, size = 13.sp, weight = FontWeight.Bold)
                         Label(mode.status, Modifier.weight(1f), 13.sp, color = p.sub, lines = 1)
                         LookButton(mode.changeLabel, mode.change, kind = ButtonKind.LINK)
@@ -123,12 +123,12 @@ internal object InstrumentLook : Look {
 
     /** Which parts of the access are connected, from Shizuku on the left to everything on the right. */
     @Composable
-    private fun Way(mode: ModeUi) {
+    private fun Way(mode: ModeUi, width: Dp) {
         val p = LocalPalette.current
         val names = listOf(stringResource(R.string.mode_basic), "ROOT", stringResource(R.string.way_module), "LSPosed", stringResource(R.string.mode_full))
         val lit = listOf(mode.ready || mode.path.any { it }) + mode.path
         val live = if (p.dark) p.goodMark else p.good
-        Column(Modifier.widthIn(max = MAX_WIDTH).padding(horizontal = 16.dp).padding(bottom = 8.dp).clearAndSetSemantics {}) {
+        Column(Modifier.widthIn(max = width).padding(horizontal = 16.dp).padding(bottom = 8.dp).clearAndSetSemantics {}) {
             Canvas(Modifier.fillMaxWidth().height(26.dp)) {
                 val step = size.width / 5
                 val y = 15.dp.toPx()
@@ -185,9 +185,11 @@ internal object InstrumentLook : Look {
                 ui.mainNote?.let { Label(it, Modifier.padding(top = 8.dp), 13.sp, color = LocalPalette.current.sub) }
             }
         }
-        item("checks") { Group(Section("checks", Zone.READY, stringResource(R.string.zone_checks), ui.checks)) }
-        item("all") { Matrix(ui.areas) }
-        (listOf(ui.applied).filter { it.act != null } + ui.sections).forEach { s -> item(s.key) { Group(s) } }
+        item("sections") {
+            val checks = Section("checks", Zone.READY, stringResource(R.string.zone_checks), ui.checks)
+            val rest = listOf(ui.applied).filter { it.act != null } + ui.sections
+            Parts(listOf(checks.part { Group(it) }, Part("all", 14) { Matrix(ui.areas) }) + rest.map { s -> s.part { Group(it) } })
+        }
     }
 
     /** Every feature as one lamp. */
@@ -241,7 +243,7 @@ internal object InstrumentLook : Look {
                 }
             }
         }
-        items(ui.sections, { it.key }) { Group(it) }
+        item("sections") { Parts(ui.sections.map { s -> s.part { Group(it) } }) }
     }
 
     @Composable

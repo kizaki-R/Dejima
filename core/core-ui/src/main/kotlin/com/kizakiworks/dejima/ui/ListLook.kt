@@ -22,7 +22,6 @@ import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyListScope
-import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -55,7 +54,7 @@ internal object ListLook : Look {
         val p = LocalPalette.current
         StatusShade(p.back, if (top.back == null) 60.dp else 14.dp, title = top.back == null)
         Row(
-            Modifier.align(Alignment.TopCenter).padding(top = WindowInsets.safeDrawing.asPaddingValues().calculateTopPadding() + 6.dp).widthIn(max = MAX_WIDTH).fillMaxWidth().padding(horizontal = 16.dp).height(46.dp),
+            Modifier.align(Alignment.TopCenter).padding(top = WindowInsets.safeDrawing.asPaddingValues().calculateTopPadding() + 6.dp).widthIn(max = barWidth(top)).fillMaxWidth().padding(horizontal = 16.dp).height(46.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
             if (top.back != null) {
@@ -113,7 +112,7 @@ internal object ListLook : Look {
                 }
             }
         }
-        (listOf(ui.applied) + ui.sections).forEach { s -> item(s.key) { Group(s) } }
+        item("sections") { Parts((listOf(ui.applied) + ui.sections).map { s -> s.part { Group(it) } }) }
     }
 
     override fun LazyListScope.tab(ui: TabUi) {
@@ -131,7 +130,7 @@ internal object ListLook : Look {
                 }
             }
         }
-        items(ui.sections, { it.key }) { Group(it) }
+        item("sections") { Parts(ui.sections.map { s -> s.part { Group(it) } }) }
     }
 
     private fun order(tone: Tone) = when (tone) {

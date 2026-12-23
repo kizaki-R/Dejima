@@ -71,7 +71,7 @@ internal object BlocksLook : Look {
         val p = LocalPalette.current
         StatusShade(if (tabbed(top)) p.head else p.back, 8.dp)
         Row(
-            Modifier.align(Alignment.TopCenter).padding(top = WindowInsets.safeDrawing.asPaddingValues().calculateTopPadding() + 8.dp).widthIn(max = MAX_WIDTH).fillMaxWidth().padding(horizontal = 16.dp),
+            Modifier.align(Alignment.TopCenter).padding(top = WindowInsets.safeDrawing.asPaddingValues().calculateTopPadding() + 8.dp).widthIn(max = barWidth(top)).fillMaxWidth().padding(horizontal = 16.dp),
             Arrangement.spacedBy(8.dp), Alignment.CenterVertically,
         ) {
             Box(Modifier.weight(1f)) {
@@ -123,26 +123,34 @@ internal object BlocksLook : Look {
                 ui.main?.let { LookButton(it.label, it.run, Modifier.fillMaxWidth().padding(top = 14.dp), ButtonKind.MAIN, it.enabled, 52.dp, 16.sp) }
             }
         }
-        val open = ui.checks.filter { it.tone == Tone.WARN }
-        if (open.isNotEmpty()) item("open") { Group(Section("open", Zone.ATTENTION, stringResource(R.string.zone_attention), open)) }
-        item("applied") { if (ui.applied.entries.isEmpty()) Group(ui.applied) else Tiles(ui.applied) }
-        item("mode") {
-            Area(Section("mode", Zone.READY, stringResource(R.string.zone_mode), act = Act(ui.mode.changeLabel, run = ui.mode.change))) {
-                Column(Modifier.fillMaxWidth().clip(card).background(inner()).padding(16.dp)) {
-                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
-                        Label(ui.mode.name, size = 15.sp, weight = FontWeight.Bold)
-                        Label(ui.mode.status, size = 13.sp, color = if (ui.mode.ready) p().good else p().warn)
+        item("sections") {
+            val open = Section("open", Zone.ATTENTION, stringResource(R.string.zone_attention), ui.checks.filter { it.tone == Tone.WARN })
+            Parts(
+                listOf(open).filter { it.entries.isNotEmpty() }.map { s -> s.part { Group(it) } } +
+                    Part("applied", 2) { if (ui.applied.entries.isEmpty()) Group(ui.applied) else Tiles(ui.applied) } +
+                    Part("mode", 3) { Mode(ui.mode) } +
+                    ui.sections.map { s -> s.part { Group(it) } },
+                SIDE,
+            )
+        }
+    }
+
+    @Composable
+    private fun Mode(mode: ModeUi) {
+        Area(Section("mode", Zone.READY, stringResource(R.string.zone_mode), act = Act(mode.changeLabel, run = mode.change))) {
+            Column(Modifier.fillMaxWidth().clip(card).background(inner()).padding(16.dp)) {
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
+                    Label(mode.name, size = 15.sp, weight = FontWeight.Bold)
+                    Label(mode.status, size = 13.sp, color = if (mode.ready) p().good else p().warn)
+                }
+                Row(Modifier.padding(top = 10.dp), Arrangement.spacedBy(12.dp), Alignment.CenterVertically) {
+                    Box(Modifier.weight(1f).height(8.dp).clip(Pill).background(p().fill)) {
+                        Box(Modifier.fillMaxWidth(mode.usable / mode.total.coerceAtLeast(1).toFloat()).height(8.dp).background(p().goodMark, Pill))
                     }
-                    Row(Modifier.padding(top = 10.dp), Arrangement.spacedBy(12.dp), Alignment.CenterVertically) {
-                        Box(Modifier.weight(1f).height(8.dp).clip(Pill).background(p().fill)) {
-                            Box(Modifier.fillMaxWidth(ui.mode.usable / ui.mode.total.coerceAtLeast(1).toFloat()).height(8.dp).background(p().goodMark, Pill))
-                        }
-                        Label(stringResource(R.string.mode_usable, ui.mode.usable, ui.mode.total), size = 13.sp, color = p().sub)
-                    }
+                    Label(stringResource(R.string.mode_usable, mode.usable, mode.total), size = 13.sp, color = p().sub)
                 }
             }
         }
-        ui.sections.forEach { s -> item(s.key) { Group(s) } }
     }
 
     @Composable private fun p() = LocalPalette.current
@@ -203,7 +211,7 @@ internal object BlocksLook : Look {
                     Chip(stringResource(R.string.zone_every), zones.sumOf { it.entries.size }, chosen == null) { pick = "" }
                     zones.forEach { Chip(it.title, it.entries.size, it == chosen) { pick = it.key } }
                 }
-                (if (chosen != null) listOf(chosen) else ui.sections).forEach { Group(it) }
+                Parts((if (chosen != null) listOf(chosen) else ui.sections).map { s -> s.part { Group(it) } }, SIDE)
             }
         }
     }

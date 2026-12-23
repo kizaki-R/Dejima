@@ -36,6 +36,7 @@ import androidx.compose.material3.ripple
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -45,6 +46,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalWindowInfo
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.clearAndSetSemantics
@@ -67,6 +69,36 @@ import com.kizakiworks.dejima.api.SupportLevel
 
 /** Wider screens keep a readable column in the middle. */
 internal val MAX_WIDTH = 640.dp
+
+/** Room for two columns, as on a tablet or an unfolded phone. */
+@Composable
+internal fun isWide() = with(LocalDensity.current) { LocalWindowInfo.current.containerSize.width.toDp() } >= 840.dp
+
+@Composable
+private fun pageWidth() = if (isWide()) 1080.dp else MAX_WIDTH
+
+/** The controls at the top line up with the page under them. */
+@Composable
+internal fun barWidth(top: TopUi) = if (top.mode != null) pageWidth() else MAX_WIDTH
+
+/** Something that stands on its own on a page. The [weight] is roughly its height. */
+internal class Part(val key: String, val weight: Int, val content: @Composable () -> Unit)
+
+internal fun Section.part(content: @Composable (Section) -> Unit) = Part(key, 1 + entries.size + (facts.size + 1) / 2 + if (body != null) 2 else 0) { content(this) }
+
+/** Below each other, or in two columns where there is room. */
+@Composable
+internal fun Parts(parts: List<Part>, gap: Dp = 20.dp) {
+    if (!isWide() || parts.size < 2) {
+        Column { parts.forEach { key(it.key) { it.content() } } }
+        return
+    }
+    val columns = List(2) { mutableListOf<Part>() }
+    parts.forEach { part -> columns.minBy { c -> c.sumOf { it.weight } }.add(part) }
+    Row(Modifier.fillMaxWidth(), Arrangement.spacedBy(gap)) {
+        columns.forEach { column -> Column(Modifier.weight(1f)) { column.forEach { key(it.key) { it.content() } } } }
+    }
+}
 
 internal val Pill = RoundedCornerShape(percent = 50)
 
@@ -121,19 +153,19 @@ fun Stage(top: TopUi, bar: BarUi?, sheet: SheetUi?, content: @Composable (Paddin
 @Composable
 fun CheckupList(ui: CheckupUi, padding: PaddingValues, state: LazyListState = rememberLazyListState()) {
     val look = LocalStyle.current.look
-    PageList(padding, state) { with(look) { checkup(ui) } }
+    PageList(padding, state, pageWidth()) { with(look) { checkup(ui) } }
 }
 
 @Composable
 fun TabList(ui: TabUi, padding: PaddingValues, state: LazyListState = rememberLazyListState()) {
     val look = LocalStyle.current.look
-    PageList(padding, state) { with(look) { tab(ui) } }
+    PageList(padding, state, pageWidth()) { with(look) { tab(ui) } }
 }
 
 @Composable
-fun PageList(padding: PaddingValues, state: LazyListState = rememberLazyListState(), content: LazyListScope.() -> Unit) {
+fun PageList(padding: PaddingValues, state: LazyListState = rememberLazyListState(), width: Dp = MAX_WIDTH, content: LazyListScope.() -> Unit) {
     Box(Modifier.fillMaxWidth(), Alignment.TopCenter) {
-        LazyColumn(Modifier.widthIn(max = MAX_WIDTH).fillMaxWidth(), state, padding, content = content)
+        LazyColumn(Modifier.widthIn(max = width).fillMaxWidth(), state, padding, content = content)
     }
 }
 
