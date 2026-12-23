@@ -25,6 +25,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.foundation.lazy.items
 import androidx.compose.material3.CircularProgressIndicator
@@ -72,7 +73,7 @@ internal object GlassLook : Look {
         val p = LocalPalette.current
         StatusShade(p.head, 40.dp)
         Row(
-            Modifier.align(Alignment.TopCenter).padding(top = WindowInsets.safeDrawing.asPaddingValues().calculateTopPadding() + 8.dp).fillMaxWidth().padding(horizontal = 16.dp),
+            Modifier.align(Alignment.TopCenter).padding(top = WindowInsets.safeDrawing.asPaddingValues().calculateTopPadding() + 8.dp).widthIn(max = MAX_WIDTH).fillMaxWidth().padding(horizontal = 16.dp),
             Arrangement.SpaceBetween, Alignment.CenterVertically,
         ) {
             val mode = top.mode
@@ -92,7 +93,7 @@ internal object GlassLook : Look {
                     Label(mode.name, size = 15.sp, weight = FontWeight.Bold, lines = 1)
                     Label(mode.status, size = 13.sp, weight = FontWeight.Medium, color = p.sub, lines = 1)
                 }
-                else -> Box(Modifier)
+                else -> Heading(top.title, Modifier.weight(1f).padding(start = 4.dp), 24.sp, weight = FontWeight.Black)
             }
             if (top.refresh != null || top.settings != null || top.filter != null) Row(Modifier.glass(Pill)) {
                 top.filter?.let { f ->
@@ -116,7 +117,7 @@ internal object GlassLook : Look {
         item("head") {
             Column {
                 Heading(ui.headline, size = 31.sp, weight = FontWeight.Black)
-                Fan(ui.checks)
+                Capped(1.15f) { Fan(ui.checks) }
                 ui.main?.let { act ->
                     Box(
                         Modifier.fillMaxWidth().clip(Pill).background(LocalPalette.current.accent.copy(alpha = if (act.enabled) .92f else .5f))

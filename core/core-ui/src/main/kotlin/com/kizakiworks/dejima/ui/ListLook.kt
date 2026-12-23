@@ -20,6 +20,7 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -54,7 +55,7 @@ internal object ListLook : Look {
         val p = LocalPalette.current
         StatusShade(p.back, if (top.back == null) 60.dp else 14.dp, title = top.back == null)
         Row(
-            Modifier.align(Alignment.TopCenter).padding(top = WindowInsets.safeDrawing.asPaddingValues().calculateTopPadding() + 6.dp).fillMaxWidth().padding(horizontal = 16.dp).height(46.dp),
+            Modifier.align(Alignment.TopCenter).padding(top = WindowInsets.safeDrawing.asPaddingValues().calculateTopPadding() + 6.dp).widthIn(max = MAX_WIDTH).fillMaxWidth().padding(horizontal = 16.dp).height(46.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
             if (top.back != null) {

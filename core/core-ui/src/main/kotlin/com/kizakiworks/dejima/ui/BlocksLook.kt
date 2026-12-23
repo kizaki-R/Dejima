@@ -21,6 +21,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
@@ -38,6 +39,7 @@ import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.layout.layout
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
@@ -56,20 +58,24 @@ internal object BlocksLook : Look {
     override fun Stage(top: TopUi, bar: BarUi?, sheet: SheetUi?, content: @Composable (PaddingValues) -> Unit) =
         FloatingStage(bar, sheet, 0.dp, SIDE, {}, { Top(top) }) { insets ->
             val status = WindowInsets.safeDrawing.asPaddingValues().calculateTopPadding()
-            val paged = top.back != null
+            val paged = !tabbed(top)
             // The five tabs bring their own head, which starts at the very top.
             content(PaddingValues(SIDE, if (paged) status + 66.dp else 0.dp, SIDE, insets.calculateBottomPadding()))
         }
 
+    /** The mode page on the first start has neither a way back nor a mode to show. */
+    private fun tabbed(top: TopUi) = top.back == null && top.mode != null
+
     @Composable
     private fun BoxScope.Top(top: TopUi) {
         val p = LocalPalette.current
-        StatusShade(if (top.back != null) p.back else p.head, 8.dp)
+        StatusShade(if (tabbed(top)) p.head else p.back, 8.dp)
         Row(
-            Modifier.align(Alignment.TopCenter).padding(top = WindowInsets.safeDrawing.asPaddingValues().calculateTopPadding() + 8.dp).fillMaxWidth().padding(horizontal = 16.dp),
+            Modifier.align(Alignment.TopCenter).padding(top = WindowInsets.safeDrawing.asPaddingValues().calculateTopPadding() + 8.dp).widthIn(max = MAX_WIDTH).fillMaxWidth().padding(horizontal = 16.dp),
             Arrangement.spacedBy(8.dp), Alignment.CenterVertically,
         ) {
             Box(Modifier.weight(1f)) {
+                if (top.back == null && !tabbed(top)) Heading(top.title, Modifier.padding(start = 4.dp), 22.sp, weight = FontWeight.ExtraBold)
                 top.back?.let {
                     Row(
                         Modifier.glass(Pill).clip(Pill).clickable(role = Role.Button, onClickLabel = stringResource(R.string.go_back), onClick = it).height(46.dp).padding(start = 12.dp, end = 20.dp),
@@ -250,7 +256,8 @@ internal object BlocksLook : Look {
                         }
                     }
                     e.value?.let { Label(it, size = 13.sp, color = p.sub) }
-                    val act = e.act
+                    // With large text the button would squeeze the title, and the group has the same button above.
+                    val act = e.act.takeUnless { section.act != null && LocalDensity.current.fontScale > 1.25f }
                     if (act != null) SmallPill(act, section.zone == Zone.ATTENTION && !e.locked) else if (e.open != null) LineIcon("right", size = 20.dp, tint = p.sub, weight = 2f)
                 }
             }

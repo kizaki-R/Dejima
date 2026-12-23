@@ -144,10 +144,12 @@ internal fun BarLabel(item: BarItem, selected: Boolean) {
         if (item.alerts > 0 && (!selected || LocalStyle.current == UiStyle.INSTRUMENT)) Badge(item.alerts, Modifier.align(Alignment.TopEnd).offset(9.dp, (-5).dp))
     }
     val waiting = if (item.alerts > 0) stringResource(R.string.bar_alerts, item.title, item.alerts) else item.title
-    Label(
-        item.title, Modifier.semantics { contentDescription = waiting }, 11.sp, if (selected) FontWeight.Bold else FontWeight.Medium,
-        if (selected) p.ink else p.sub, line = 14.sp, lines = 1,
-    )
+    Capped(1.2f) {
+        Label(
+            item.title, Modifier.semantics { contentDescription = waiting }, 11.sp, if (selected) FontWeight.Bold else FontWeight.Medium,
+            if (selected) p.ink else p.sub, line = 14.sp, lines = 1,
+        )
+    }
 }
 
 /** Shows the sheet above everything and keeps the last one while it slides out. */

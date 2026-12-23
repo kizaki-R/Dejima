@@ -44,6 +44,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.clearAndSetSemantics
@@ -54,6 +55,7 @@ import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.TextUnit
 import androidx.compose.ui.unit.dp
@@ -146,6 +148,13 @@ internal fun Label(
     text, modifier, color, fontSize = size, fontWeight = weight, lineHeight = line, maxLines = lines, overflow = TextOverflow.Ellipsis,
     textAlign = align, fontFamily = if (mono) FontFamily.Monospace else null,
 )
+
+/** Text in a place that cannot grow follows the font size of the phone only up to [most]. */
+@Composable
+internal fun Capped(most: Float, content: @Composable () -> Unit) {
+    val density = LocalDensity.current
+    CompositionLocalProvider(LocalDensity provides Density(density.density, density.fontScale.coerceAtMost(most)), content = content)
+}
 
 @Composable
 internal fun Heading(text: String, modifier: Modifier = Modifier, size: TextUnit = 16.sp, color: Color = LocalContentColor.current, weight: FontWeight = FontWeight.Bold) =

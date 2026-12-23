@@ -26,6 +26,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.selection.selectable
@@ -86,8 +87,8 @@ internal object InstrumentLook : Look {
     @Composable
     private fun Head(top: TopUi, inset: Dp) {
         val p = LocalPalette.current
-        Column(Modifier.fillMaxWidth().padding(top = inset)) {
-            Row(Modifier.padding(start = if (top.back != null) 4.dp else 16.dp, end = 4.dp).height(54.dp), Arrangement.spacedBy(6.dp), Alignment.CenterVertically) {
+        Column(Modifier.fillMaxWidth().padding(top = inset), horizontalAlignment = Alignment.CenterHorizontally) {
+            Row(Modifier.widthIn(max = MAX_WIDTH).padding(start = if (top.back != null) 4.dp else 16.dp, end = 4.dp).height(54.dp), Arrangement.spacedBy(6.dp), Alignment.CenterVertically) {
                 top.back?.let { RoundButton("back", stringResource(R.string.go_back), it) }
                 Heading(top.title, Modifier.weight(1f), 20.sp)
                 top.filter?.let { f ->
@@ -108,8 +109,8 @@ internal object InstrumentLook : Look {
             top.mode?.let { mode ->
                 Way(mode)
                 if (top.home) {
-                    Line(Modifier.padding(horizontal = 16.dp))
-                    Row(Modifier.padding(start = 16.dp, end = 8.dp), Arrangement.spacedBy(8.dp), Alignment.CenterVertically) {
+                    Line(Modifier.widthIn(max = MAX_WIDTH).padding(horizontal = 16.dp))
+                    Row(Modifier.widthIn(max = MAX_WIDTH).padding(start = 16.dp, end = 8.dp), Arrangement.spacedBy(8.dp), Alignment.CenterVertically) {
                         Label(mode.name, size = 13.sp, weight = FontWeight.Bold)
                         Label(mode.status, Modifier.weight(1f), 13.sp, color = p.sub, lines = 1)
                         LookButton(mode.changeLabel, mode.change, kind = ButtonKind.LINK)
@@ -127,7 +128,7 @@ internal object InstrumentLook : Look {
         val names = listOf(stringResource(R.string.mode_basic), "ROOT", stringResource(R.string.way_module), "LSPosed", stringResource(R.string.mode_full))
         val lit = listOf(mode.ready || mode.path.any { it }) + mode.path
         val live = if (p.dark) p.goodMark else p.good
-        Column(Modifier.padding(horizontal = 16.dp).padding(bottom = 8.dp).clearAndSetSemantics {}) {
+        Column(Modifier.widthIn(max = MAX_WIDTH).padding(horizontal = 16.dp).padding(bottom = 8.dp).clearAndSetSemantics {}) {
             Canvas(Modifier.fillMaxWidth().height(26.dp)) {
                 val step = size.width / 5
                 val y = 15.dp.toPx()
@@ -152,7 +153,7 @@ internal object InstrumentLook : Look {
                     drawCircle(if (lit[i]) live else p.off, r, Offset(x(i), y), style = Stroke(2.dp.toPx()))
                 }
             }
-            Row { names.forEachIndexed { i, n -> Label(n, Modifier.weight(1f), 12.sp, FontWeight.SemiBold, if (lit[i]) p.ink else p.off, 15.sp, 1, TextAlign.Center) } }
+            Capped(1.1f) { Row { names.forEachIndexed { i, n -> Label(n, Modifier.weight(1f), 12.sp, FontWeight.SemiBold, if (lit[i]) p.ink else p.off, 15.sp, 1, TextAlign.Center) } } }
         }
     }
 
