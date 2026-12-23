@@ -1,5 +1,10 @@
 # Dejima
 
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="brand/lockup/lockup-on-dark.png">
+  <img src="brand/lockup/lockup-on-light.png" alt="Dejima" width="360">
+</picture>
+
 **Device Experience, Just Improved for Mainland Android**
 
 [繁體中文](README.zh-TW.md)

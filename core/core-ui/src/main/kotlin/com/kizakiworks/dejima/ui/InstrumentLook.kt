@@ -90,7 +90,7 @@ internal object InstrumentLook : Look {
         Column(Modifier.fillMaxWidth().padding(top = inset), horizontalAlignment = Alignment.CenterHorizontally) {
             Row(Modifier.widthIn(max = width).padding(start = if (top.back != null) 4.dp else 16.dp, end = 4.dp).height(54.dp), Arrangement.spacedBy(6.dp), Alignment.CenterVertically) {
                 top.back?.let { RoundButton("back", stringResource(R.string.go_back), it) }
-                Heading(top.title, Modifier.weight(1f), 20.sp)
+                if (top.home) Box(Modifier.weight(1f)) { Wordmark(30.dp) } else Heading(top.title, Modifier.weight(1f), 20.sp)
                 top.filter?.let { f ->
                     Row(
                         Modifier.toggleable(f.on, role = Role.Checkbox) { f.run() }.heightIn(min = 44.dp).padding(horizontal = 8.dp), Arrangement.spacedBy(8.dp), Alignment.CenterVertically,

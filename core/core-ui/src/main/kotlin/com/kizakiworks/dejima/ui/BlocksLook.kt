@@ -112,7 +112,7 @@ internal object BlocksLook : Look {
         item("head") {
             val p = LocalPalette.current
             Head {
-                Box(Modifier.height(46.dp), Alignment.CenterStart) { Heading("Dejima", size = 20.sp, weight = FontWeight.ExtraBold) }
+                Box(Modifier.height(46.dp), Alignment.CenterStart) { Wordmark(32.dp) }
                 Row(Modifier.padding(top = 8.dp).heightIn(min = 100.dp), Arrangement.spacedBy(12.dp), Alignment.CenterVertically) {
                     Column(Modifier.weight(1f)) {
                         Heading(ui.headline, size = 24.sp, weight = FontWeight.ExtraBold)

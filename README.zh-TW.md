@@ -1,5 +1,10 @@
 # Dejima（出島）
 
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="brand/lockup/lockup-on-dark.png">
+  <img src="brand/lockup/lockup-on-light.png" alt="Dejima" width="360">
+</picture>
+
 **為陸版系統開一扇窗**
 
 [English](README.md)

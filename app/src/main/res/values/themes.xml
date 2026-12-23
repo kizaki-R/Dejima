@@ -8,5 +8,4 @@
         <item name="android:backgroundDimEnabled">false</item>
     </style>
     <color name="window_background">#F4F7F9</color>
-    <color name="icon_background">#1C5A73</color>
 </resources>

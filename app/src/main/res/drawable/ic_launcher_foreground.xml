@@ -1,8 +1,0 @@
-<!-- The fan shaped island of Dejima, drawn as a window, with its single bridge to the shore. -->
-<vector xmlns:android="http://schemas.android.com/apk/res/android"
-    android:width="108dp" android:height="108dp" android:viewportWidth="108" android:viewportHeight="108">
-    <path android:fillColor="#FFFFFF" android:pathData="M23.2,48.8 A46,46 0 0 1 84.8,48.8 L67.4,68.1 A20,20 0 0 0 40.6,68.1 Z" />
-    <path android:fillColor="#FFB4A1" android:pathData="M51,65 L57,65 L57,77 L51,77 Z" />
-    <path android:pathData="M54,36 L54,64" android:strokeColor="#1C5A73" android:strokeWidth="3" />
-    <path android:pathData="M31.9,58.5 A33,33 0 0 1 76.1,58.5" android:strokeColor="#1C5A73" android:strokeWidth="3" />
-</vector>

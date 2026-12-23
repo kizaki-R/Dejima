@@ -1,5 +1,9 @@
+<!-- The island, its bridge and the shore, in the same places as in the coloured icon. -->
 <vector xmlns:android="http://schemas.android.com/apk/res/android"
     android:width="108dp" android:height="108dp" android:viewportWidth="108" android:viewportHeight="108">
-    <path android:pathData="M23.2,48.8 A46,46 0 0 1 84.8,48.8 L67.4,68.1 A20,20 0 0 0 40.6,68.1 Z" android:strokeColor="#FFFFFF" android:strokeLineJoin="round" android:strokeWidth="4" />
-    <path android:pathData="M54,37 L54,76 M31.9,58.5 A33,33 0 0 1 76.1,58.5" android:strokeColor="#FFFFFF" android:strokeLineCap="round" android:strokeWidth="3" />
+    <group android:rotation="-35.52" android:translateX="55.08" android:translateY="53.28">
+        <path android:fillAlpha="0.45" android:fillColor="#FFFFFF" android:pathData="M-46.8,64.08 a46.8,46.8 0 1 1 93.6,0 a46.8,46.8 0 1 1 -93.6,0" />
+        <path android:fillColor="#FFFFFF" android:pathData="M-2.7,8 h5.4 v13 h-5.4 z" />
+        <path android:fillColor="#FFFFFF" android:pathData="M-17.16,-9.18 A75.24,75.24 0 0 1 17.16,-9.18 L13.71,5.54 A60.12,60.12 0 0 0 -13.71,5.54 Z" android:strokeColor="#FFFFFF" android:strokeLineJoin="round" android:strokeWidth="12.24" />
+    </group>
 </vector>

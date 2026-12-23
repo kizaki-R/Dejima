@@ -67,6 +67,7 @@ internal fun ModePage(model: MainViewModel, padding: PaddingValues) {
     }
     fun count(mode: WorkingMode) = model.runtime.features.count { usableIn(mode, it, states.getValue(it.id)) }
     PageList(padding) {
+        if (!chosen) item("brand") { Lockup(Modifier.padding(start = 4.dp, top = 8.dp, bottom = 8.dp)) }
         item("intro") { BodyText(stringResource(R.string.mode_intro), Modifier.padding(horizontal = 4.dp, vertical = 8.dp)) }
         item("cards") {
             ModeCards(
@@ -204,6 +205,7 @@ internal fun SettingsPage(model: MainViewModel, padding: PaddingValues) {
         item("about") {
             Group(
                 Section("about", Zone.OTHER, stringResource(R.string.about_title)) {
+                    Lockup()
                     BodyText(stringResource(R.string.slogan))
                     Facts(
                         listOf(
