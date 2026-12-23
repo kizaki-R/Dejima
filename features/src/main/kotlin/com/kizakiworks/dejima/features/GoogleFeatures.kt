@@ -190,7 +190,7 @@ private val CORE = listOf(Google.GMS, Google.GSF, Google.PLAY)
 
 private fun markerSupport(ctx: FeatureContext) =
     // Once removed the marker is gone, which must not hide the switch that removed it.
-    if (ctx.hasSystemFeature(Google.CN_MARKER)) SupportLevel.POSSIBLE else SupportLevel.NOT_NEEDED
+    if (ctx.hasSystemFeature(Google.CN_MARKER)) triedOnMagicOs11(ctx) else SupportLevel.NOT_NEEDED
 
 /**
  * HONOR's assistant watches the setting and puts itself back within milliseconds, whatever the user chose. Seen on
@@ -202,7 +202,7 @@ private const val YOYO_SERVICE = "$YOYO/com.hihonor.magicvoice.voiceui.service.M
 private fun FeatureContext.hasYoyo() = device.romId == "magicos" && isInstalled(YOYO)
 
 private fun yoyoSupport(ctx: FeatureContext) =
-    if (ctx.hasYoyo() && ctx.hasService(Google.VOICE)) SupportLevel.POSSIBLE else SupportLevel.UNSUPPORTED
+    if (ctx.hasYoyo() && ctx.hasService(Google.VOICE)) triedOnMagicOs11(ctx) else SupportLevel.UNSUPPORTED
 
 private fun triedYoyoSupport(ctx: FeatureContext) =
     yoyoSupport(ctx).let { if (it.canApply && ctx.seenOnMagicOs11()) SupportLevel.VERIFIED else it }

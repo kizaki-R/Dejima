@@ -6,16 +6,18 @@
 
 Phones sold in mainland China have good hardware, but their systems get in the way elsewhere: notifications arrive late or not at all, Google features are missing, and the power key only opens the brand's own assistant. Dejima finds these limits and removes them one by one. Every change is shown before it is made and can be undone.
 
-One APK covers four levels of access. Use what your phone allows:
+One APK has two modes. You can switch at any time:
 
-| Access | What it adds |
-|---|---|
-| None | A check-up of what is limited on this phone |
-| [Shizuku](https://shizuku.rikka.app/) | Background limits, default assistant, private DNS, connection check, preinstalled apps and most tools |
-| Root (Magisk, KernelSU, APatch) | All of the above without Shizuku, plus changes made while the phone starts |
-| LSPosed (API 101 or newer) | Changes inside the system itself, on top of Shizuku or root |
+| Mode | Needs | What it covers |
+|---|---|---|
+| Basic | [Shizuku](https://shizuku.rikka.app/), no root | Background limits, default assistant, private DNS, connection check, preinstalled apps and most tools |
+| Complete | Root (Magisk, KernelSU, APatch) and LSPosed (API 101 or newer) | All of Basic, plus changes made while the phone starts and changes inside the system itself |
+
+Without either, Dejima still shows what is limited on this phone.
 
 Requires Android 10 or newer.
+
+The app comes in four looks, each light and dark: Glass (the default), List, Instrument and Blocks. Pick one in the settings. The bending of the glass needs Android 13; older versions show it plain.
 
 ## Features
 
@@ -41,11 +43,11 @@ Requires Android 10 or newer.
 
 ¹ Without LSPosed they are switched off for the whole phone while such an app is in use, and come back once the screen is off.
 
-Dejima shows on each card whether a feature uses standard Android, may work on your system, or is not supported.
+Dejima shows for each feature whether a feature uses standard Android, may work on your system, or is not supported.
 
 ## State of testing
 
-This is an early version. The standard Android features and the root module were tested on the Android emulator (13 and 16). The LSPosed functions that do not depend on a brand were tested there too (Android 16, KernelSU, LSPosed 2.2.1). On a real phone, the parts that need Shizuku were tried on an HONOR WIN RT2 with MagicOS 11. **All other brand specific parts and everything that needs LSPosed have not been confirmed on real phones yet.** They come from reading the work of others and are marked “May work, not tested here” in the app. Reports are very welcome.
+This is an early version. The standard Android features and the root module were tested on the Android emulator (13 and 16). The LSPosed functions that do not depend on a brand were tested there too (Android 16, KernelSU, LSPosed 2.2.1). On a real phone, an HONOR WIN RT2 with MagicOS 11, the parts that need Shizuku, the root module and several LSPosed functions were tried: removing the mainland marker, keeping Google as the assistant, holding the navigation bar or the power key, and hiding developer options. **Holding the notification connection through a night, and everything made for other brands, has not been confirmed on real phones yet.** They come from reading the work of others and are marked “May work, not tested here” in the app. Reports are very welcome.
 
 | System | Recognised | Brand specific changes |
 |---|:-:|---|
@@ -61,7 +63,7 @@ This is an early version. The standard Android features and the root module were
 - Undo leaves a value alone if you have changed it yourself in the meantime, and asks.
 - The root module never edits a system file. It places filtered copies over them during the start, and only as long as they match the installed system.
 - After failed starts the root module and the LSPosed part switch themselves off.
-- Undo everything (About page) before you uninstall, because the original values are stored in the app.
+- Undo everything (in the settings) before you uninstall, because the original values are stored in the app.
 - To keep all hooks off by hand, run `su -c 'setprop persist.dejima.off 1'` and restart.
 - After a soft restart (only Android restarts, not the phone), start Shizuku again. The old server is still there, but no app can reach it. The root module does this for you if you switched it on.
 

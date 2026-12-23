@@ -30,13 +30,13 @@ class EnvironmentRepository @Inject constructor(
     private val _hookStatus = MutableStateFlow<HookStatus?>(null)
     val hookStatus: StateFlow<HookStatus?> = _hookStatus.asStateFlow()
 
-    /** Asks for root only when the user is in root mode. */
+    /** Asks for root only when the user chose the mode that needs it. */
     suspend fun refresh(): EnvironmentStatus = lock.withLock {
         val mode = modeStore.mode.value
         if (!ModeStore.isMainUser) return@withLock EnvironmentStatus(mode = mode).also { _status.value = it }
         shizuku.refresh()
         hooks.refreshFramework()
-        val rootGranted = mode == WorkingMode.ROOT && root.requestRoot()
+        val rootGranted = mode == WorkingMode.FULL && root.requestRoot()
         val hook = hooks.status()
         _hookStatus.value = hook
         val module = if (rootGranted) rootModule.get().inspect() else null

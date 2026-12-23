@@ -1,80 +1,73 @@
 package com.kizakiworks.dejima.ui
 
-import android.os.Build
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Shapes
-import androidx.compose.material3.darkColorScheme
-import androidx.compose.material3.dynamicDarkColorScheme
-import androidx.compose.material3.dynamicLightColorScheme
-import androidx.compose.material3.lightColorScheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.staticCompositionLocalOf
-import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
 
-/** Harbour blue with roof-tile red, after the Dejima waterfront. */
-private val Light = lightColorScheme(
-    primary = Color(0xFF1C5A73), onPrimary = Color.White,
-    primaryContainer = Color(0xFFCBE6F2), onPrimaryContainer = Color(0xFF062B3A),
-    secondary = Color(0xFF4C616B), onSecondary = Color.White,
-    secondaryContainer = Color(0xFFDCE6EB), onSecondaryContainer = Color(0xFF1B2A31),
-    tertiary = Color(0xFFA5432F), onTertiary = Color.White,
-    tertiaryContainer = Color(0xFFFFDBD2), onTertiaryContainer = Color(0xFF43100A),
-    background = Color(0xFFF4F7F9), onBackground = Color(0xFF151B1F),
-    surface = Color(0xFFF4F7F9), onSurface = Color(0xFF151B1F),
-    surfaceVariant = Color(0xFFDFE6EA), onSurfaceVariant = Color(0xFF465259),
-    surfaceContainerLowest = Color.White, surfaceContainerLow = Color(0xFFFCFDFE),
-    surfaceContainer = Color(0xFFEDF2F5), surfaceContainerHigh = Color(0xFFE6ECF0), surfaceContainerHighest = Color(0xFFDFE6EA),
-    outline = Color(0xFF74828A), outlineVariant = Color(0xFFC6D0D6),
-    error = Color(0xFFB3261E), onError = Color.White, errorContainer = Color(0xFFFFDAD6), onErrorContainer = Color(0xFF410E0B),
-)
+/** The user picks one in the settings. The names are stored, so they must stay. */
+enum class UiStyle(val titleRes: Int, val textRes: Int) {
+    GLASS(R.string.style_glass, R.string.style_glass_text),
+    LIST(R.string.style_list, R.string.style_list_text),
+    INSTRUMENT(R.string.style_instrument, R.string.style_instrument_text),
+    BLOCKS(R.string.style_blocks, R.string.style_blocks_text);
 
-private val Dark = darkColorScheme(
-    primary = Color(0xFF8CCBE4), onPrimary = Color(0xFF003546),
-    primaryContainer = Color(0xFF12485D), onPrimaryContainer = Color(0xFFCBE6F2),
-    secondary = Color(0xFFB4C9D3), onSecondary = Color(0xFF1F333C),
-    secondaryContainer = Color(0xFF2C3E46), onSecondaryContainer = Color(0xFFD3E4EC),
-    tertiary = Color(0xFFFFB4A1), onTertiary = Color(0xFF611E10),
-    tertiaryContainer = Color(0xFF7F2F1E), onTertiaryContainer = Color(0xFFFFDBD2),
-    background = Color(0xFF0E1417), onBackground = Color(0xFFDDE4E8),
-    surface = Color(0xFF0E1417), onSurface = Color(0xFFDDE4E8),
-    surfaceVariant = Color(0xFF3C484E), onSurfaceVariant = Color(0xFFBAC7CE),
-    surfaceContainerLowest = Color(0xFF090E11), surfaceContainerLow = Color(0xFF161D21),
-    surfaceContainer = Color(0xFF1A2226), surfaceContainerHigh = Color(0xFF242D32), surfaceContainerHighest = Color(0xFF2F383D),
-    outline = Color(0xFF84929A), outlineVariant = Color(0xFF3C484E),
-    error = Color(0xFFFFB4AB), onError = Color(0xFF690005), errorContainer = Color(0xFF8C1D18), onErrorContainer = Color(0xFFFFDAD6),
-)
+    fun palette(dark: Boolean): Palette = when (this) {
+        GLASS -> if (dark) GlassDark else GlassLight
+        LIST -> if (dark) ListDark else ListLight
+        INSTRUMENT -> if (dark) InstrumentDark else InstrumentLight
+        BLOCKS -> if (dark) BlocksDark else BlocksLight
+    }
 
-data class StatusColors(val good: Color, val warn: Color, val bad: Color, val idle: Color)
+    internal val look: Look
+        get() = when (this) {
+            GLASS -> GlassLook
+            LIST -> ListLook
+            INSTRUMENT -> InstrumentLook
+            BLOCKS -> BlocksLook
+        }
 
-val LocalStatusColors = staticCompositionLocalOf {
-    StatusColors(Color(0xFF2E7D4F), Color(0xFF9A6700), Color(0xFFB3261E), Color(0xFF6B7880))
+    companion object {
+        fun of(name: String?): UiStyle = entries.firstOrNull { it.name == name } ?: GLASS
+    }
+}
+
+enum class ThemeChoice(val titleRes: Int) {
+    SYSTEM(R.string.theme_system), LIGHT(R.string.theme_light), DARK(R.string.theme_dark);
+
+    companion object {
+        fun of(name: String?): ThemeChoice = entries.firstOrNull { it.name == name } ?: SYSTEM
+    }
+}
+
+val LocalStyle = staticCompositionLocalOf { UiStyle.GLASS }
+val LocalPalette = staticCompositionLocalOf { GlassLight }
+
+@Composable
+fun ThemeChoice.isDark(): Boolean = when (this) {
+    ThemeChoice.SYSTEM -> isSystemInDarkTheme()
+    ThemeChoice.LIGHT -> false
+    ThemeChoice.DARK -> true
 }
 
 @Composable
-fun DejimaTheme(dark: Boolean = isSystemInDarkTheme(), dynamicColor: Boolean = false, content: @Composable () -> Unit) {
-    val context = LocalContext.current
-    val colors = when {
-        dynamicColor && Build.VERSION.SDK_INT >= 31 -> if (dark) dynamicDarkColorScheme(context) else dynamicLightColorScheme(context)
-        dark -> Dark
-        else -> Light
-    }
-    val status = if (dark) {
-        StatusColors(Color(0xFF7FD6A0), Color(0xFFF0C060), Color(0xFFFFB4AB), Color(0xFF9AA8AF))
-    } else {
-        StatusColors(Color(0xFF2E7D4F), Color(0xFF8A5A00), Color(0xFFB3261E), Color(0xFF5F6C73))
-    }
-    CompositionLocalProvider(LocalStatusColors provides status) {
-        MaterialTheme(
-            colorScheme = colors,
-            shapes = Shapes(
-                small = RoundedCornerShape(8.dp), medium = RoundedCornerShape(12.dp), large = RoundedCornerShape(16.dp),
-            ),
-            content = content,
+fun DejimaTheme(style: UiStyle, dark: Boolean, content: @Composable () -> Unit) {
+    val palette = style.palette(dark)
+    val corner = if (style == UiStyle.INSTRUMENT) 4.dp else 18.dp
+    MaterialTheme(
+        colorScheme = palette.scheme(),
+        shapes = Shapes(
+            extraSmall = RoundedCornerShape(if (style == UiStyle.INSTRUMENT) 4.dp else 14.dp), small = RoundedCornerShape(corner),
+            medium = RoundedCornerShape(corner), large = RoundedCornerShape(corner), extraLarge = RoundedCornerShape(corner),
+        ),
+    ) {
+        CompositionLocalProvider(
+            LocalStyle provides style, LocalPalette provides palette, LocalContentColor provides palette.ink, content = content,
         )
     }
 }

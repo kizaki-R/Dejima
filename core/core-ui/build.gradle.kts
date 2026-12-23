@@ -18,5 +18,6 @@ dependencies {
     api(libs.androidx.lifecycle.runtime.compose)
     api(libs.androidx.lifecycle.viewmodel.compose)
     implementation(libs.androidx.core.ktx)
+    implementation(libs.liquid.glass.tab.bar)
     debugImplementation(libs.androidx.compose.ui.tooling)
 }

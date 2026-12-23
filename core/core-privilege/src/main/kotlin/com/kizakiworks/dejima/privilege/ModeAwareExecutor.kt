@@ -34,9 +34,9 @@ class ModeAwareExecutor @Inject constructor(
     }
 
     private suspend fun service(): IPrivilegedService? = when (modeStore.mode.value) {
-        WorkingMode.BASIC -> null
-        WorkingMode.SHIZUKU -> shizuku.get()
-        WorkingMode.ROOT -> root.get()
+        WorkingMode.NONE -> null
+        WorkingMode.BASIC -> shizuku.get()
+        WorkingMode.FULL -> root.get() ?: shizuku.get()
     }
 
     override suspend fun exec(command: Command): CommandResult =

@@ -8,6 +8,7 @@ kotlinxSerialization = "1.13.0"
 libxposed = "102.0.0"
 shizuku = "13.1.5"
 libsu = "6.0.0"
+liquidGlass = "v0.3.0"
 androidxCore = "1.19.1"
 androidxActivity = "1.13.0"
 androidxLifecycle = "2.11.1"
@@ -28,6 +29,7 @@ shizuku-api = { module = "dev.rikka.shizuku:api", version.ref = "shizuku" }
 shizuku-provider = { module = "dev.rikka.shizuku:provider", version.ref = "shizuku" }
 libsu-core = { module = "com.github.topjohnwu.libsu:core", version.ref = "libsu" }
 libsu-service = { module = "com.github.topjohnwu.libsu:service", version.ref = "libsu" }
+liquid-glass-tab-bar = { module = "com.github.kizaki-R:LiquidGlassTabBar-Android", version.ref = "liquidGlass" }
 hilt-android = { module = "com.google.dagger:hilt-android", version.ref = "hilt" }
 hilt-compiler = { module = "com.google.dagger:hilt-android-compiler", version.ref = "hilt" }
 androidx-core-ktx = { module = "androidx.core:core-ktx", version.ref = "androidxCore" }

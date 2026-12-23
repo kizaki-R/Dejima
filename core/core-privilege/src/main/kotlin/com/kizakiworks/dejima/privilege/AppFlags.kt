@@ -136,7 +136,7 @@ class ListGuard @Inject constructor(
         fun ours(entry: SnapshotEntry) = entry.cell is SettingListItemCell && entry.target == "1"
         if (runtime.snapshots.entries.none(::ours)) return
         // A process that was just started for this has not heard from Shizuku yet.
-        if (modes.mode.value == WorkingMode.SHIZUKU) withTimeoutOrNull(5_000) { shizuku.shizukuState.first { it == ShizukuState.READY } }
+        if (modes.mode.value == WorkingMode.BASIC) withTimeoutOrNull(5_000) { shizuku.shizukuState.first { it == ShizukuState.READY } }
         environment.refresh()
         runtime.engine.reassert(::ours)
     }

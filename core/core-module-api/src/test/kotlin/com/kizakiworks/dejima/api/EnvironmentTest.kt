@@ -10,21 +10,22 @@ class EnvironmentTest {
     )
 
     @Test fun modeIsACeiling() {
-        assertEquals(setOf(Capability.APP, Capability.SECURE_SETTINGS), all.copy(mode = WorkingMode.BASIC).capabilities)
+        assertEquals(setOf(Capability.APP, Capability.SECURE_SETTINGS), all.copy(mode = WorkingMode.NONE).capabilities)
         assertEquals(
-            setOf(Capability.APP, Capability.SECURE_SETTINGS, Capability.SHELL, Capability.HOOK_SYSTEM),
-            all.copy(mode = WorkingMode.SHIZUKU).capabilities,
+            setOf(Capability.APP, Capability.SECURE_SETTINGS, Capability.SHELL),
+            all.copy(mode = WorkingMode.BASIC).capabilities,
         )
-        assertEquals(Capability.entries.toSet(), all.copy(mode = WorkingMode.ROOT).capabilities)
+        assertEquals(Capability.entries.toSet(), all.copy(mode = WorkingMode.FULL).capabilities)
     }
 
-    @Test fun rootModeWithoutGrantGivesNothing() {
-        val env = EnvironmentStatus(mode = WorkingMode.ROOT, shizuku = ShizukuState.READY, bootModuleActive = true)
-        assertEquals(setOf(Capability.APP), env.capabilities)
+    @Test fun withoutTheGrantShizukuStepsIn() {
+        val env = EnvironmentStatus(mode = WorkingMode.FULL, shizuku = ShizukuState.READY, bootModuleActive = true)
+        assertEquals(setOf(Capability.APP, Capability.SHELL), env.capabilities)
+        assertEquals(setOf(Capability.APP), env.copy(shizuku = ShizukuState.NOT_GRANTED).capabilities)
     }
 
     @Test fun connectedManagerAloneIsNotAWorkingHook() {
-        val env = all.copy(mode = WorkingMode.ROOT, systemHookLoaded = false)
+        val env = all.copy(mode = WorkingMode.FULL, systemHookLoaded = false)
         assertEquals(false, Capability.HOOK_SYSTEM in env.capabilities)
     }
 }

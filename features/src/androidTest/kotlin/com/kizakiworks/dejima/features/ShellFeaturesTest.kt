@@ -66,7 +66,7 @@ class ShellFeaturesTest {
     }
 
     private val phone = object : FeatureContext {
-        override val env = EnvironmentStatus(mode = WorkingMode.SHIZUKU, shizuku = ShizukuState.READY)
+        override val env = EnvironmentStatus(mode = WorkingMode.BASIC, shizuku = ShizukuState.READY)
         override val device = DeviceInfo(
             Build.MANUFACTURER, Build.BRAND, Build.MODEL, Build.VERSION.SDK_INT, "", "generic", "Android", null, RomRegion.UNKNOWN, 1080,
         )

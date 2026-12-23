@@ -32,7 +32,7 @@ internal fun systemFeatures(): List<Feature> = listOf(
             Way(
                 "module", R.string.way_module, setOf(Capability.ROOT, Capability.BOOT_MODULE), Risk.HIGH, needsReboot = true,
                 support = {
-                    if (it.isInstalled(ShizukuConnection.MANAGER_PACKAGE)) SupportLevel.POSSIBLE else SupportLevel.UNSUPPORTED
+                    if (it.isInstalled(ShizukuConnection.MANAGER_PACKAGE)) triedOnMagicOs11(it) else SupportLevel.UNSUPPORTED
                 },
             ) { listOf(Change(ModuleComponentCell(ModuleLayout.START_SHIZUKU), "1")) },
         ),

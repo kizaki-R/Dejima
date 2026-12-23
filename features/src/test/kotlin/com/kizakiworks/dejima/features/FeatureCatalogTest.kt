@@ -88,8 +88,8 @@ class FeatureCatalogTest {
         assertTrue(all.all { f -> f.strategies.isNotEmpty() && f.strategies.map { it.id }.toSet().size == f.strategies.size })
     }
 
-    @Test fun basicModeCanChangeNothing() {
-        val phone = Phone(env = EnvironmentStatus(mode = WorkingMode.BASIC, shizuku = ShizukuState.READY, rootGranted = true))
+    @Test fun aSecondUserCanChangeNothing() {
+        val phone = Phone(env = EnvironmentStatus(mode = WorkingMode.NONE, shizuku = ShizukuState.READY, rootGranted = true))
         assertTrue(allFeatures().all { StrategySelector.select(it, phone) == null })
     }
 
@@ -117,7 +117,7 @@ class FeatureCatalogTest {
     }
 
     @Test fun yoyoIsTurnedOffBeforeTheAssistantIsSet() = runTest {
-        val shizuku = Phone("magicos", env = EnvironmentStatus(mode = WorkingMode.SHIZUKU, shizuku = ShizukuState.READY))
+        val shizuku = Phone("magicos", env = EnvironmentStatus(mode = WorkingMode.BASIC, shizuku = ShizukuState.READY))
         val way = StrategySelector.select(feature("google_assistant"), shizuku)!!
         assertEquals(PackageStateCell("com.hihonor.magicvoice"), way.changes(shizuku).first().cell)
         // With LSPosed it can stay.
@@ -176,7 +176,7 @@ class FeatureCatalogTest {
 
     private companion object {
         val ALL = EnvironmentStatus(
-            mode = WorkingMode.ROOT, shizuku = ShizukuState.READY, rootGranted = true, hasSecureSettings = true,
+            mode = WorkingMode.FULL, shizuku = ShizukuState.READY, rootGranted = true, hasSecureSettings = true,
             bootModuleActive = true, lsposedConnected = true, systemHookLoaded = true,
         ).also { check(it.capabilities == Capability.entries.toSet()) }
     }
@@ -201,7 +201,7 @@ class FeatureCatalogTest {
     }
 
     @Test fun hidingWorksWithoutLsposed() {
-        val shizuku = Phone("coloros", env = EnvironmentStatus(mode = WorkingMode.SHIZUKU, shizuku = ShizukuState.READY))
+        val shizuku = Phone("coloros", env = EnvironmentStatus(mode = WorkingMode.BASIC, shizuku = ShizukuState.READY))
         listOf("system_hide_developer", "system_hide_accessibility").forEach {
             assertEquals("watch", StrategySelector.select(feature(it), shizuku)?.id)
             assertEquals("hook", StrategySelector.select(feature(it), Phone("coloros"))?.id)

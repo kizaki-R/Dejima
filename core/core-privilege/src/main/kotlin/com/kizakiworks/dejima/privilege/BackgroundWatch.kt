@@ -71,16 +71,17 @@ class BackgroundWatch @Inject constructor(
      * @return why it is not running although it should, or null
      */
     suspend fun sync(tasks: WatchTasks = flags.tasks): String? = lock.withLock {
-        val mode = modes.mode.value.takeIf { !tasks.isEmpty && ModeStore.isMainUser }
+        val wanted = !tasks.isEmpty && modes.mode.value != WorkingMode.NONE
+        val root = wanted && modes.mode.value == WorkingMode.FULL && Shell.isAppGrantedRoot() == true
         withContext(Dispatchers.Main) {
             // Neither may ask for access just to find out that there is nothing to stop.
-            if (mode != WorkingMode.SHIZUKU && shizuku.shizukuState.value == ShizukuState.READY) runCatching { viaShizuku.stop() }
-            if (mode != WorkingMode.ROOT && Shell.isAppGrantedRoot() == true) runCatching { viaRoot.stop() }
+            if ((!wanted || root) && shizuku.shizukuState.value == ShizukuState.READY) runCatching { viaShizuku.stop() }
+            if (!root && Shell.isAppGrantedRoot() == true) runCatching { viaRoot.stop() }
         }
         if (tasks.isEmpty) return null
-        val service = when (mode) {
-            WorkingMode.SHIZUKU -> if (shizuku.shizukuState.value == ShizukuState.READY) viaShizuku.get() else null
-            WorkingMode.ROOT -> viaRoot.get()
+        val service = when {
+            root -> viaRoot.get()
+            wanted && shizuku.shizukuState.value == ShizukuState.READY -> viaShizuku.get()
             else -> null
         }
         withContext(Dispatchers.IO) {

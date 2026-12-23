@@ -46,6 +46,10 @@ libxposed API and service                        Apache-2.0
   https://github.com/libxposed
 AndroidHiddenApiBypass, by LSPosed               Apache-2.0
   https://github.com/LSPosed/AndroidHiddenApiBypass
+LiquidGlassTabBar-Android, by kizaki-R           Apache-2.0
+  https://github.com/kizaki-R/LiquidGlassTabBar-Android
+AndroidLiquidGlass, by Kyant                     Apache-2.0
+  https://github.com/Kyant0/AndroidLiquidGlass
 AndroidX, Jetpack Compose, Material Icons        Apache-2.0
 Kotlin, kotlinx.coroutines, kotlinx.serialization Apache-2.0
 Dagger and Hilt                                  Apache-2.0

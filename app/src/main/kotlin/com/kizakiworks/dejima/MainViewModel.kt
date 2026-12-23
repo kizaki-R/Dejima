@@ -5,6 +5,7 @@ import android.content.Context
 import android.content.pm.ApplicationInfo
 import android.net.Uri
 import android.os.Process
+import android.widget.Toast
 import androidx.core.content.edit
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
@@ -44,6 +45,11 @@ import com.kizakiworks.dejima.privilege.UserChoices
 import com.kizakiworks.dejima.report.DiagnosticReport
 import com.kizakiworks.dejima.safety.ApplyReport
 import com.kizakiworks.dejima.safety.RestoreReport
+import com.kizakiworks.dejima.safety.StepOutcome
+import com.kizakiworks.dejima.ui.ThemeChoice
+import com.kizakiworks.dejima.ui.UiStyle
+import com.kizakiworks.dejima.ui.canApply
+import com.kizakiworks.dejima.ui.needsFull
 import dagger.hilt.android.lifecycle.HiltViewModel
 import dagger.hilt.android.qualifiers.ApplicationContext
 import javax.inject.Inject
@@ -61,7 +67,12 @@ data class AppEntry(val pkg: String, val label: String, val level: DisableLevel?
 
 /** What is shown on top of the current page. Only one at a time. */
 sealed interface Overlay {
-    data class Preview(val plan: Plan) : Overlay
+    /** Everything about one feature, with the steps it would take. */
+    data class Detail(val feature: Feature) : Overlay
+
+    /** A line that is not a feature, such as the state of the connection. */
+    data class More(val topic: Topic) : Overlay
+    data object UndoAll : Overlay
     data class Applied(val plan: Plan, val report: ApplyReport) : Overlay
     data class FixPreview(val plans: List<Plan>) : Overlay
     data class Fixed(val results: List<Pair<Plan, ApplyReport>>) : Overlay
@@ -72,7 +83,9 @@ sealed interface Overlay {
     data class Update(val release: Release) : Overlay
 }
 
-enum class Page { MODE, MAIN, COMMANDS, ABOUT }
+enum class Page { MODE, MAIN, COMMANDS, SETTINGS }
+
+enum class Topic { CONNECTION, LIMITS, SEARCH, MODULE, HOOKS, INSTALL, PHONE }
 
 @HiltViewModel
 class MainViewModel @Inject constructor(
@@ -96,7 +109,7 @@ class MainViewModel @Inject constructor(
 ) : ViewModel() {
     private val ui = context.getSharedPreferences("ui", Context.MODE_PRIVATE)
 
-    private val _page = MutableStateFlow(if (modes.remembered) Page.MAIN else Page.MODE)
+    private val _page = MutableStateFlow(if (modes.chosen || !ModeStore.isMainUser) Page.MAIN else Page.MODE)
     val page: StateFlow<Page> = _page.asStateFlow()
     private val _overlay = MutableStateFlow<Overlay?>(null)
     val overlay: StateFlow<Overlay?> = _overlay.asStateFlow()
@@ -104,8 +117,14 @@ class MainViewModel @Inject constructor(
     val busy: StateFlow<Boolean> = _busy.asStateFlow()
     private val _phoneFacts = MutableStateFlow<List<PhoneFact>>(emptyList())
     val phoneFacts: StateFlow<List<PhoneFact>> = _phoneFacts.asStateFlow()
-    private val _dynamicColor = MutableStateFlow(ui.getBoolean("dynamic_color", false))
-    val dynamicColor: StateFlow<Boolean> = _dynamicColor.asStateFlow()
+    private val _style = MutableStateFlow(UiStyle.of(ui.getString("style", null)))
+    val style: StateFlow<UiStyle> = _style.asStateFlow()
+    private val _theme = MutableStateFlow(ThemeChoice.of(ui.getString("theme", null)))
+    val theme: StateFlow<ThemeChoice> = _theme.asStateFlow()
+
+    /** What the feature on screen would do. Null while it is being worked out or when there is nothing to do. */
+    private val _plan = MutableStateFlow<Plan?>(null)
+    val plan: StateFlow<Plan?> = _plan.asStateFlow()
     val mode: StateFlow<WorkingMode> = modes.mode
     private val _onlyUsable = MutableStateFlow(ui.getBoolean("only_usable", false))
     val onlyUsable: StateFlow<Boolean> = _onlyUsable.asStateFlow()
@@ -127,9 +146,14 @@ class MainViewModel @Inject constructor(
     fun close() { _overlay.value = null }
     fun show(overlay: Overlay) { _overlay.value = overlay }
 
-    fun setDynamicColor(on: Boolean) {
-        ui.edit { putBoolean("dynamic_color", on) }
-        _dynamicColor.value = on
+    fun setStyle(style: UiStyle) {
+        ui.edit { putString("style", style.name) }
+        _style.value = style
+    }
+
+    fun setTheme(theme: ThemeChoice) {
+        ui.edit { putString("theme", theme.name) }
+        _theme.value = theme
     }
 
     fun setOnlyUsable(on: Boolean) {
@@ -137,10 +161,24 @@ class MainViewModel @Inject constructor(
         _onlyUsable.value = on
     }
 
-    fun chooseMode(mode: WorkingMode, remember: Boolean) {
-        modes.set(mode, remember)
-        _page.value = Page.MAIN
-        if (mode == WorkingMode.SHIZUKU) shizuku.requestPermission()
+    /** The mode whose steps the user asked for. Counts visits, so that the same wish opens them again. */
+    var wantedMode: Pair<Int, WorkingMode?> = 0 to null
+        private set
+
+    /** Opens the steps that lead to what is missing. */
+    fun showSteps(missing: Set<Capability> = emptySet()) {
+        wantedMode = wantedMode.first + 1 to WorkingMode.FULL.takeIf { needsFull(missing, mode.value) }
+        close()
+        open(Page.MODE)
+    }
+
+    /** False until the user has picked a mode for the first time. */
+    val modeChosen get() = modes.chosen
+
+    /** Stays on the page, because the steps to get the mode going are there. */
+    fun chooseMode(mode: WorkingMode) {
+        modes.set(mode)
+        if (mode == WorkingMode.BASIC) shizuku.requestPermission()
         refresh()
         viewModelScope.launch {
             refreshing?.join()
@@ -177,12 +215,39 @@ class MainViewModel @Inject constructor(
         }
     }
 
-    fun preview(id: String) = work {
-        val plan = runtime.plan(id)
-        _overlay.value = if (plan == null || plan.steps.isEmpty() && plan.restores.isEmpty()) Overlay.Message(R.string.nothing_to_do, null) else Overlay.Preview(plan)
+    fun detail(feature: Feature) {
+        _plan.value = null
+        _overlay.value = Overlay.Detail(feature)
+        work { loadPlan(feature) }
     }
 
-    fun apply(plan: Plan) = work { _overlay.value = Overlay.Applied(plan, runtime.apply(plan)) }
+    private suspend fun loadPlan(feature: Feature) {
+        val plan = if (canApply(runtime.states.value.getValue(feature.id))) runtime.plan(feature.id) else null
+        if ((_overlay.value as? Overlay.Detail)?.feature == feature) _plan.value = plan
+    }
+
+    fun apply(plan: Plan) = work {
+        val report = runtime.apply(plan)
+        // A plain success shows on the page itself.
+        if (report.isSuccess && !plan.strategy.needsReboot && report.steps.none { it.outcome == StepOutcome.UNVERIFIED }) {
+            close()
+            say(R.string.applied_done)
+        } else {
+            _overlay.value = Overlay.Applied(plan, report)
+        }
+    }
+
+    private fun say(text: Int) = Toast.makeText(context, text, Toast.LENGTH_SHORT).show()
+
+    private fun show(report: RestoreReport) {
+        val waits = report.steps.map { it.entry.owner }.any { id -> runtime.features.any { f -> f.id == id && f.strategies.any { it.needsReboot } } }
+        if (report.isSuccess && !waits) {
+            close()
+            say(R.string.restore_done)
+        } else {
+            _overlay.value = Overlay.Restored(report)
+        }
+    }
 
     /** Everything that is open, harmless and possible right now. */
     fun previewFix() = work {
@@ -193,13 +258,13 @@ class MainViewModel @Inject constructor(
 
     fun applyAll(plans: List<Plan>) = work { _overlay.value = Overlay.Fixed(plans.map { it to runtime.apply(it) }) }
 
-    fun undo(id: String) = work { _overlay.value = Overlay.Restored(runtime.rollback(id)) }
+    fun undo(id: String) = work { show(runtime.rollback(id)) }
 
-    fun undoAll() = work { _overlay.value = Overlay.Restored(runtime.rollbackAll()) }
+    fun undoAll() = work { show(runtime.rollbackAll()) }
 
     /** Overwrite what the user changed after Dejima did. */
     fun undoAnyway(ids: Set<String>) = work {
-        _overlay.value = Overlay.Restored(RestoreReport(ids.flatMap { runtime.rollback(it, force = true).steps }))
+        show(RestoreReport(ids.flatMap { runtime.rollback(it, force = true).steps }))
     }
 
     /** Keep the values the user set by hand and stop tracking them. */
@@ -213,15 +278,18 @@ class MainViewModel @Inject constructor(
 
     fun setOption(feature: Feature, key: String, value: String) = work {
         choices.setOption(feature.id, key, value)
+        _plan.value = null
         runtime.refresh(feature.id)
+        loadPlan(feature)
     }
 
     fun chooseWay(feature: Feature, way: String) = setOption(feature, StrategySelector.OPTION, way)
 
     fun setSelection(feature: Feature, apps: Set<String>) = work {
         choices.setSelection(feature.selectionKey, apps)
-        close()
         runtime.features.filter { it.selectionKey == feature.selectionKey }.forEach { runtime.refresh(it.id) }
+        // The next step is to look at what this would change.
+        if (canApply(runtime.states.value.getValue(feature.id))) detail(feature) else close()
     }
 
     val isMainUser get() = ModeStore.isMainUser

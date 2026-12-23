@@ -1,0 +1,90 @@
+package com.kizakiworks.dejima
+
+import com.kizakiworks.dejima.api.Capability
+import com.kizakiworks.dejima.api.Feature
+import com.kizakiworks.dejima.api.FeatureCategory
+import com.kizakiworks.dejima.api.Health
+import com.kizakiworks.dejima.api.HealthState
+import com.kizakiworks.dejima.api.Risk
+import com.kizakiworks.dejima.api.Strategy
+import com.kizakiworks.dejima.api.SupportLevel
+import com.kizakiworks.dejima.api.WorkingMode
+import com.kizakiworks.dejima.privilege.FeatureState
+import com.kizakiworks.dejima.privilege.StrategyInfo
+import com.kizakiworks.dejima.ui.Place
+import com.kizakiworks.dejima.ui.ThemeChoice
+import com.kizakiworks.dejima.ui.UiStyle
+import com.kizakiworks.dejima.ui.canApply
+import com.kizakiworks.dejima.ui.needsFull
+import com.kizakiworks.dejima.ui.pending
+import com.kizakiworks.dejima.ui.placeOf
+import com.kizakiworks.dejima.ui.shelves
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertTrue
+import org.junit.Test
+
+class RowsTest {
+    private class Item(override val partOfCheckup: Boolean) : Feature {
+        override val id = "x"
+        override val category = FeatureCategory.PUSH
+        override val titleRes = 0
+        override val descriptionRes = 0
+        override val strategies = emptyList<Strategy>()
+    }
+
+    private val basic = Item(true)
+    private val extra = Item(false)
+
+    private fun way(vararg missing: Capability, support: SupportLevel = SupportLevel.VERIFIED) = StrategyInfo("w", 0, support, Risk.LOW, false, missing.toSet())
+    private fun state(health: HealthState, way: StrategyInfo? = way(), applied: Boolean = false) = FeatureState(Health(health), way, applied = applied)
+
+    @Test fun onlyTheCheckupTurnsAnOpenItemIntoAProblem() {
+        assertEquals(Place.ATTENTION, placeOf(basic, state(HealthState.CRITICAL)))
+        assertEquals(Place.OFF, placeOf(extra, state(HealthState.WARNING)))
+    }
+
+    @Test fun aProblemStaysOneWhenItCannotBeFixedYet() {
+        assertEquals(Place.ATTENTION, placeOf(basic, state(HealthState.WARNING, way(Capability.ROOT))))
+        assertEquals(Place.LOCKED, placeOf(extra, state(HealthState.WARNING, way(Capability.ROOT))))
+    }
+
+    @Test fun whatWasAppliedStaysInUseUntilItStopsWorking() {
+        assertEquals(Place.APPLIED, placeOf(extra, state(HealthState.HEALTHY, applied = true)))
+        // Nothing can be read without the access it was applied with, but it is still in place.
+        assertEquals(Place.APPLIED, placeOf(extra, state(HealthState.UNKNOWN, way(Capability.SHELL), true)))
+        assertEquals(Place.ATTENTION, placeOf(extra, state(HealthState.WARNING, applied = true)))
+        assertEquals(Place.APPLIED, placeOf(extra, state(HealthState.WARNING, applied = true).copy(rebootPending = true)))
+        assertEquals(Place.ATTENTION, placeOf(extra, state(HealthState.HEALTHY, applied = true).copy(leftOver = true)))
+    }
+
+    @Test fun nothingIsOfferedThatCannotBeDone() {
+        assertTrue(canApply(state(HealthState.WARNING)))
+        assertFalse(canApply(state(HealthState.WARNING, way(Capability.ROOT))))
+        assertFalse(canApply(state(HealthState.WARNING, way(support = SupportLevel.UNSUPPORTED))))
+        assertFalse(canApply(state(HealthState.WARNING).copy(needsSelection = true)))
+        assertFalse(canApply(state(HealthState.HEALTHY)))
+        assertFalse(canApply(state(HealthState.WARNING).copy(rebootPending = true)))
+        assertTrue(canApply(state(HealthState.HEALTHY, applied = true).copy(leftOver = true)))
+        assertFalse(canApply(FeatureState()))
+        assertTrue(FeatureState().pending)
+    }
+
+    @Test fun everyLookShowsEveryFeatureOnce() = UiStyle.entries.forEach { style ->
+        assertEquals(Place.entries.sorted(), shelves(style).flatMap { it.places }.sorted())
+    }
+
+    @Test fun onlyTheBasicModeCanBeTooSmall() {
+        assertTrue(needsFull(setOf(Capability.HOOK_SYSTEM), WorkingMode.BASIC))
+        assertFalse(needsFull(setOf(Capability.SHELL), WorkingMode.BASIC))
+        assertFalse(needsFull(setOf(Capability.HOOK_SYSTEM), WorkingMode.FULL))
+    }
+
+    @Test fun anUnknownStyleFallsBackToTheDefault() {
+        assertEquals(UiStyle.GLASS, UiStyle.of(null))
+        assertEquals(UiStyle.GLASS, UiStyle.of("OLD"))
+        assertEquals(UiStyle.LIST, UiStyle.of("LIST"))
+        assertEquals(ThemeChoice.SYSTEM, ThemeChoice.of(null))
+        assertEquals(ThemeChoice.DARK, ThemeChoice.of("DARK"))
+    }
+}

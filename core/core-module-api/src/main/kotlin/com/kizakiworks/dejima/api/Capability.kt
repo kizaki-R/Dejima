@@ -1,7 +1,16 @@
 package com.kizakiworks.dejima.api
 
-/** What the user picked on the mode screen. Only drives UI and the capability ceiling. */
-enum class WorkingMode { BASIC, SHIZUKU, ROOT }
+/** How far Dejima may go. The user picks one of the last two; what the phone really allows is worked out from there. */
+enum class WorkingMode {
+    /** A copy in a work profile or second space, which can only look. */
+    NONE,
+
+    /** Shizuku, without root. */
+    BASIC,
+
+    /** Root and LSPosed. */
+    FULL,
+}
 
 /**
  * What the app can actually do right now.
@@ -28,7 +37,7 @@ enum class RootProvider(val displayName: String) {
 enum class ShizukuState { NOT_INSTALLED, NOT_RUNNING, NOT_GRANTED, READY }
 
 data class EnvironmentStatus(
-    val mode: WorkingMode = WorkingMode.BASIC,
+    val mode: WorkingMode = WorkingMode.NONE,
     val shizuku: ShizukuState = ShizukuState.NOT_INSTALLED,
     /** UID the Shizuku server runs as; 0 when it was started with root. */
     val shizukuUid: Int? = null,
@@ -45,16 +54,13 @@ data class EnvironmentStatus(
         add(Capability.APP)
         if (hasSecureSettings) add(Capability.SECURE_SETTINGS)
         val shizukuReady = shizuku == ShizukuState.READY
-        when (mode) {
-            WorkingMode.BASIC -> Unit
-            // A root-started Shizuku is still treated as shell here: the user did not choose root mode.
-            WorkingMode.SHIZUKU -> if (shizukuReady) add(Capability.SHELL)
-            WorkingMode.ROOT -> if (rootGranted) {
-                add(Capability.SHELL)
-                add(Capability.ROOT)
-                if (bootModuleActive) add(Capability.BOOT_MODULE)
-            }
+        val root = mode == WorkingMode.FULL && rootGranted
+        // Until root is there, Shizuku covers what it can. One that was started with root still counts as shell.
+        if (mode != WorkingMode.NONE && (root || shizukuReady)) add(Capability.SHELL)
+        if (root) {
+            add(Capability.ROOT)
+            if (bootModuleActive) add(Capability.BOOT_MODULE)
         }
-        if (mode != WorkingMode.BASIC && lsposedConnected && systemHookLoaded) add(Capability.HOOK_SYSTEM)
+        if (mode == WorkingMode.FULL && lsposedConnected && systemHookLoaded) add(Capability.HOOK_SYSTEM)
     }
 }
