@@ -20,6 +20,7 @@ import com.kizakiworks.dejima.api.PackageSuspendCell
 import com.kizakiworks.dejima.api.RoleCell
 import com.kizakiworks.dejima.api.RomRegion
 import com.kizakiworks.dejima.api.SettingCell
+import com.kizakiworks.dejima.api.SettingListItemCell
 import com.kizakiworks.dejima.api.ShizukuState
 import com.kizakiworks.dejima.api.StrategySelector
 import com.kizakiworks.dejima.api.SupportLevel
@@ -137,7 +138,26 @@ class FeatureCatalogTest {
         assertEquals(R.string.google_navigation_yoyo, feature.diagnose(phone(on, yoyo = true))?.detailRes)
         assertEquals(null, feature.diagnose(phone(on, yoyo = false)))
         assertEquals(R.string.google_navigation_hidden, feature.diagnose(phone(on + (secure("display_indicator") to "0"), yoyo = false))?.detailRes)
-        assertEquals(null, StrategySelector.select(feature, Phone("hyperos")))
+        assertEquals(null, StrategySelector.select(feature, Phone("coloros")))
+    }
+
+    @Test fun hyperOsGivesUpItsOwnAnswerToTheNavigationBar() = runTest {
+        val feature = feature("google_navigation")
+        val way = StrategySelector.select(feature, Phone("hyperos"))!!
+        assertEquals("touch", way.id)
+        // Frozen, the Google app would not answer.
+        listOf("google_navigation", "google_assistant").forEach { id ->
+            val cells = StrategySelector.select(feature(id), Phone("hyperos"))!!.changes(Phone("hyperos")).map { it.cell }
+            assertTrue(id, cells.any { it is SettingListItemCell && it.item == Google.APP })
+        }
+        assertEquals("none", way.changes(Phone("hyperos")).single { it.cell == secure("NavLongPress") }.target)
+        val on = mapOf<Cell, String?>(AppFlagCell(AppFlags.NAVIGATION_SEARCH) to "1", secure("voice_interaction_service") to Google.VOICE)
+        assertEquals(null, feature.diagnose(Phone("hyperos", values = on)))
+        assertEquals(
+            R.string.google_navigation_assistant,
+            feature.diagnose(Phone("hyperos", values = on + (secure("voice_interaction_service") to "com.miui.voiceassist/.Any")))?.detailRes,
+        )
+        assertEquals(R.string.google_navigation_hidden, feature.diagnose(Phone("hyperos", values = on + (global("hide_gesture_line") to "1")))?.detailRes)
     }
 
     @Test fun rootModuleIsSuggestedBeforeLsposed() {

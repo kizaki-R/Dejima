@@ -37,7 +37,7 @@ The app comes in four looks, each light and dark: Ocean (the default), Minimal, 
 | Remove the mainland marker that Google apps look for | | ✓ | ✓ |
 | Google as the assistant, also on the power key | ✓ | ✓ | ✓ |
 | Circle to Search | ✓ | ✓ | |
-| Hold the navigation bar for Circle to Search (HONOR) | ✓ | ✓ | ✓ |
+| Hold the navigation bar for Circle to Search (HONOR, Xiaomi) | ✓ | ✓ | ✓ |
 | Open Gemini, ChatGPT or another assistant when the brand's own is called | ✓ | ✓ | |
 | Google text to speech | ✓ | ✓ | |
 | Switch off preinstalled apps | ✓ | ✓ | |
@@ -52,11 +52,11 @@ Dejima shows for each feature whether a feature uses standard Android, may work 
 
 ## State of testing
 
-This is an early version. The standard Android features and the root module were tested on the Android emulator (13 and 16). The LSPosed functions that do not depend on a brand were tested there too (Android 16, KernelSU, LSPosed 2.2.1). On a real phone, an HONOR WIN RT2 with MagicOS 11, the parts that need Shizuku, the root module and several LSPosed functions were tried: removing the mainland marker, keeping Google as the assistant, holding the navigation bar or the power key, and hiding developer options. On a REDMI K90 Ultra with the mainland HyperOS 4, only the Shizuku mode was tried: Google as the assistant, holding the power key, replacing the brand's assistant, hiding developer notices and developer options, the background and language settings of single apps, and the network tools. HyperOS 4 refuses to disable preinstalled apps through Shizuku, so they are frozen there instead. **Holding the notification connection through a night, and most of what is made for other brands, has not been confirmed on real phones yet.** They come from reading the work of others and are marked “May work, not tested here” in the app. Reports are very welcome.
+This is an early version. The standard Android features and the root module were tested on the Android emulator (13 and 16). The LSPosed functions that do not depend on a brand were tested there too (Android 16, KernelSU, LSPosed 2.2.1). On a real phone, an HONOR WIN RT2 with MagicOS 11, the parts that need Shizuku, the root module and several LSPosed functions were tried: removing the mainland marker, keeping Google as the assistant, holding the navigation bar or the power key, and hiding developer options. On a REDMI K90 Ultra with the mainland HyperOS 4, only the Shizuku mode was tried: Google as the assistant, holding the navigation bar or the power key, replacing the brand's assistant, hiding developer notices and developer options, the background and language settings of single apps, and the network tools. HyperOS 4 refuses to disable preinstalled apps through Shizuku, so they are frozen there instead. **Holding the notification connection through a night, and most of what is made for other brands, has not been confirmed on real phones yet.** They come from reading the work of others and are marked “May work, not tested here” in the app. Reports are very welcome.
 
 | System | Recognised | Brand specific changes |
 |---|:-:|---|
-| Xiaomi HyperOS | ✓ | Autostart, protection from freezing, delivery of notifications, power key |
+| Xiaomi HyperOS | ✓ | Autostart, protection from freezing, delivery of notifications, power key, navigation bar |
 | OPPO, OnePlus, realme (ColorOS and relatives) | ✓ | Protection from freezing, delivery of notifications, power key |
 | vivo OriginOS | ✓ | Power key |
 | HONOR MagicOS | ✓ | Protection from freezing, assistant, navigation bar |

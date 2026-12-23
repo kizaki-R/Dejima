@@ -21,7 +21,7 @@ import kotlin.system.exitProcess
 
 /** Lives in the Shizuku or root process, so it keeps working after the phone has closed the app. */
 open class BackgroundWatchImpl internal constructor(private val context: Context, private val ownerUid: Int) : IBackgroundWatch.Stub() {
-    private var navigation: LogFollower? = null
+    private var navigation: Watcher? = null
     private var opened: LogFollower? = null
     private var openedApps: OpenedApps? = null
     private var traces: DeveloperTraces? = null
@@ -91,7 +91,11 @@ open class BackgroundWatchImpl internal constructor(private val context: Context
             (handover ?: AssistantHandover(context, ::leaveIfReplaced, ::run).also { handover = it }).configure(assistants.toSet(), assistantTarget)
         }
         if (navigation && this.navigation?.isAlive != true) {
-            this.navigation = LogFollower("navigation", ::navigationCommand) { if (HonorNavigation.isHeld(it)) onHeld() }
+            this.navigation = if (Build.MANUFACTURER.equals("HONOR", ignoreCase = true)) {
+                LogFollower("navigation", ::navigationCommand) { if (HonorNavigation.isHeld(it)) onHeld() }
+            } else {
+                HeldTouch({ TouchScreen.parse(run(listOf("getevent", "-lp")).orEmpty()) }) { x, y -> if (isOnBar(x, y)) onHeld() }
+            }
         } else if (!navigation) {
             this.navigation?.stop()
             this.navigation = null
@@ -157,6 +161,10 @@ open class BackgroundWatchImpl internal constructor(private val context: Context
     private val systemUiUid by lazy { context.packageManager.getPackageUid(HonorNavigation.SYSTEM_UI, 0) }
 
     private fun navigationCommand() = HonorNavigation.logCommand(systemUiUid, System.currentTimeMillis())
+
+    /** Asked anew each time, because apps hide the bar and phones are turned. */
+    private fun isOnBar(x: Float, y: Float) =
+        run(listOf("dumpsys", "window", "displays"))?.let(NavigationBar::parse)?.isHeldAt(x, y) == true
 
     private fun onHeld() {
         leaveIfReplaced()

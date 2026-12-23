@@ -40,8 +40,10 @@
     <string name="google_handover_missing">尚未安装所选的助理：</string>
     <string name="option_target">改为打开</string>
     <string name="google_navigation_title">长按导航条启动圈定即搜</string>
-    <string name="google_navigation_text">长按底部导航条时改为打开圈定即搜，取代手机品牌的助理。目前只支持荣耀 MagicOS。请先将 Google 设为助理。未使用 LSPosed 时，会有一个小程序在后台运行；重启后，等 Shizuku 或 Root 可用时就会恢复。</string>
+    <string name="google_navigation_text">长按底部导航条时改为打开圈定即搜，取代手机品牌的助理。目前只支持荣耀 MagicOS 与小米 HyperOS。请先将 Google 设为助理。未使用 LSPosed 时，会有一个小程序在后台运行；重启后，等 Shizuku 或 Root 可用时就会恢复。</string>
     <string name="google_navigation_yoyo">YOYO 仍在启用，会抢先响应。请先用“停用 YOYO”的方式将 Google 设为助理。</string>
+    <string name="google_navigation_assistant">当前的助理不是 Google，因此无法打开。请先将 Google 设为助理。</string>
+    <string name="google_navigation_touch">为了知道你按住了导航条，Dejima 会在后台读取屏幕的触摸位置。只用于这项判断，不会保存或发送。</string>
     <string name="google_navigation_hidden">导航条目前隐藏，无法长按。请在手机的系统导航设置中开启显示。</string>
     <string name="google_tts_title">使用 Google 语音输出</string>
     <string name="google_tts_text">将 Google 设为朗读文字的语音引擎。</string>

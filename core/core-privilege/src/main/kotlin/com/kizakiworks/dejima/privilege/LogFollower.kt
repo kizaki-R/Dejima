@@ -9,14 +9,14 @@ import java.util.Locale
 import kotlin.concurrent.thread
 
 /** Reads new lines of the system log until it is stopped. The program that delivers them may end at any time. */
-internal class LogFollower(private val name: String, private val command: () -> List<String>, private val onLine: (String) -> Unit) {
+internal class LogFollower(private val name: String, private val command: () -> List<String>, private val onLine: (String) -> Unit) : Watcher {
     @Volatile private var running = true
     @Volatile private var reader: Process? = null
     private val worker = thread(name = "dejima-$name", isDaemon = true) { run() }
 
-    val isAlive get() = running && worker.isAlive
+    override val isAlive get() = running && worker.isAlive
 
-    fun stop() {
+    override fun stop() {
         running = false
         reader?.destroy()
         worker.interrupt()

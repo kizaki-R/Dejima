@@ -16,10 +16,12 @@ import com.kizakiworks.dejima.api.OptionSpec
 import com.kizakiworks.dejima.api.PackageStateCell
 import com.kizakiworks.dejima.api.Risk
 import com.kizakiworks.dejima.api.RoleCell
+import com.kizakiworks.dejima.api.SettingListItemCell
 import com.kizakiworks.dejima.api.SupportLevel
 import com.kizakiworks.dejima.api.WatchAppCell
 import com.kizakiworks.dejima.api.WatchList
 import com.kizakiworks.dejima.prefs.HookFlags
+import com.kizakiworks.dejima.prefs.ListSetting
 import com.kizakiworks.dejima.privilege.AppFlags
 import com.kizakiworks.dejima.privilege.HonorNavigation
 import com.kizakiworks.dejima.rootmodule.ModuleLayout
@@ -117,7 +119,16 @@ internal fun googleFeatures(): List<Feature> = listOf(
         diagnose = { ctx ->
             val on = (ctx.read(AppFlagCell(AppFlags.NAVIGATION_SEARCH)) as? CellRead.Known)?.value == "1"
             when {
-                !on || ctx.device.romId != "magicos" -> null
+                !on -> null
+                ctx.device.romId == "hyperos" -> when {
+                    // Circle to Search belongs to the Google app, and whoever is the assistant is asked for it.
+                    (ctx.read(secure("voice_interaction_service")) as? CellRead.Known)?.value != Google.VOICE ->
+                        Health(HealthState.WARNING, detailRes = R.string.google_navigation_assistant)
+                    (ctx.read(global("hide_gesture_line")) as? CellRead.Known)?.value == "1" ->
+                        Health(HealthState.WARNING, detailRes = R.string.google_navigation_hidden)
+                    else -> null
+                }
+                ctx.device.romId != "magicos" -> null
                 // YOYO answers the press as long as it is on.
                 ctx.hasService(YOYO_SERVICE) -> Health(HealthState.WARNING, detailRes = R.string.google_navigation_yoyo)
                 (ctx.read(secure("display_indicator")) as? CellRead.Known)?.value == "0" ->
@@ -132,6 +143,22 @@ internal fun googleFeatures(): List<Feature> = listOf(
             ) { listOf(Change(HookFlagCell(HookFlags.NAVIGATION_SEARCH), "1")) },
             Way("watch", R.string.way_watch, setOf(Capability.SHELL), Risk.MEDIUM, support = ::triedYoyoSupport) {
                 listOf(Change(AppFlagCell(AppFlags.NAVIGATION_SEARCH), "1"))
+            },
+            /*
+             * HyperOS lets its home screen answer the press. It could open Circle to Search itself, but only with a
+             * system service that mainland versions lack, so its own answer is switched off and Dejima gives one.
+             */
+            Way(
+                "touch", R.string.way_watch, setOf(Capability.SHELL), Risk.MEDIUM, warningRes = R.string.google_navigation_touch,
+                support = {
+                    when {
+                        it.device.romId != "hyperos" || !it.hasService(Google.VOICE) -> SupportLevel.UNSUPPORTED
+                        it.seenOnHyperOs4() -> SupportLevel.VERIFIED
+                        else -> SupportLevel.POSSIBLE
+                    }
+                },
+            ) { ctx ->
+                keepAwake(ctx) + Change(secure("NavLongPress"), "none") + Change(AppFlagCell(AppFlags.NAVIGATION_SEARCH), "1")
             },
         ),
     ),
@@ -233,4 +260,10 @@ private suspend fun assistant(ctx: FeatureContext): List<Change> = buildList {
     listOf("assist_structure_enabled", "assist_screenshot_enabled").forEach { key ->
         if ((ctx.read(secure(key)) as? CellRead.Known)?.value != null) add(Change(secure(key), "1"))
     }
+    addAll(keepAwake(ctx))
 }
+
+/** HyperOS freezes even the current assistant a few seconds after its last use, and then it answers nobody. */
+private fun keepAwake(ctx: FeatureContext): List<Change> = if (ctx.device.romId != "hyperos") emptyList() else listOf(
+    Change(SettingListItemCell(system(ListSetting.HYPEROS_NO_FREEZE), Google.APP), "1"), Change(AppFlagCell(AppFlags.LIST_GUARD), "1"),
+)
