@@ -6,6 +6,7 @@ import android.app.job.JobScheduler
 import android.app.job.JobService
 import android.content.ComponentName
 import android.content.Context
+import android.os.PersistableBundle
 import com.kizakiworks.dejima.api.Capability
 import com.kizakiworks.dejima.api.Command
 import com.kizakiworks.dejima.api.ShizukuState
@@ -29,6 +30,9 @@ import javax.inject.Singleton
 /** Shizuku does not wake the apps that wait for it when it starts, so background work has to be tried again. */
 internal fun mustWait(tasks: WatchTasks, mode: WorkingMode, capabilities: Set<Capability>) =
     !tasks.isEmpty && mode != WorkingMode.NONE && Capability.SHELL !in capabilities
+
+/** Half a minute more after every attempt, which stays well below what Android allows an app that is hardly ever opened. */
+internal fun retryDelay(attempt: Int) = if (attempt <= 0) 1_000L else attempt * 30_000L
 
 /** Housekeeping after a start, and again as soon as Shizuku or root becomes available. */
 @Singleton
@@ -120,8 +124,8 @@ class MaintenanceJob : JobService() {
             } catch (_: Exception) {
                 false
             }
-            // Waits longer after every attempt.
-            jobFinished(params, !done)
+            jobFinished(params, false)
+            if (!done) plan(this@MaintenanceJob, params.extras.getInt(ATTEMPT) + 1)
         }
         return true
     }
@@ -133,14 +137,21 @@ class MaintenanceJob : JobService() {
 
     companion object {
         private const val JOB_ID = 4202
+        private const val ATTEMPT = "attempt"
 
         fun schedule(context: Context) {
             val scheduler = context.getSystemService(JobScheduler::class.java)
             // Phones announce a start twice, before and after the first unlock. A second request would stop the first.
             if (scheduler.getPendingJob(JOB_ID) != null) return
-            scheduler.schedule(
-                JobInfo.Builder(JOB_ID, ComponentName(context, MaintenanceJob::class.java))
-                    .setMinimumLatency(1_000).setBackoffCriteria(30_000, JobInfo.BACKOFF_POLICY_LINEAR).build(),
+            plan(context, 0)
+        }
+
+        /** Not left to the retry of the system: that one has no deadline and may wait half an hour for other jobs. */
+        private fun plan(context: Context, attempt: Int) {
+            val delay = retryDelay(attempt)
+            context.getSystemService(JobScheduler::class.java).schedule(
+                JobInfo.Builder(JOB_ID, ComponentName(context, MaintenanceJob::class.java)).setMinimumLatency(delay).setOverrideDeadline(delay)
+                    .setExtras(PersistableBundle().apply { putInt(ATTEMPT, attempt) }).build(),
             )
         }
     }

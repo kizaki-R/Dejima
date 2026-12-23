@@ -88,12 +88,13 @@ class StartReminderJob : JobService() {
 
     companion object {
         private const val JOB_ID = 4203
+        private const val WAIT_MS = 180_000L
 
         fun schedule(context: Context) {
             val scheduler = context.getSystemService(JobScheduler::class.java)
             if (scheduler.getPendingJob(JOB_ID) != null) return
             scheduler.schedule(
-                JobInfo.Builder(JOB_ID, ComponentName(context, StartReminderJob::class.java)).setMinimumLatency(180_000).setOverrideDeadline(600_000).build(),
+                JobInfo.Builder(JOB_ID, ComponentName(context, StartReminderJob::class.java)).setMinimumLatency(WAIT_MS).setOverrideDeadline(WAIT_MS).build(),
             )
         }
     }
