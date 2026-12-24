@@ -78,7 +78,8 @@ internal fun FeatureContext.brandSupport(vararg roms: String): SupportLevel = wh
 internal fun triedOnMagicOs11(ctx: FeatureContext) = if (ctx.seenOnMagicOs11()) SupportLevel.VERIFIED else SupportLevel.POSSIBLE
 
 /** For ways that were tried on every phone Dejima was tested with. */
-internal fun triedOnBoth(ctx: FeatureContext) = if (ctx.seenOnMagicOs11() || ctx.seenOnHyperOs4()) SupportLevel.VERIFIED else SupportLevel.POSSIBLE
+internal fun triedOnAll(ctx: FeatureContext) =
+    if (ctx.seenOnMagicOs11() || ctx.seenOnHyperOs4() || ctx.seenOnColorOs16()) SupportLevel.VERIFIED else SupportLevel.POSSIBLE
 
 /** Ways that were tried on a phone with exactly this system. */
 internal fun FeatureContext.seenOnMagicOs11() = device.romId == "magicos" && "11.0.0" in device.romVersion.orEmpty()

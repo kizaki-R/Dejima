@@ -112,7 +112,7 @@ internal fun googleFeatures(): List<Feature> = listOf(
                 support = {
                     when {
                         it.device.romId !in setOf("hyperos", "coloros", "originos") || !it.hasService(Google.VOICE) -> SupportLevel.UNSUPPORTED
-                        it.seenOnHyperOs4() -> SupportLevel.VERIFIED
+                        it.seenOnHyperOs4() || it.seenOnColorOs16() -> SupportLevel.VERIFIED
                         else -> SupportLevel.POSSIBLE
                     }
                 },
@@ -245,7 +245,7 @@ private val CORE = listOf(Google.GMS, Google.GSF, Google.PLAY)
 
 private fun markerSupport(ctx: FeatureContext) =
     // Once removed the marker is gone, which must not hide the switch that removed it.
-    if (ctx.hasSystemFeature(Google.CN_MARKER) || markerReturns(ctx)) triedOnBoth(ctx) else SupportLevel.NOT_NEEDED
+    if (ctx.hasSystemFeature(Google.CN_MARKER) || markerReturns(ctx)) triedOnAll(ctx) else SupportLevel.NOT_NEEDED
 
 /** Undone, but the list of features was made when the phone started. */
 private fun markerReturns(ctx: FeatureContext) = ctx.undoneSinceStart("google_region")

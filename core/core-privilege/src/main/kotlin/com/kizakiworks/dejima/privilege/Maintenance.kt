@@ -9,11 +9,15 @@ import android.content.Context
 import android.os.PersistableBundle
 import android.os.Process
 import com.kizakiworks.dejima.api.Capability
+import com.kizakiworks.dejima.api.CellRead
 import com.kizakiworks.dejima.api.Command
+import com.kizakiworks.dejima.api.SettingCell
+import com.kizakiworks.dejima.api.SettingsNamespace
 import com.kizakiworks.dejima.api.ShizukuState
 import com.kizakiworks.dejima.api.WorkingMode
 import com.kizakiworks.dejima.prefs.HookContract
 import com.kizakiworks.dejima.safety.RestoreOutcome
+import com.kizakiworks.dejima.safety.SnapshotEntry
 import dagger.hilt.android.AndroidEntryPoint
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
@@ -43,6 +47,15 @@ internal fun startsAfresh(mode: WorkingMode, state: ShizukuState, screens: Int) 
 
 /** Half a minute more after every attempt, which stays well below what Android allows an app that is hardly ever opened. */
 internal fun retryDelay(attempt: Int) = if (attempt <= 0) 1_000L else attempt * 30_000L
+
+/**
+ * Without a speech recogniser Android forgets the assistant with every start, but only in this one setting. Any other
+ * value means that somebody picked another assistant, and that is left alone.
+ */
+internal fun wasForgotten(entry: SnapshotEntry, now: CellRead) =
+    entry.cell == ASSISTANT_SERVICE && !entry.target.isNullOrEmpty() && now is CellRead.Known && now.value.isNullOrEmpty()
+
+private val ASSISTANT_SERVICE = SettingCell(SettingsNamespace.SECURE, "voice_interaction_service")
 
 /** Housekeeping after a start, and again as soon as Shizuku or root becomes available. */
 @Singleton
@@ -100,6 +113,7 @@ class Maintenance @Inject constructor(
         if (Capability.SHELL in env.capabilities) {
             reminder.dismiss()
             runCatching { guard.complete() }
+            runCatching { restoreAssistant() }
         }
         flags.armListGuard()
         // Also stops it when the mode no longer allows it.
@@ -110,6 +124,11 @@ class Maintenance @Inject constructor(
         }
         reopen()
         !runtime.engine.hasTransientLeftOver() && !mustWait(flags.tasks, env.mode, env.capabilities)
+    }
+
+    private suspend fun restoreAssistant() {
+        val now = runtime.context.read(ASSISTANT_SERVICE)
+        runtime.engine.reassert { wasForgotten(it, now) }
     }
 
     /** An update that needed no confirmation closes the app without a word. */

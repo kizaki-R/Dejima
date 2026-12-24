@@ -32,7 +32,7 @@
     <string name="google_assistant_yoyo_warning">HONOR\'s YOYO assistant takes this setting back at once, so it has to be turned off. YOYO and what builds on it, such as AI call features, will not work until you undo this.</string>
     <string name="google_assistant_title">Make Google the assistant</string>
     <string name="google_assistant_text">Sets every place where Android stores the assistant, not only the visible one. Also needed for Circle to Search.</string>
-    <string name="google_assistant_restart">After a restart the phone goes back to its own assistant, because Google’s app “Speech Recognition &amp; Synthesis” is missing. Install it from the Play Store, then apply this again:</string>
+    <string name="google_assistant_restart">Android clears this setting at every restart, because Google’s app “Speech Recognition &amp; Synthesis” is missing. Dejima sets it again once Shizuku or root is available. To keep it for good, install the app from the Play Store, then apply this again:</string>
     <string name="google_power_title">Hold the power key for the assistant</string>
     <string name="google_power_text">Opens the default assistant instead of the brand\'s own one. Shutting down and emergency gestures stay as they are.</string>
     <string name="google_power_watch">Dejima watches the system log for the power key in the background, ends the brand\'s assistant and opens Google. The brand\'s assistant may show for a moment.</string>
@@ -43,7 +43,7 @@
     <string name="google_handover_missing">The chosen assistant is not installed:</string>
     <string name="option_target">Open instead</string>
     <string name="google_navigation_title">Hold the navigation bar for Circle to Search</string>
-    <string name="google_navigation_text">Holding the bar at the bottom opens Circle to Search instead of the brand\'s own assistant. For now this works on HONOR phones with MagicOS and Xiaomi phones with HyperOS, and OPPO, OnePlus and realme phones only. Make Google the assistant first. Without LSPosed, a small part keeps running in the background, and after a restart it works again once Shizuku or root is available.</string>
+    <string name="google_navigation_text">Holding the bar at the bottom opens Circle to Search instead of the brand\'s own assistant. For now this works only on HONOR phones with MagicOS, Xiaomi phones with HyperOS, and OPPO, OnePlus and realme phones. Make Google the assistant first. Without LSPosed, a small part keeps running in the background, and after a restart it works again once Shizuku or root is available.</string>
     <string name="google_navigation_yoyo">YOYO is still on and answers instead. Make Google the assistant with the way that turns off YOYO.</string>
     <string name="google_navigation_assistant">Google is not the assistant at the moment, so nothing can open. Make Google the assistant first.</string>
     <string name="google_navigation_touch">To notice that you hold the bar, Dejima reads in the background where the screen is touched. It uses this for nothing else and does not store or send it.</string>

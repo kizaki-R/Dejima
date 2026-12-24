@@ -53,11 +53,13 @@ class BootGuard(private val file: File, private val bootId: String, private val 
         read()?.let { write(it.copy(finished = true)) }
     }
 
-    /** Nothing crashed for a long time, so earlier failures no longer count. */
+    /**
+     * Nothing crashed for a long time, so earlier failures no longer count. Neither does the next start with the same
+     * boot id: people with a temporary root restart only the Android part, and that is not a crash.
+     */
     @Synchronized
     fun onStable() {
-        val state = read() ?: return
-        if (state.failures > 0) write(state.copy(failures = 0))
+        read()?.let { write(it.copy(bootId = ANY_BOOT, failures = 0)) }
     }
 
     /** For other processes: whether system_server has already given up on the hooks. */
@@ -80,6 +82,7 @@ class BootGuard(private val file: File, private val bootId: String, private val 
 
     companion object {
         const val PATH = "/data/system/dejima_boot"
+        private const val ANY_BOOT = "-"
         fun currentBootId(): String = File("/proc/sys/kernel/random/boot_id").readText().trim()
     }
 }

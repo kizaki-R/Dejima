@@ -81,6 +81,16 @@ class HookLogicTest {
         }
     }
 
+    /** A temporary root keeps the boot id forever, so only a stable start tells the user from a crash. */
+    @Test fun aRestartAfterAStableStartIsNotACrash() {
+        guard("same").onStart(3)
+        guard("same").onFinished()
+        guard("same").onStable()
+        val quick = List(3) { guard("same").onStart(3).also { guard("same").onFinished() } }
+        // One quick restart by hand is fine. A second one still looks like a crash.
+        assertEquals(listOf(BootLevel.FULL, BootLevel.FULL, BootLevel.STATUS_ONLY), quick)
+    }
+
     @Test fun blockStaysUntilTheUserChangesSomething() {
         repeat(3) { guard("same").onStart(3) }
         guard("same").onFinished()

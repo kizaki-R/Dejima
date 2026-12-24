@@ -34,20 +34,21 @@ internal fun systemFeatures(): List<Feature> = listOf(
             Way(
                 "module", R.string.way_module, setOf(Capability.ROOT, Capability.BOOT_MODULE), Risk.HIGH, needsReboot = true,
                 support = {
-                    if (it.isInstalled(ShizukuConnection.MANAGER_PACKAGE)) triedOnBoth(it) else SupportLevel.UNSUPPORTED
+                    if (it.isInstalled(ShizukuConnection.MANAGER_PACKAGE)) triedOnAll(it) else SupportLevel.UNSUPPORTED
                 },
             ) { listOf(Change(ModuleComponentCell(ModuleLayout.START_SHIZUKU), "1")) },
         ),
     ),
     hiding(
         "system_hide_developer", R.string.system_developer_title, R.string.system_developer_text, null, Risk.MEDIUM,
-        HookList.STEALTH, WatchList.DEVELOPER, R.string.system_developer_watch, ::triedOnBoth,
+        HookList.STEALTH, WatchList.DEVELOPER, R.string.system_developer_watch,
+        ::triedOnAll,
     ),
     hiding(
         "system_hide_accessibility", R.string.system_accessibility_title, R.string.system_accessibility_text,
         R.string.system_accessibility_warning, Risk.HIGH,
         HookList.STEALTH_ACCESSIBILITY, WatchList.ACCESSIBILITY, R.string.system_accessibility_watch,
-        { if (it.seenOnHyperOs4()) SupportLevel.VERIFIED else SupportLevel.POSSIBLE },
+        { if (it.seenOnHyperOs4() || it.seenOnColorOs16()) SupportLevel.VERIFIED else SupportLevel.POSSIBLE },
     ),
     Definition(
         "system_debloat", SYSTEM, R.string.system_debloat_title, R.string.system_debloat_text,
@@ -90,7 +91,7 @@ private fun hiding(
         },
         Way(
             "watch", R.string.way_watch, setOf(Capability.SHELL), risk, warningRes = watchWarning,
-            support = { if (it.seenOnColorOs16()) SupportLevel.VERIFIED else triedOnBoth(it) },
+            support = ::triedOnAll,
         ) { ctx ->
             ctx.selection(id).sorted().map { Change(WatchAppCell(watch, it), "1") } + comesBack(ctx)
         },

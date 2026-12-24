@@ -91,7 +91,7 @@
     <string name="hook_title">LSPosed 模組</string>
     <string name="hook_text">Dejima 同時也是 LSPosed 模組。請在 LSPosed 中啟用、保留建議的作用範圍，然後重新開機。若你的 ROOT 會在重新開機後消失，請改用 ROOT 工具的軟重啟。</string>
     <string name="hook_no_framework">未連線到 LSPosed</string>
-    <string name="hook_not_loaded">已連線，但未載入系統。請確認作用範圍並重新開機。若先前曾載入，可能是多次當機後已自動停用，請關閉可疑的功能後重新開機。</string>
+    <string name="hook_not_loaded">已連線，但未載入系統。請確認作用範圍並重新開機。若剛更新 Dejima 就重新開機，再重新開機一次即可。若仍未載入，可能是多次當機後已自動停用，請關閉可疑的功能後重新開機。</string>
     <string name="hook_safe_mode">系統在短時間內多次重新啟動，已暫停運作。請關閉可疑的功能，或點選「再試一次」，然後重新開機。</string>
     <string name="hook_loaded">已載入</string>
     <string name="hook_state_active">運作中，已作用 %1$d 次</string>

@@ -94,7 +94,7 @@
     <string name="hook_title">LSPosed module</string>
     <string name="hook_text">Dejima is also an LSPosed module. Turn it on there with the suggested scope and restart. If your root does not survive a full restart, use the soft restart of your root tool.</string>
     <string name="hook_no_framework">Not connected to LSPosed</string>
-    <string name="hook_not_loaded">Connected, but not loaded into the system. Check the scope and restart. If it was loaded before, it may have paused itself after crashes: turn off the feature you suspect, then restart.</string>
+    <string name="hook_not_loaded">Connected, but not loaded into the system. Check the scope and restart. If you restarted right after updating Dejima, one more restart is enough. If it is still not loaded, it may have paused itself after crashes: turn off the feature you suspect, then restart.</string>
     <string name="hook_safe_mode">Paused because the system restarted several times in a short while. Turn off the feature you suspect or tap Try again, then restart.</string>
     <string name="hook_loaded">Loaded</string>
     <string name="hook_state_active">On (used: %1$d)</string>

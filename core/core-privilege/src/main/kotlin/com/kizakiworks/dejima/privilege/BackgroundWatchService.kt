@@ -168,6 +168,8 @@ open class BackgroundWatchImpl internal constructor(private val context: Context
         traces?.restore()
     }
 
+    private val link = AssistantLink { run(it) }
+
     private val systemUiUid by lazy { context.packageManager.getPackageUid(HonorNavigation.SYSTEM_UI, 0) }
 
     private fun navigationCommand() = HonorNavigation.logCommand(systemUiUid, System.currentTimeMillis())
@@ -181,6 +183,7 @@ open class BackgroundWatchImpl internal constructor(private val context: Context
         // While YOYO is on it answers the press itself.
         if (isYoyoOn() || isLocked()) return
         FrozenGoogle.wakeAsShell()
+        link.repair()
         if (CircleToSearch.start() == CircleToSearch.Result.STARTED) return
         // The app tries once more and tells the user what is missing.
         run(listOf("cmd", "activity", "start-activity", "-n", "${context.packageName}/$ACTIVITY"))
@@ -197,6 +200,7 @@ open class BackgroundWatchImpl internal constructor(private val context: Context
         if (run(listOf("settings", "--user", "0", "get", "secure", "voice_interaction_service"))?.startsWith(GOOGLE_APP) != true) return
         run(listOf("cmd", "activity", "force-stop", "--user", "0", OplusPowerKey.ASSISTANT))
         FrozenGoogle.wakeAsShell()
+        link.repair()
         if (CircleToSearch.startAssistant() != CircleToSearch.Result.STARTED) {
             run(listOf("cmd", "activity", "start-activity", "--user", "0", "-a", Intent.ACTION_VOICE_COMMAND, "-p", GOOGLE_APP))
         }

@@ -5,6 +5,7 @@ import android.os.Binder
 import android.os.Build
 import android.os.IBinder
 import android.util.Log
+import com.kizakiworks.dejima.prefs.HookContract
 import org.lsposed.hiddenapibypass.HiddenApiBypass
 
 /**
@@ -14,8 +15,6 @@ import org.lsposed.hiddenapibypass.HiddenApiBypass
  * called on the main thread.
  */
 object FrozenGoogle {
-    /** Open to every app, and lives in the process that draws Circle to Search. */
-    private const val PROVIDER = "com.google.android.googlequicksearchbox.GsaPublicContentProvider"
     private const val ACTIVITY_MANAGER = "android.app.IActivityManager"
     private val makers = setOf("oppo", "oneplus", "realme")
 
@@ -23,7 +22,7 @@ object FrozenGoogle {
 
     /** For the app itself. */
     fun wake(context: Context) = whereExpected {
-        context.contentResolver.acquireUnstableContentProviderClient(PROVIDER)?.close()
+        context.contentResolver.acquireUnstableContentProviderClient(HookContract.GOOGLE_PROVIDER)?.close()
     }
 
     /** For a process with the identity of the shell or root, which Android does not know as an app. */
@@ -35,9 +34,9 @@ object FrozenGoogle {
         val int = Int::class.javaPrimitiveType
         val token = Binder()
         type.getMethod("getContentProviderExternal", String::class.java, int, IBinder::class.java, String::class.java)
-            .invoke(manager, PROVIDER, 0, token, "dejima")
+            .invoke(manager, HookContract.GOOGLE_PROVIDER, 0, token, "dejima")
         type.getMethod("removeContentProviderExternalAsUser", String::class.java, IBinder::class.java, int)
-            .invoke(manager, PROVIDER, token, 0)
+            .invoke(manager, HookContract.GOOGLE_PROVIDER, token, 0)
     }
 
     private fun whereExpected(wake: () -> Unit) {

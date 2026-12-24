@@ -3,8 +3,10 @@ package com.kizakiworks.dejima.hook
 import android.content.ContentResolver
 import android.os.Binder
 import android.os.Bundle
+import android.os.Handler
 import android.os.SystemClock
 import android.provider.Settings
+import com.kizakiworks.dejima.prefs.HookContract
 import com.kizakiworks.dejima.prefs.HookFlags
 import java.lang.reflect.Method
 import java.util.concurrent.atomic.AtomicLong
@@ -15,9 +17,12 @@ import java.util.concurrent.atomic.AtomicLong
  *
  * Entry points were learned from Eta (GPL-3.0), Oplus-Assistant-Hook and OriginCTS (Apache-2.0); see NOTICE.
  */
-class PowerKeyHook : SystemHook(HookFlags.POWER_KEY_ASSISTANT) {
+class PowerKeyHook(private val worker: Handler) : SystemHook(HookFlags.POWER_KEY_ASSISTANT) {
     private lateinit var runtime: HookRuntime
     private val lastPress = AtomicLong(-DEDUPE_MS)
+
+    /** ColorOS freezes the assistant too, and a frozen one reports success without ever appearing. */
+    @Volatile private var wakesFirst = false
 
     override fun install(runtime: HookRuntime, loader: ClassLoader): Int {
         this.runtime = runtime
@@ -40,6 +45,7 @@ class PowerKeyHook : SystemHook(HookFlags.POWER_KEY_ASSISTANT) {
         val methods = manager.methods("startSpeech") {
             it.parameterTypes.contentEquals(arrayOf(int, int, Long::class.javaPrimitiveType))
         }
+        wakesFirst = methods.isNotEmpty()
         return methods.sumOf { method ->
             redirect(listOf(method), if (method.returnsBoolean()) true else null) { args -> args[1] == COLOROS_POWER }
         }
@@ -89,7 +95,18 @@ class PowerKeyHook : SystemHook(HookFlags.POWER_KEY_ASSISTANT) {
             val service = assistantOfCurrentUser(resolver)
             if (service?.startsWith("$GOOGLE_APP/") != true) return false
             val extras = Bundle().apply { putInt("invocation_type", LONG_PRESS_POWER) }
-            if (!VoiceSession.show("showSessionForActiveService", extras, WITH_ASSIST_AND_SCREENSHOT)) return false
+            if (wakesFirst) {
+                // Waking can take a while and must not hold up the keys.
+                worker.post {
+                    runCatching { resolver.acquireUnstableContentProviderClient(HookContract.GOOGLE_PROVIDER)?.close() }
+                        .onFailure { runtime.note("power_key/wake", it) }
+                    runCatching { if (VoiceSession.reconnect()) runtime.note("power_key/reconnect", "done") }
+                        .onFailure { runtime.note("power_key/reconnect", it) }
+                    if (!show(extras)) runtime.note("power_key/session", "refused")
+                }
+            } else if (!show(extras)) {
+                return false
+            }
             lastPress.set(now)
             runtime.hit(flag)
             return true
@@ -100,6 +117,8 @@ class PowerKeyHook : SystemHook(HookFlags.POWER_KEY_ASSISTANT) {
             Binder.restoreCallingIdentity(token)
         }
     }
+
+    private fun show(extras: Bundle) = VoiceSession.show("showSessionForActiveService", extras, WITH_ASSIST_AND_SCREENSHOT)
 
     private fun assistantOfCurrentUser(resolver: ContentResolver): String? = runCatching {
         val user = Class.forName("android.app.ActivityManager").getMethod("getCurrentUser").invoke(null)

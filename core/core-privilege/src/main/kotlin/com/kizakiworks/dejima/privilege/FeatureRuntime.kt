@@ -23,6 +23,7 @@ import com.kizakiworks.dejima.rootmodule.GoogleConfig
 import com.kizakiworks.dejima.safety.ApplyReport
 import com.kizakiworks.dejima.safety.ChangeEngine
 import com.kizakiworks.dejima.safety.RestoreReport
+import com.kizakiworks.dejima.safety.SnapshotEntry
 import dagger.hilt.android.qualifiers.ApplicationContext
 import javax.inject.Inject
 import javax.inject.Singleton
@@ -117,13 +118,16 @@ data class PlannedStep(val change: Change, val command: String?, val alreadyOk: 
 /** @param restores what was applied earlier and will be undone because it is no longer asked for */
 data class Plan(val featureId: String, val strategy: StrategyInfo, val steps: List<PlannedStep>, val restores: List<Cell> = emptyList())
 
+/** Zero means that the number of starts is not known. */
+internal fun appliedSinceStart(entries: List<SnapshotEntry>, boot: Int) = boot > 0 && entries.any { it.boot == boot }
+
 @Singleton
 class FeatureRuntime @Inject constructor(
     val features: List<@JvmSuppressWildcards Feature>,
     val context: DejimaContext,
     private val environment: EnvironmentRepository,
     val snapshots: Originals,
-    devices: DeviceRepository,
+    private val devices: DeviceRepository,
     io: SystemCellIo,
     private val direct: DirectSettings,
     private val undone: UndoneNotes,
@@ -157,14 +161,15 @@ class FeatureRuntime @Inject constructor(
         // Something may have been applied while this was being worked out.
         _states.update {
             val old = it.getValue(feature.id)
-            it + (feature.id to state.copy(busy = old.busy, rebootPending = old.rebootPending && (state.applied || old.busy)))
+            it + (feature.id to state.copy(busy = old.busy, rebootPending = state.rebootPending || old.rebootPending && (state.applied || old.busy)))
         }
     }
 
     private suspend fun evaluate(feature: Feature): FeatureState {
         val usable = StrategySelector.select(feature, context)
         val shown = usable ?: StrategySelector.locked(feature, context)
-        val applied = snapshots.entriesOf(feature.id).isNotEmpty()
+        val entries = snapshots.entriesOf(feature.id)
+        val applied = entries.isNotEmpty()
         val supports = feature.strategies.map { it.support(context) }
         val needsSelection = feature.picksApps && context.selection(feature.selectionKey).isEmpty()
         val health = feature.diagnose(context) ?: when {
@@ -177,6 +182,8 @@ class FeatureRuntime @Inject constructor(
         return FeatureState(
             health = health, strategy = shown?.let(::describe),
             alternatives = StrategySelector.usable(feature, context).map(::describe), applied = applied, needsSelection = needsSelection,
+            // Read from what was saved, because Android may end the app long before the user restarts the phone.
+            rebootPending = feature.strategies.any { it.needsReboot } && appliedSinceStart(entries, devices.bootCount),
             leftOver = applied && usable != null && leftOver(feature.id, usable.changes(context)).isNotEmpty(),
         )
     }

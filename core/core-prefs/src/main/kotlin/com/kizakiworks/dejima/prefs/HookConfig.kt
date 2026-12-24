@@ -5,6 +5,9 @@ import kotlinx.serialization.json.Json
 
 /** Names shared by the app and the code injected into system processes. */
 object HookContract {
+    /** Open to every app, and lives in the process that draws Circle to Search. Asking for it wakes a frozen Google app. */
+    const val GOOGLE_PROVIDER = "com.google.android.googlequicksearchbox.GsaPublicContentProvider"
+
     const val APPLICATION_ID = "com.kizakiworks.dejima"
     const val PREFS_GROUP = "dejima_hooks"
     const val KEY_CONFIG = "config"

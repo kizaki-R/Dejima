@@ -67,7 +67,8 @@ internal fun pushFeatures(): List<Feature> = listOf(
         "push_wake", PUSH, R.string.push_wake_title, R.string.push_wake_text, picksApps = true, selectionKey = PUSH_APPS,
         strategies = listOf(
             Way(
-                "hook", R.string.way_hook, setOf(Capability.HOOK_SYSTEM), Risk.MEDIUM, support = ::triedOnBoth,
+                "hook", R.string.way_hook, setOf(Capability.HOOK_SYSTEM), Risk.MEDIUM,
+                support = ::triedOnAll,
             ) { ctx -> hookApps(ctx) + Change(HookFlagCell(HookFlags.PUSH_WAKE), "1") },
         ),
     ),

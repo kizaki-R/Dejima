@@ -83,7 +83,7 @@ class HookTargetsTest {
         val systemUi = context.packageManager.getApplicationInfo("com.android.systemui", 0).sourceDir
         val found = install(NavigationSearchHook(), PathClassLoader(systemUi, javaClass.classLoader))
         val network = install(PushUnfreezeHook(Handler(Looper.getMainLooper())))
-        val power = install(PowerKeyHook())
+        val power = install(PowerKeyHook(Handler(Looper.getMainLooper())))
         assumeTrue("not a HONOR phone", Build.MANUFACTURER.equals("HONOR", ignoreCase = true))
         assertTrue("navigation bar: $found", found.isNotEmpty())
         assertTrue("firewall: $network", network.any { "setFirewallChainEnabled" in it })

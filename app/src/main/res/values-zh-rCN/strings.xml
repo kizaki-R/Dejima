@@ -91,7 +91,7 @@
     <string name="hook_title">LSPosed 模块</string>
     <string name="hook_text">Dejima 同时也是 LSPosed 模块。请在 LSPosed 中启用、保留推荐的作用域，然后重启。若你的 ROOT 会在重启后消失，请改用 ROOT 工具的软重启。</string>
     <string name="hook_no_framework">未连接到 LSPosed</string>
-    <string name="hook_not_loaded">已连接，但未载入系统。请确认作用域并重启。若之前曾载入，可能是多次崩溃后已自动停用，请关闭可疑的功能后重启。</string>
+    <string name="hook_not_loaded">已连接，但未载入系统。请确认作用域并重启。若刚更新 Dejima 就重启，再重启一次即可。若仍未载入，可能是多次崩溃后已自动停用，请关闭可疑的功能后重启。</string>
     <string name="hook_safe_mode">系统在短时间内多次重启，已暂停运行。请关闭可疑的功能，或点击“再试一次”，然后重启。</string>
     <string name="hook_loaded">已载入</string>
     <string name="hook_state_active">运行中，已作用 %1$d 次</string>
