@@ -105,7 +105,7 @@ open class BackgroundWatchImpl internal constructor(private val context: Context
         this.developerApps = if (hiding) developerApps.toSet() else emptySet()
         this.accessibilityApps = if (hiding) accessibilityApps.toSet() else emptySet()
         // Also picks up what an earlier process could not finish.
-        val traces = traces ?: DeveloperTraces(CommandSettings, File(stateFile), finished, ::mayStopAdb).also { traces = it }
+        val traces = traces ?: DeveloperTraces(CommandSettings, File(stateFile), finished, stopAdb = Process.myUid() == 0).also { traces = it }
         if (hiding && opened?.isAlive != true) {
             opened = LogFollower("opened", { DeveloperTraces.logCommand(System.currentTimeMillis(), Build.VERSION.SDK_INT) }) { line ->
                 DeveloperTraces.openedApp(line)?.let(::onOpened)
@@ -215,14 +215,6 @@ open class BackgroundWatchImpl internal constructor(private val context: Context
             }
         }
     }
-
-    /**
-     * As root nothing depends on it. Otherwise the wireless kind has to keep the service alive, and with it Shizuku. Its
-     * setting stays on after the phone has left the network it was allowed for, so only an open port tells that it runs.
-     */
-    private fun mayStopAdb() = Process.myUid() == 0 ||
-        CommandSettings.read("global/adb_wifi_enabled") == "1" &&
-            DeveloperTraces.hasWirelessPort(run(listOf("getprop", "service.adb.tls.port")), run(listOf("dumpsys", "adb")))
 
     /** The settings program works with the identity of this process, which the app's own access does not. */
     private object CommandSettings : TraceSettings {
