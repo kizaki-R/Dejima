@@ -36,6 +36,7 @@ class EnvironmentRepository @Inject constructor(
         if (!ModeStore.isMainUser) return@withLock EnvironmentStatus(mode = mode).also { _status.value = it }
         shizuku.refresh()
         hooks.refreshFramework()
+        if (mode != WorkingMode.FULL) root.release()
         val rootGranted = mode == WorkingMode.FULL && root.requestRoot()
         val hook = hooks.status()
         _hookStatus.value = hook

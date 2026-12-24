@@ -123,6 +123,8 @@ class ShizukuConnection @Inject constructor(@param:ApplicationContext private va
 @Singleton
 class RootConnection @Inject constructor(@param:ApplicationContext private val context: Context) :
     BoundService<IPrivilegedService>(IPrivilegedService.Stub::asInterface) {
+    private var bound = false
+
     /** Shows the root manager's prompt when the user has not decided yet, so only call it in root mode. */
     suspend fun requestRoot(): Boolean = withContext(Dispatchers.IO) {
         runCatching {
@@ -134,5 +136,14 @@ class RootConnection @Inject constructor(@param:ApplicationContext private val c
     override fun bind() {
         check(Shell.isAppGrantedRoot() == true) { "root is not granted" }
         RootService.bind(Intent(context, DejimaRootService::class.java), connection)
+        bound = true
+    }
+
+    /** Ends the process with root rights, which nobody needs once the user has left root mode. */
+    suspend fun release() = withContext(Dispatchers.Main) {
+        if (!bound) return@withContext
+        bound = false
+        RootService.unbind(connection)
+        markLost()
     }
 }
