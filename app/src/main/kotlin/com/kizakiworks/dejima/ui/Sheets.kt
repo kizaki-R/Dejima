@@ -133,7 +133,7 @@ private fun detailSheet(model: MainViewModel, feature: Feature, busy: Boolean, s
     val state = states.getValue(feature.id)
     val apply = applier(model)
     val ready = plan
-    val picked = if (feature.picksApps) choices.selections[feature.selectionKey].orEmpty().size else 0
+    val picked = remember(choices, state) { if (feature.picksApps) model.picked(feature) else 0 }
     return SheetUi(
         feature.id, stringResource(feature.titleRes), shut, statusOf(feature, state, picked, mode, busy), placeOf(feature, state).tone, feature.id,
         cancel = Act(stringResource(if (canApply(state)) R.string.action_cancel else R.string.action_close), !busy, shut),
@@ -249,7 +249,7 @@ internal fun FeatureDetails(model: MainViewModel, feature: Feature, state: Featu
         )
         if (way.support == SupportLevel.POSSIBLE && canApply(state)) BodyText(stringResource(R.string.preview_untested))
     }
-    val picked = choices.selections[feature.selectionKey].orEmpty().size
+    val picked = remember(choices, state) { if (feature.picksApps) model.picked(feature) else 0 }
     val choose = feature.picksApps && available && (inline || !state.needsSelection)
     // An item that lost its setting can be put back in place or given up.
     val undo = state.applied && (inline || canApply(state))

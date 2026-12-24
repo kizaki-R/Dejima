@@ -353,6 +353,9 @@ class MainViewModel @Inject constructor(
         if (canApply(runtime.states.value.getValue(feature.id))) detail(feature) else close()
     }
 
+    /** Without apps that were removed since. The list to choose from does not show those either. */
+    fun picked(feature: Feature): Int = runtime.context.selection(feature.selectionKey).size
+
     val isMainUser get() = ModeStore.isMainUser
 
     suspend fun appsFor(feature: Feature): List<AppEntry> = withContext(Dispatchers.IO) {

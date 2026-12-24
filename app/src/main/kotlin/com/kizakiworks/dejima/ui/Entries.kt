@@ -2,6 +2,7 @@ package com.kizakiworks.dejima.ui
 
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -69,6 +70,7 @@ internal fun entryOf(model: MainViewModel, feature: Feature, state: FeatureState
     val choices by model.choices.state.collectAsStateWithLifecycle()
     val busy by model.busy.collectAsStateWithLifecycle()
     val mode by model.mode.collectAsStateWithLifecycle()
+    val picked = remember(choices, state) { if (feature.picksApps) model.picked(feature) else 0 }
     val place = placeOf(feature, state)
     val pick = state.needsSelection && !state.locked && place == Place.OFF
     val open = { model.detail(feature) }
@@ -77,7 +79,7 @@ internal fun entryOf(model: MainViewModel, feature: Feature, state: FeatureState
     val switchable = !state.locked && !state.pending && place in setOf(Place.ATTENTION, Place.APPLIED, Place.OFF)
     return Entry(
         key = feature.id, title = stringResource(feature.titleRes),
-        status = statusOf(feature, state, if (feature.picksApps) choices.selections[feature.selectionKey].orEmpty().size else 0, mode, busy),
+        status = statusOf(feature, state, picked, mode, busy),
         tone = place.tone, icon = feature.id, area = feature.category, code = code, locked = state.locked && (place == Place.LOCKED || place == Place.ATTENTION),
         flip = if (!switchable) null else Flip(place == Place.APPLIED, !busy) { if (place == Place.APPLIED) model.undo(feature.id) else forward() },
         act = when {
