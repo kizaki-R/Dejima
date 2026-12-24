@@ -67,6 +67,8 @@
     <string name="limits_title">手机自带的后台限制</string>
     <string name="limits_text">许多品牌另有一份自启动列表，其他 App 无法读取。请自行在里面允许你的通讯软件与 Dejima。</string>
     <string name="limits_autostart">自启动列表</string>
+    <string name="limits_coloros">这部手机请到“设置”→“应用”→“自启动”。</string>
+    <string name="limits_settings">打开设置</string>
     <string name="limits_battery">电池优化</string>
     <string name="limits_failed">这部手机无法打开这个页面</string>
     <string name="search_title">圈定即搜</string>
@@ -126,7 +128,7 @@
     <string name="applied_reboot">请重启手机以完成。若你的 ROOT 会在重启后消失，请改用 ROOT 工具的软重启。</string>
     <string name="applied_unverified">系统已接受部分步骤，但无法读回结果确认。</string>
     <string name="hint_hyperos">使用 Shizuku 时，HyperOS 还需要在开发者选项中开启“USB 调试（安全设置）”。</string>
-    <string name="hint_coloros">使用 Shizuku 时，ColorOS 还需要在开发者选项中开启“禁止权限监控”。</string>
+    <string name="hint_coloros">使用 Shizuku 时，ColorOS 还需要在开发者选项中开启“禁止权限监控”。ColorOS 16 改名为“Disable system optimization”（停用系统优化），在“App”区域的最后一项，手机语言切换为英文时才会显示，开启后可以切回中文。</string>
     <string name="restore_done">已还原</string>
     <string name="restore_partly">部分项目未还原</string>
     <string name="restore_reboot">若应用后曾重启，请再重启一次。</string>

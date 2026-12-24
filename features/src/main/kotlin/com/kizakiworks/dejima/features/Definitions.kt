@@ -86,6 +86,9 @@ internal fun FeatureContext.seenOnMagicOs11() = device.romId == "magicos" && "11
 internal fun FeatureContext.seenOnHyperOs4() =
     device.romId == "hyperos" && device.region == RomRegion.CHINA && device.romVersion.orEmpty().removePrefix("OS").startsWith("4.0.")
 
+internal fun FeatureContext.seenOnColorOs16() =
+    device.romId == "coloros" && device.region == RomRegion.CHINA && device.romVersion.orEmpty().startsWith("V16.")
+
 internal object Google {
     const val GMS = "com.google.android.gms"
     const val GSF = "com.google.android.gsf"

@@ -22,8 +22,8 @@ import javax.inject.Inject
 import javax.inject.Singleton
 
 /** Everything the background part is asked to do. */
-data class WatchTasks(val navigation: Boolean = false, val apps: Map<WatchList, Set<String>> = emptyMap()) {
-    val isEmpty get() = !navigation && apps.all { (list, picked) -> picked.isEmpty() || list == WatchList.ASSISTANT_TARGET }
+data class WatchTasks(val navigation: Boolean = false, val powerKey: Boolean = false, val apps: Map<WatchList, Set<String>> = emptyMap()) {
+    val isEmpty get() = !navigation && !powerKey && apps.all { (list, picked) -> picked.isEmpty() || list == WatchList.ASSISTANT_TARGET }
     fun apps(list: WatchList) = apps[list].orEmpty()
     fun with(list: WatchList, pkg: String, on: Boolean) =
         copy(apps = apps + (list to if (on) apps(list) + pkg else apps(list) - pkg))
@@ -88,7 +88,7 @@ class BackgroundWatch @Inject constructor(
             val answer = runCatching {
                 service?.run {
                     val refused = configure(
-                        tasks.navigation, tasks.apps(WatchList.DEVELOPER).toList(), tasks.apps(WatchList.ACCESSIBILITY).toList(),
+                        tasks.navigation, tasks.powerKey, tasks.apps(WatchList.DEVELOPER).toList(), tasks.apps(WatchList.ACCESSIBILITY).toList(),
                         tasks.apps(WatchList.ASSISTANT).toList(), tasks.apps(WatchList.ASSISTANT_TARGET).firstOrNull().orEmpty(), flags.watchFile, flags.finishedWatch,
                     )
                     refused to (refused != null || isWatching)

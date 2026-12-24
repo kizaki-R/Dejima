@@ -70,6 +70,8 @@
     <string name="limits_title">The phone\'s own limits</string>
     <string name="limits_text">Many brands have an extra list of apps that may start by themselves. Other apps cannot read it. Allow your messengers and Dejima there by hand.</string>
     <string name="limits_autostart">Autostart list</string>
+    <string name="limits_coloros">On this phone it is in Settings \u2192 Apps \u2192 Auto launch.</string>
+    <string name="limits_settings">Open Settings</string>
     <string name="limits_battery">Battery optimisation</string>
     <string name="limits_failed">This page cannot be opened on this phone</string>
     <string name="search_title">Circle to Search</string>
@@ -129,7 +131,7 @@
     <string name="applied_reboot">Restart the phone to finish. If your root does not survive a full restart, use the soft restart of your root tool.</string>
     <string name="applied_unverified">The system accepted some steps, but the result cannot be read back.</string>
     <string name="hint_hyperos">With Shizuku, HyperOS also needs \u201cUSB debugging (Security settings)\u201d in the developer options.</string>
-    <string name="hint_coloros">With Shizuku, ColorOS also needs \u201cDisable permission monitoring\u201d in the developer options.</string>
+    <string name="hint_coloros">With Shizuku, ColorOS also needs \u201cDisable permission monitoring\u201d in the developer options. ColorOS 16 calls it \u201cDisable system optimization\u201d, last under \u201cApps\u201d, and only shows it while the phone is set to English.</string>
     <string name="restore_done">Restored</string>
     <string name="restore_partly">Not everything was restored</string>
     <string name="restore_reboot">Restart the phone if you had already restarted after applying.</string>

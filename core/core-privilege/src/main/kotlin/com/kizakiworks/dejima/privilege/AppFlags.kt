@@ -50,9 +50,12 @@ class AppFlags @Inject constructor(@param:ApplicationContext private val context
 
     /** What the background part should be doing. */
     var tasks: WatchTasks
-        get() = WatchTasks(isOn(NAVIGATION_SEARCH), WatchList.entries.associateWith { prefs.getStringSet(it.key, null).orEmpty().toSet() })
+        get() = WatchTasks(
+            isOn(NAVIGATION_SEARCH), isOn(POWER_KEY), WatchList.entries.associateWith { prefs.getStringSet(it.key, null).orEmpty().toSet() },
+        )
         set(value) = prefs.edit(commit = true) {
             putBoolean(NAVIGATION_SEARCH, value.navigation)
+            putBoolean(POWER_KEY, value.powerKey)
             WatchList.entries.forEach { putStringSet(it.key, value.apps(it)) }
         }
 
@@ -92,6 +95,7 @@ class AppFlags @Inject constructor(@param:ApplicationContext private val context
         const val LIST_GUARD = "list_guard"
         const val DEVELOPER_NOTICES = "developer_notices"
         const val NAVIGATION_SEARCH = "navigation_search"
+        const val POWER_KEY = "power_key"
 
         /** On when the user does not want to be told that Shizuku is not running after a restart. */
         const val NO_REMINDER = "no_reminder"

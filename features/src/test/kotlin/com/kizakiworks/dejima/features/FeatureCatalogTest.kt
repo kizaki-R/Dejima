@@ -144,7 +144,22 @@ class FeatureCatalogTest {
         assertEquals(R.string.google_navigation_yoyo, feature.diagnose(phone(on, yoyo = true))?.detailRes)
         assertEquals(null, feature.diagnose(phone(on, yoyo = false)))
         assertEquals(R.string.google_navigation_hidden, feature.diagnose(phone(on + (secure("display_indicator") to "0"), yoyo = false))?.detailRes)
-        assertEquals(null, StrategySelector.select(feature, Phone("coloros")))
+        assertEquals(null, StrategySelector.select(feature, Phone("originos")))
+    }
+
+    @Test fun colorOsNeedsNoRootForThePowerKeyAndTheNavigationBar() = runTest {
+        val phone = Phone("coloros", env = EnvironmentStatus(mode = WorkingMode.BASIC, shizuku = ShizukuState.READY))
+        val power = StrategySelector.select(feature("google_power_key"), phone)!!
+        assertEquals("watch", power.id)
+        assertEquals("1", power.changes(phone).single { it.cell == AppFlagCell(AppFlags.POWER_KEY) }.target)
+        assertEquals("hook", StrategySelector.select(feature("google_power_key"), Phone("coloros"))?.id)
+        val bar = StrategySelector.select(feature("google_navigation"), phone)!!
+        assertEquals("touch", bar.id)
+        val cells = bar.changes(phone).map { it.cell }
+        assertTrue(secure("oplus_home_handle_wake_up_ocr_enable") in cells)
+        assertFalse(secure("NavLongPress") in cells)
+        val on = mapOf<Cell, String?>(AppFlagCell(AppFlags.NAVIGATION_SEARCH) to "1")
+        assertEquals(R.string.google_navigation_assistant, feature("google_navigation").diagnose(Phone("coloros", values = on))?.detailRes)
     }
 
     @Test fun hyperOsGivesUpItsOwnAnswerToTheNavigationBar() = runTest {

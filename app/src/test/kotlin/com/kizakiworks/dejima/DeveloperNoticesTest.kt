@@ -6,10 +6,17 @@ import org.junit.Test
 
 class DeveloperNoticesTest {
     @Test fun matchesOnlySystemDeveloperChannels() {
-        assertTrue(DeveloperNotices.matches("android", "DEVELOPER_IMPORTANT"))
-        assertTrue(DeveloperNotices.matches("com.android.settings", "adb_enabled"))
-        assertFalse(DeveloperNotices.matches("com.example.bank", "DEVELOPER"))
-        assertFalse(DeveloperNotices.matches("android", "SECURITY"))
-        assertFalse(DeveloperNotices.matches("android", null))
+        assertTrue(DeveloperNotices.matches("android", "DEVELOPER_IMPORTANT", 26))
+        assertTrue(DeveloperNotices.matches("com.android.settings", "adb_enabled", 26))
+        assertFalse(DeveloperNotices.matches("com.example.bank", "DEVELOPER", 26))
+        assertFalse(DeveloperNotices.matches("android", "SECURITY", 26))
+        assertFalse(DeveloperNotices.matches("android", null, 26))
+    }
+
+    @Test fun colorOsMarksThemByNumber() {
+        assertTrue(DeveloperNotices.matches("com.android.systemui", "INS", 10002))
+        assertTrue(DeveloperNotices.matches("com.android.systemui", "INS", 10004))
+        assertFalse(DeveloperNotices.matches("com.android.systemui", "INS", 10005))
+        assertFalse(DeveloperNotices.matches("android", "INS", 10004))
     }
 }

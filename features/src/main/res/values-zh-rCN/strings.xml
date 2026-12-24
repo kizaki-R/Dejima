@@ -35,6 +35,7 @@
     <string name="google_assistant_restart">缺少 Google 的“语音识别和语音合成”App，重新启动后手机会改回自家助理。请从 Play 商店安装，再重新应用：</string>
     <string name="google_power_title">长按电源键打开助理</string>
     <string name="google_power_text">打开默认助理，而不是品牌自家助理。关机与紧急手势保持原样。</string>
+    <string name="google_power_watch">Dejima 会在后台读取系统日志，得知你长按了电源键，再关闭品牌自家助理并打开 Google。品牌自家助理可能会短暂出现。</string>
     <string name="way_watch">后台监听</string>
     <string name="google_handover_title">取代品牌自家助理</string>
     <string name="google_handover_text">以唤醒词等方式叫出品牌自家助理时，将它关闭并改为打开你选择的助理。唤醒词本身不会改变。</string>
@@ -42,7 +43,7 @@
     <string name="google_handover_missing">尚未安装所选的助理：</string>
     <string name="option_target">改为打开</string>
     <string name="google_navigation_title">长按导航条启动圈定即搜</string>
-    <string name="google_navigation_text">长按底部导航条时改为打开圈定即搜，取代手机品牌的助理。目前只支持荣耀 MagicOS 与小米 HyperOS。请先将 Google 设为助理。未使用 LSPosed 时，会有一个小程序在后台运行；重启后，等 Shizuku 或 Root 可用时就会恢复。</string>
+    <string name="google_navigation_text">长按底部导航条时改为打开圈定即搜，取代手机品牌的助理。目前支持荣耀、小米、OPPO、一加与 realme。请先将 Google 设为助理。未使用 LSPosed 时，会有一个小程序在后台运行；重启后，等 Shizuku 或 Root 可用时就会恢复。</string>
     <string name="google_navigation_yoyo">YOYO 仍在启用，会抢先响应。请先用“停用 YOYO”的方式将 Google 设为助理。</string>
     <string name="google_navigation_assistant">当前的助理不是 Google，因此无法打开。请先将 Google 设为助理。</string>
     <string name="google_navigation_touch">为了知道你按住了导航条，Dejima 会在后台读取屏幕的触摸位置。只用于这项判断，不会保存或发送。</string>

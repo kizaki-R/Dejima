@@ -90,7 +90,7 @@ private fun hiding(
         },
         Way(
             "watch", R.string.way_watch, setOf(Capability.SHELL), risk, warningRes = watchWarning,
-            support = ::triedOnBoth,
+            support = { if (it.seenOnColorOs16()) SupportLevel.VERIFIED else triedOnBoth(it) },
         ) { ctx ->
             ctx.selection(id).sorted().map { Change(WatchAppCell(watch, it), "1") } + comesBack(ctx)
         },

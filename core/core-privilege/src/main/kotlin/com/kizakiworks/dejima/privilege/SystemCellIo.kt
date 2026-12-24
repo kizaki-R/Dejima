@@ -149,7 +149,11 @@ class SystemCellIo @Inject constructor(
         is HookAppCell -> withContext(Dispatchers.IO) { hooks.setApp(cell.list, cell.pkg, value == "1") }
         is AppFlagCell -> {
             val on = value == "1"
-            val problem = if (cell.flag == AppFlags.NAVIGATION_SEARCH) watch.sync(appFlags.tasks.copy(navigation = on)) else null
+            val problem = when (cell.flag) {
+                AppFlags.NAVIGATION_SEARCH -> watch.sync(appFlags.tasks.copy(navigation = on))
+                AppFlags.POWER_KEY -> watch.sync(appFlags.tasks.copy(powerKey = on))
+                else -> null
+            }
             if (problem == null) withContext(Dispatchers.IO) { appFlags.set(cell.flag, on) }
             problem
         }

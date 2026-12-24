@@ -22,6 +22,8 @@ import kotlin.system.exitProcess
 /** Lives in the Shizuku or root process, so it keeps working after the phone has closed the app. */
 open class BackgroundWatchImpl internal constructor(private val context: Context, private val ownerUid: Int) : IBackgroundWatch.Stub() {
     private var navigation: Watcher? = null
+    private var powerKey: Watcher? = null
+    private var lastPress = -POWER_COOLDOWN_MS
     private var opened: LogFollower? = null
     private var openedApps: OpenedApps? = null
     private var traces: DeveloperTraces? = null
@@ -55,13 +57,14 @@ open class BackgroundWatchImpl internal constructor(private val context: Context
                 traces.restore()
                 Thread.sleep(IDLE_CHECK_MS)
             }
-            if (navigation?.isAlive != true) leave()
+            if (navigation?.isAlive != true && powerKey?.isAlive != true) leave()
         }
     }
 
     /** Ends without touching any setting. */
     private fun leave() {
         navigation?.stop()
+        powerKey?.stop()
         opened?.stop()
         exitProcess(0)
     }
@@ -78,7 +81,7 @@ open class BackgroundWatchImpl internal constructor(private val context: Context
 
     @Synchronized
     override fun configure(
-        navigation: Boolean, developerApps: List<String>, accessibilityApps: List<String>, assistants: List<String>, assistantTarget: String,
+        navigation: Boolean, powerKey: Boolean, developerApps: List<String>, accessibilityApps: List<String>, assistants: List<String>, assistantTarget: String,
         stateFile: String, finished: Long,
     ): String? {
         checkCaller()
@@ -99,6 +102,12 @@ open class BackgroundWatchImpl internal constructor(private val context: Context
         } else if (!navigation) {
             this.navigation?.stop()
             this.navigation = null
+        }
+        if (powerKey && this.powerKey?.isAlive != true) {
+            this.powerKey = LogFollower("power-key", { OplusPowerKey.logCommand(System.currentTimeMillis()) }) { if (OplusPowerKey.isHeld(it)) onPowerKey() }
+        } else if (!powerKey) {
+            this.powerKey?.stop()
+            this.powerKey = null
         }
         val wanted = developerApps.isNotEmpty() || accessibilityApps.isNotEmpty()
         val hiding = wanted && canPutBackAfterRestart()
@@ -139,7 +148,7 @@ open class BackgroundWatchImpl internal constructor(private val context: Context
     @Synchronized
     override fun isWatching(): Boolean {
         checkCaller()
-        return (listOfNotNull(navigation, opened).map { it.isAlive } + listOfNotNull(handover?.isAlive)).let { all -> all.isNotEmpty() && all.all { it } }
+        return (listOfNotNull(navigation, powerKey, opened).map { it.isAlive } + listOfNotNull(handover?.isAlive)).let { all -> all.isNotEmpty() && all.all { it } }
     }
 
     override fun destroy() {
@@ -151,6 +160,7 @@ open class BackgroundWatchImpl internal constructor(private val context: Context
     @Synchronized
     internal fun stop() {
         navigation?.stop()
+        powerKey?.stop()
         opened?.stop()
         openedApps?.stop()
         handover?.stop()
@@ -170,9 +180,28 @@ open class BackgroundWatchImpl internal constructor(private val context: Context
         leaveIfReplaced()
         // While YOYO is on it answers the press itself.
         if (isYoyoOn() || isLocked()) return
+        FrozenGoogle.wakeAsShell()
         if (CircleToSearch.start() == CircleToSearch.Result.STARTED) return
         // The app tries once more and tells the user what is missing.
         run(listOf("cmd", "activity", "start-activity", "-n", "${context.packageName}/$ACTIVITY"))
+    }
+
+    /** The system has already called the brand's assistant. It is ended before it shows more than its first frame. */
+    private fun onPowerKey() {
+        leaveIfReplaced()
+        val now = SystemClock.elapsedRealtime()
+        // One press can leave more than one line.
+        if (now - lastPress < POWER_COOLDOWN_MS || isLocked()) return
+        lastPress = now
+        // Rather the brand's assistant than none at all.
+        if (run(listOf("settings", "--user", "0", "get", "secure", "voice_interaction_service"))?.startsWith(GOOGLE_APP) != true) return
+        run(listOf("cmd", "activity", "force-stop", "--user", "0", OplusPowerKey.ASSISTANT))
+        FrozenGoogle.wakeAsShell()
+        if (CircleToSearch.startAssistant() != CircleToSearch.Result.STARTED) {
+            run(listOf("cmd", "activity", "start-activity", "--user", "0", "-a", Intent.ACTION_VOICE_COMMAND, "-p", GOOGLE_APP))
+        }
+        // A stopped app would not hear its wake word again until somebody opens it.
+        if (Build.VERSION.SDK_INT >= 35) run(listOf("cmd", "package", "unstop", "--user", "0", OplusPowerKey.ASSISTANT))
     }
 
     private fun isYoyoOn(): Boolean = if (systemGone) {
@@ -228,6 +257,8 @@ open class BackgroundWatchImpl internal constructor(private val context: Context
     private companion object {
         const val ACTIVITY = "com.kizakiworks.dejima.search.CircleToSearchActivity"
         const val IDLE_CHECK_MS = 2_000L
+        const val POWER_COOLDOWN_MS = 1_500L
+        const val GOOGLE_APP = "com.google.android.googlequicksearchbox"
 
         fun service(name: String) = Class.forName("android.os.ServiceManager").getMethod("getService", String::class.java).invoke(null, name) as IBinder
 

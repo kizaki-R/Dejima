@@ -117,6 +117,17 @@ internal fun googleFeatures(): List<Feature> = listOf(
                     }
                 },
             ) { listOf(Change(HookFlagCell(HookFlags.POWER_KEY_ASSISTANT), "1")) },
+            // The system starts its own assistant whatever the settings say, so that one is ended and Google opened.
+            Way(
+                "watch", R.string.way_watch, setOf(Capability.SHELL), Risk.MEDIUM, warningRes = R.string.google_power_watch,
+                support = {
+                    when {
+                        it.device.romId != "coloros" || !it.hasService(Google.VOICE) -> SupportLevel.UNSUPPORTED
+                        it.seenOnColorOs16() -> SupportLevel.VERIFIED
+                        else -> SupportLevel.POSSIBLE
+                    }
+                },
+            ) { ctx -> listOf(Change(AppFlagCell(AppFlags.POWER_KEY), "1")) + comesBack(ctx) },
         ),
     ),
     Definition(
@@ -125,7 +136,7 @@ internal fun googleFeatures(): List<Feature> = listOf(
             val on = (ctx.read(AppFlagCell(AppFlags.NAVIGATION_SEARCH)) as? CellRead.Known)?.value == "1"
             when {
                 !on -> null
-                ctx.device.romId == "hyperos" -> when {
+                ctx.device.romId in setOf("hyperos", "coloros") -> when {
                     // Circle to Search belongs to the Google app, and whoever is the assistant is asked for it.
                     (ctx.read(secure("voice_interaction_service")) as? CellRead.Known)?.value != Google.VOICE ->
                         Health(HealthState.WARNING, detailRes = R.string.google_navigation_assistant)
@@ -157,13 +168,15 @@ internal fun googleFeatures(): List<Feature> = listOf(
                 "touch", R.string.way_watch, setOf(Capability.SHELL), Risk.MEDIUM, warningRes = R.string.google_navigation_touch,
                 support = {
                     when {
-                        it.device.romId != "hyperos" || !it.hasService(Google.VOICE) -> SupportLevel.UNSUPPORTED
-                        it.seenOnHyperOs4() -> SupportLevel.VERIFIED
+                        it.device.romId !in setOf("hyperos", "coloros") || !it.hasService(Google.VOICE) -> SupportLevel.UNSUPPORTED
+                        it.seenOnHyperOs4() || it.seenOnColorOs16() -> SupportLevel.VERIFIED
                         else -> SupportLevel.POSSIBLE
                     }
                 },
             ) { ctx ->
-                val touch = listOf(Change(secure("NavLongPress"), "none"), Change(AppFlagCell(AppFlags.NAVIGATION_SEARCH), "1"))
+                // What the bar does by itself when it is held. ColorOS reads the text on the screen, if that is on.
+                val own = if (ctx.device.romId == "coloros") Change(secure("oplus_home_handle_wake_up_ocr_enable"), "0") else Change(secure("NavLongPress"), "none")
+                val touch = listOf(own, Change(AppFlagCell(AppFlags.NAVIGATION_SEARCH), "1"))
                 (keepAwake(ctx) + touch + comesBack(ctx)).distinct()
             },
         ),

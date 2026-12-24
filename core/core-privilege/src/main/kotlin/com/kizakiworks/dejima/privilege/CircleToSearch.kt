@@ -18,23 +18,29 @@ object CircleToSearch {
     /** With assist data and a screenshot, started by a gesture. */
     private const val FLAGS = 7
 
-    fun start(): Result = runCatching {
+    /** With assist data and a screenshot, the same as Android itself asks for when the power key is held. */
+    private const val ASSISTANT_FLAGS = 3
+    private const val LONG_PRESS_POWER = 6
+
+    fun start(): Result = show(Bundle().apply { putInt("omni.entry_point", 1) }, FLAGS)
+
+    /** Opens the assistant itself. */
+    fun startAssistant(): Result = show(Bundle().apply { putInt("invocation_type", LONG_PRESS_POWER) }, ASSISTANT_FLAGS)
+
+    private fun show(extras: Bundle, flags: Int): Result = runCatching {
         HiddenApiBypass.addHiddenApiExemptions("L" + SERVICE.replace('.', '/'), "Landroid/os/ServiceManager;")
         val binder = Class.forName("android.os.ServiceManager").getMethod("getService", String::class.java)
             .invoke(null, "voiceinteraction") as? IBinder ?: return Result.NO_ASSISTANT
         val service = Class.forName("$SERVICE\$Stub").getMethod("asInterface", IBinder::class.java).invoke(null, binder)
-        val extras = Bundle().apply {
-            putLong("invocation_time_ms", SystemClock.elapsedRealtime())
-            putInt("omni.entry_point", 1)
-        }
+        extras.putLong("invocation_time_ms", SystemClock.elapsedRealtime())
         val type = Class.forName(SERVICE)
         val int = Int::class.javaPrimitiveType
         val shown = if (Build.VERSION.SDK_INT >= 34) {
             type.getMethod("showSessionFromSession", IBinder::class.java, Bundle::class.java, int, String::class.java)
-                .invoke(service, null, extras, FLAGS, null)
+                .invoke(service, null, extras, flags, null)
         } else {
             type.getMethod("showSessionFromSession", IBinder::class.java, Bundle::class.java, int)
-                .invoke(service, null, extras, FLAGS)
+                .invoke(service, null, extras, flags)
         }
         if (shown == true) Result.STARTED else Result.NO_ASSISTANT
     }.getOrDefault(Result.FAILED)

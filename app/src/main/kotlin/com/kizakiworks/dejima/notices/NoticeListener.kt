@@ -37,7 +37,7 @@ class NoticeListener : NotificationListenerService() {
         if (sbn.isClearable) cancelNotification(sbn.key) else snoozeNotification(sbn.key, SNOOZE_MS)
     }
 
-    private fun matches(sbn: StatusBarNotification) = DeveloperNotices.matches(sbn.packageName, sbn.notification.channelId)
+    private fun matches(sbn: StatusBarNotification) = DeveloperNotices.matches(sbn.packageName, sbn.notification.channelId, sbn.id)
 
     private companion object {
         const val SNOOZE_MS = 24 * 60 * 60 * 1000L
@@ -49,5 +49,17 @@ internal object DeveloperNotices {
     private val PACKAGES = setOf("android", "com.android.settings", "com.android.systemui")
     private val CHANNEL = Regex("^DEVELOPER(_IMPORTANT)?$|adb|usb_debug|develop(er|ment)", RegexOption.IGNORE_CASE)
 
-    fun matches(pkg: String, channel: String?) = pkg in PACKAGES && channel != null && CHANNEL.containsMatchIn(channel)
+    /**
+     * ColorOS 16 posts its own ones, for the developer options and USB debugging, in a channel that also carries other
+     * notices such as the choice of what USB is used for.
+     */
+    private const val OPLUS_PACKAGE = "com.android.systemui"
+    private const val OPLUS_CHANNEL = "INS"
+    private val OPLUS_IDS = setOf(10002, 10004)
+
+    fun matches(pkg: String, channel: String?, id: Int) = when {
+        pkg !in PACKAGES || channel == null -> false
+        pkg == OPLUS_PACKAGE && channel == OPLUS_CHANNEL -> id in OPLUS_IDS
+        else -> CHANNEL.containsMatchIn(channel)
+    }
 }

@@ -3,8 +3,8 @@ package com.kizakiworks.dejima.ui
 import android.content.ComponentName
 import android.content.Context
 import android.content.Intent
+import android.content.pm.PackageManager
 import android.provider.Settings
-import android.widget.Toast
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.layout.Column
@@ -24,8 +24,8 @@ import com.kizakiworks.dejima.api.Capability
 import com.kizakiworks.dejima.api.WorkingMode
 import com.kizakiworks.dejima.prefs.HookFlags
 import com.kizakiworks.dejima.prefs.HookState
-import com.kizakiworks.dejima.privilege.CircleToSearch
 import com.kizakiworks.dejima.privilege.ModuleState
+import com.kizakiworks.dejima.search.openCircleToSearch
 import com.kizakiworks.dejima.features.R as FeatureR
 
 internal class TopicText(val title: String, val icon: String, val tone: Tone, val status: String)
@@ -134,12 +134,20 @@ private fun Limits(model: MainViewModel) {
     val context = LocalContext.current
     val autostart = remember {
         model.devices.settingsScreens.map { Intent().setComponent(ComponentName(it.packageName, it.className)) }
-            .firstOrNull { page -> runCatching { context.packageManager.getActivityInfo(page.component!!, 0).exported }.getOrDefault(false) }
+            .firstOrNull { page ->
+                runCatching { context.packageManager.getActivityInfo(page.component!!, 0) }.getOrNull()?.let { found ->
+                    found.exported && found.permission.let { it == null || context.checkSelfPermission(it) == PackageManager.PERMISSION_GRANTED }
+                } ?: false
+            }
     }
+    // ColorOS 16 keeps other apps out of its list. The settings themselves still lead there.
+    val byHand = autostart == null && model.devices.info.romId == "coloros"
     fun open(page: Intent) = runCatching { context.startActivity(page) }.onFailure { model.show(Overlay.Message(R.string.limits_failed, null)) }
     BodyText(stringResource(R.string.limits_text))
+    if (byHand) BodyText(stringResource(R.string.limits_coloros))
     Actions {
         if (autostart != null) LookButton(stringResource(R.string.limits_autostart), { open(autostart) })
+        if (byHand) LookButton(stringResource(R.string.limits_settings), { open(Intent(Settings.ACTION_SETTINGS)) })
         LookButton(stringResource(R.string.limits_battery), { open(Intent(Settings.ACTION_IGNORE_BATTERY_OPTIMIZATION_SETTINGS)) })
     }
 }
@@ -148,11 +156,7 @@ private fun Limits(model: MainViewModel) {
 private fun Search() {
     val context = LocalContext.current
     BodyText(stringResource(R.string.search_text))
-    LookButton(stringResource(R.string.action_try), { trySearch(context) })
-}
-
-private fun trySearch(context: Context) {
-    if (CircleToSearch.start() != CircleToSearch.Result.STARTED) Toast.makeText(context, R.string.search_failed, Toast.LENGTH_LONG).show()
+    LookButton(stringResource(R.string.action_try), { openCircleToSearch(context) })
 }
 
 @Composable
