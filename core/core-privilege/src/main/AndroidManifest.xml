@@ -1,5 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
-<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+<manifest xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:tools="http://schemas.android.com/tools">
     <application>
         <provider
             android:name="rikka.shizuku.ShizukuProvider"
@@ -24,5 +25,12 @@
             android:name=".ListGuardJob"
             android:exported="false"
             android:permission="android.permission.BIND_JOB_SERVICE" />
+        <!-- LSPosed hands over its connection as soon as the app runs, which is before the first unlock after a start. -->
+        <provider
+            android:name="io.github.libxposed.service.XposedProvider"
+            android:authorities="${applicationId}.XposedService"
+            android:directBootAware="true"
+            android:exported="true"
+            tools:node="merge" />
     </application>
 </manifest>

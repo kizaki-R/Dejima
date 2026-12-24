@@ -39,7 +39,7 @@ class HookBridge @Inject constructor(@param:ApplicationContext private val conte
                 service = bound
                 refreshFramework()
                 // The framework copy may be from an older install or have been reset.
-                runCatching { publish(config) }
+                runCatching { publishAgain() }
             }
 
             override fun onServiceDied(dead: XposedService) {
@@ -65,9 +65,15 @@ class HookBridge @Inject constructor(@param:ApplicationContext private val conte
         // Based on the time, so it keeps rising even after the app's data was cleared.
         val revision = maxOf(config.revision + 1, (System.currentTimeMillis() / 1000).toInt())
         val next = block(config).copy(revision = revision)
+        val problem = publish(next)
+        // Running hooks keep what they have, so it must not look here as if they had followed.
+        if (problem != null && call(HookChannel.METHOD_STATUS, Bundle()) != null) return problem
         local.edit(commit = true) { putString(HookContract.KEY_CONFIG, HookConfig.encode(next)) }
-        return publish(next)
+        return problem
     }
+
+    @Synchronized
+    private fun publishAgain() = publish(config)
 
     fun apps(list: HookList): Set<String> = when (list) {
         HookList.PUSH -> config.pushApps
