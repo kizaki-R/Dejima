@@ -7,6 +7,7 @@ import android.app.job.JobService
 import android.content.ComponentName
 import android.content.Context
 import android.os.PersistableBundle
+import android.os.Process
 import com.kizakiworks.dejima.api.Capability
 import com.kizakiworks.dejima.api.Command
 import com.kizakiworks.dejima.api.ShizukuState
@@ -19,17 +20,26 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.cancelChildren
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withTimeoutOrNull
+import java.util.concurrent.atomic.AtomicInteger
 import javax.inject.Inject
 import javax.inject.Singleton
 
 /** Shizuku does not wake the apps that wait for it when it starts, so background work has to be tried again. */
 internal fun mustWait(tasks: WatchTasks, mode: WorkingMode, capabilities: Set<Capability>) =
     !tasks.isEmpty && mode != WorkingMode.NONE && Capability.SHELL !in capabilities
+
+/**
+ * Shizuku hands its connection only to apps that become active after it started. The system keeps this one active all
+ * the time while it listens to notifications, so without a new process it would wait for ever.
+ */
+internal fun startsAfresh(mode: WorkingMode, state: ShizukuState, screens: Int) =
+    mode == WorkingMode.BASIC && state == ShizukuState.NOT_RUNNING && screens == 0
 
 /** Half a minute more after every attempt, which stays well below what Android allows an app that is hardly ever opened. */
 internal fun retryDelay(attempt: Int) = if (attempt <= 0) 1_000L else attempt * 30_000L
@@ -48,8 +58,14 @@ class Maintenance @Inject constructor(
     private val notice: RestoreNotice,
     private val reminder: StartReminder,
     private val shizuku: ShizukuConnection,
+    private val modes: ModeStore,
 ) {
     private val lock = Mutex()
+
+    /** How many screens of the app the user can see. */
+    val screens = AtomicInteger()
+
+    val wantsFreshStart: Boolean get() = startsAfresh(modes.mode.value, shizuku.shizukuState.value, screens.get())
 
     suspend fun run(): Boolean {
         environment.refresh()
@@ -125,7 +141,12 @@ class MaintenanceJob : JobService() {
                 false
             }
             jobFinished(params, false)
-            if (!done) plan(this@MaintenanceJob, params.extras.getInt(ATTEMPT) + 1)
+            if (!done) {
+                plan(this@MaintenanceJob, params.extras.getInt(ATTEMPT) + 1)
+                // Time for what is still being written, and for the user to have opened the app.
+                delay(SETTLE_MS)
+                if (maintenance.wantsFreshStart) Process.killProcess(Process.myPid())
+            }
         }
         return true
     }
@@ -138,6 +159,7 @@ class MaintenanceJob : JobService() {
     companion object {
         private const val JOB_ID = 4202
         private const val ATTEMPT = "attempt"
+        private const val SETTLE_MS = 1_000L
 
         /** @param updated the app was replaced, so a job that still waits was planned by the old version, in its own way */
         fun schedule(context: Context, updated: Boolean) {

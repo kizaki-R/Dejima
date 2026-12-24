@@ -19,6 +19,15 @@ class StartReminderTest {
     }
 
     @Test
+    fun onlyAnUnseenProcessIsReplaced() {
+        assertTrue(startsAfresh(WorkingMode.BASIC, ShizukuState.NOT_RUNNING, 0))
+        assertFalse(startsAfresh(WorkingMode.BASIC, ShizukuState.NOT_RUNNING, 1))
+        assertFalse(startsAfresh(WorkingMode.BASIC, ShizukuState.READY, 0))
+        assertFalse(startsAfresh(WorkingMode.BASIC, ShizukuState.NOT_GRANTED, 0))
+        assertFalse(startsAfresh(WorkingMode.FULL, ShizukuState.NOT_RUNNING, 0))
+    }
+
+    @Test
     fun attemptsBecomeRarer() {
         assertEquals(listOf(1_000L, 30_000L, 60_000L, 90_000L), (0..3).map(::retryDelay))
         // Android runs at most 48 jobs a day for an app that is rarely used; these are spread over more than nine hours.
