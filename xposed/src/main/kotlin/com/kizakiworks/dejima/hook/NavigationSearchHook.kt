@@ -17,6 +17,7 @@ class NavigationSearchHook : SystemHook(HookFlags.NAVIGATION_SEARCH) {
         }
         methods.forEach { method ->
             runtime.before(method, "navigation_search") {
+                runtime.refresh()
                 if (!runtime.isOn(flag) || !showSearch()) return@before Decision.Continue
                 runtime.hit(flag)
                 Decision.Return(true)

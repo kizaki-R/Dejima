@@ -2,8 +2,10 @@ package com.kizakiworks.dejima.hook
 
 import android.content.Context
 import android.content.SharedPreferences
+import android.net.Uri
 import android.os.Process
 import android.util.Log
+import com.kizakiworks.dejima.prefs.HookChannel
 import com.kizakiworks.dejima.prefs.HookConfig
 import com.kizakiworks.dejima.prefs.HookContract
 import com.kizakiworks.dejima.prefs.HookState
@@ -56,6 +58,17 @@ class HookRuntime(private val xposed: XposedInterface) {
         if (next.revision <= config.revision) return false
         config = next
         return true
+    }
+
+    /**
+     * For hooks outside system_server. LSPosed no longer tells a running process about changes once the module was
+     * updated, but system_server hears of them from the app itself and can be asked.
+     */
+    fun refresh() {
+        runCatching {
+            val answer = processContext()?.contentResolver?.call(Uri.parse("content://${HookChannel.AUTHORITY}"), HookChannel.METHOD_READ, null, null)
+            answer?.getString(HookChannel.KEY_CONFIG)?.let { accept(HookConfig.decodeOrOff(it)) }
+        }.onFailure { note("refresh", it) }
     }
 
     fun isOn(flag: String) = config.isOn(flag)

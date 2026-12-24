@@ -121,7 +121,9 @@ class ColorOsBatteryHook(private val callers: Callers) : SystemHook(HookFlags.PU
         val methods = manager.methods("setUidPolicy") { it.parameterTypes.contentEquals(arrayOf(int, int)) }
         methods.forEach { method ->
             runtime.before(method, "push_unfreeze/uid_policy") { call ->
-                if (!runtime.isOn(flag) || call.args[1] != REJECT_ALL) return@before Decision.Continue
+                if (call.args[1] != REJECT_ALL) return@before Decision.Continue
+                runtime.refresh()
+                if (!runtime.isOn(flag)) return@before Decision.Continue
                 val packages = callers.packagesOf(call.args[0] as Int).orEmpty()
                 if (packages.none { it in GOOGLE }) return@before Decision.Continue
                 runtime.hit(flag)

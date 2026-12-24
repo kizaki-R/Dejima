@@ -54,7 +54,7 @@ class ModuleEntry : XposedModule() {
         }
     }
 
-    private companion object {
+    companion object {
         const val BATTERY = "com.oplus.battery"
         const val SYSTEM_UI = "com.android.systemui"
     }

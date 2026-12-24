@@ -56,6 +56,9 @@ object HookChannel {
     const val AUTHORITY = "settings"
     const val METHOD_STATUS = "DEJIMA_status"
     const val METHOD_CONFIG = "DEJIMA_config"
+
+    /** For the hooks in other system processes: the configuration in use, without changing it. */
+    const val METHOD_READ = "DEJIMA_read"
     const val KEY_CONFIG = "config"
     const val KEY_STATUS = "status"
 }

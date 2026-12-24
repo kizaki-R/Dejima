@@ -84,6 +84,7 @@ class SettingsHook(
             val key = call.args[last - 1] as? String
             val extras = call.args[last] as? Bundle
             when {
+                name == HookChannel.METHOD_READ -> read(runtime)
                 name == HookChannel.METHOD_STATUS || name == HookChannel.METHOD_CONFIG -> channel(name, extras)
                 name.startsWith("GET_") && StealthRules.concerns(key) -> hideOne(runtime, call, key!!, extras)
                 name.startsWith("LIST_") -> hideInList(runtime, call)
@@ -103,6 +104,12 @@ class SettingsHook(
         if (!callers.isSignedBy(HookContract.APPLICATION_ID, signer())) return Decision.Continue
         if (name == HookChannel.METHOD_CONFIG) onConfig(HookConfig.decodeOrOff(extras?.getString(HookChannel.KEY_CONFIG)))
         return Decision.Return(Bundle().apply { putString(HookChannel.KEY_STATUS, status()) })
+    }
+
+    /** Only for the parts of the system that Dejima hooks as well. */
+    private fun read(runtime: HookRuntime): Decision {
+        if (callers.packagesOf(Binder.getCallingUid()).orEmpty().none { it in READERS }) return Decision.Continue
+        return Decision.Return(Bundle().apply { putString(HookChannel.KEY_CONFIG, HookConfig.encode(runtime.config)) })
     }
 
     private fun hidden(runtime: HookRuntime): Map<String, String> {
@@ -196,5 +203,8 @@ class SettingsHook(
         }
     }
 
-    private companion object { const val LIST = "result_settings_list" }
+    private companion object {
+        const val LIST = "result_settings_list"
+        val READERS = setOf(ModuleEntry.SYSTEM_UI, ModuleEntry.BATTERY)
+    }
 }
