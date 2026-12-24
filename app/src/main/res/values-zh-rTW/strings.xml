@@ -119,7 +119,7 @@
     <string name="step_google_config">準備一份補上缺少項目的系統檔案副本，由模組在開機時套用。</string>
     <string name="step_shizuku">讓模組在每次開機後啟動 Shizuku。</string>
     <string name="step_hook">啟用 LSPosed 模組中的這項功能。</string>
-    <string name="step_app">讓 Dejima 在背景持續維護這項設定。</string>
+    <string name="step_app">讓 Dejima 在背景持續維護這項設定。若手機重新開機後沒有自動恢復，請到「推播」的「手機自家的背景限制」允許 Dejima 自啟動與在背景執行。</string>
     <string name="applied_done">完成</string>
     <string name="applied_partly">部分完成</string>
     <string name="applied_failed">無法套用</string>

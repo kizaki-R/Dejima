@@ -127,4 +127,11 @@ class DeveloperTracesTest {
         assertTrue("--uid=1000" in DeveloperTraces.logCommand(0, 33))
         assertFalse("--uid=1000" in DeveloperTraces.logCommand(0, 32))
     }
+
+    @Test fun wirelessDebuggingNeedsAnOpenPort() {
+        assertTrue(DeveloperTraces.hasWirelessPort("37123\n", null))
+        assertTrue(DeveloperTraces.hasWirelessPort("", "adb_wifi={\n  enabled=true\n  tls_port=37123\n}"))
+        assertFalse(DeveloperTraces.hasWirelessPort("\n", "adb_wifi={\n  enabled=true\n  tls_port=0\n}"))
+        assertFalse(DeveloperTraces.hasWirelessPort(null, null))
+    }
 }

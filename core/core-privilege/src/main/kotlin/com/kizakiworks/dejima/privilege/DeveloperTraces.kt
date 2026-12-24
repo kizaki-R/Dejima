@@ -103,12 +103,17 @@ internal class DeveloperTraces(
 
         // "am" up to Android 10, "wm" after that. The first is written before the app's own process has started.
         private val OPENED = listOf("create_activity", "restart_activity", "set_resumed_activity").flatMap { listOf("am_$it", "wm_$it") }
+        private val PORT = Regex("tls_port=(\\d+)")
         private val COMPONENT = Regex("[\\[,]([A-Za-z0-9_.]+)/")
 
         fun logCommand(sinceMs: Long, sdk: Int): List<String> =
             listOf("logcat", "-b", "events", "-v", "raw", "-T", LogFollower.since(sinceMs)) +
                 // Older versions cannot filter by writer. The worst a forged line can do is to hide these values.
                 (if (sdk >= 33) listOf("--uid=1000") else emptyList()) + "-s" + OPENED.map { "$it:I" }
+
+        /** @param dump says it as `tls_port=37123` on newer versions, and 0 while nothing listens */
+        fun hasWirelessPort(property: String?, dump: String?): Boolean =
+            listOf(property?.trim(), dump?.let { PORT.find(it)?.groupValues?.get(1) }).any { (it?.toIntOrNull() ?: 0) > 0 }
 
         /** The app a line is about, such as `[0,28717155,1156,com.example/.Main,NULL]`. */
         fun openedApp(line: String): String? = COMPONENT.find(line)?.groupValues?.get(1)

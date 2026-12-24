@@ -122,7 +122,7 @@
     <string name="step_google_config">Prepare a copy of one system file with the missing entries added. The module puts it in place while the phone starts.</string>
     <string name="step_shizuku">Tell the module to start Shizuku after each restart.</string>
     <string name="step_hook">Turn on this part of the LSPosed module.</string>
-    <string name="step_app">Let Dejima keep this up to date in the background.</string>
+    <string name="step_app">Let Dejima keep this up to date in the background. If it does not come back after a restart, open Push, “The phone\'s own limits”, and allow Dejima to start by itself and run in the background.</string>
     <string name="applied_done">Done</string>
     <string name="applied_partly">Partly done</string>
     <string name="applied_failed">Not possible</string>

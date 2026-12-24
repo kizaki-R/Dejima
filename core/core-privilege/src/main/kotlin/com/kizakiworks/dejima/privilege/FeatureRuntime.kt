@@ -61,7 +61,11 @@ class DejimaContext @Inject constructor(
         listOf("com.android.networkstack", "com.google.android.networkstack").any { pkg ->
             runCatching {
                 val res = app.createPackageContext(pkg, 0).resources
-                res.getString(res.getIdentifier("config_captive_portal_https_url", "string", "com.android.networkstack")).isNotBlank()
+                fun id(name: String, type: String) = res.getIdentifier(name, type, "com.android.networkstack")
+                // Either one comes before the setting: a single address as on HyperOS, or a list as on MagicOS.
+                val one = id("config_captive_portal_https_url", "string").takeIf { it != 0 }?.let(res::getString)
+                val list = id("config_captive_portal_https_urls", "array").takeIf { it != 0 }?.let(res::getStringArray)
+                !one.isNullOrBlank() || !list.isNullOrEmpty()
             }.getOrDefault(false)
         }
     }

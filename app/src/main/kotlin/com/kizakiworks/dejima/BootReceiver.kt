@@ -10,9 +10,10 @@ import com.kizakiworks.dejima.privilege.StartReminderJob
 class BootReceiver : BroadcastReceiver() {
     override fun onReceive(context: Context, intent: Intent) {
         if (intent.action !in ACTIONS) return
-        MaintenanceJob.schedule(context)
+        val updated = intent.action == Intent.ACTION_MY_PACKAGE_REPLACED
+        MaintenanceJob.schedule(context, updated)
         // HyperOS freezes the app after the first announcement and drops the second one.
-        if (intent.action != Intent.ACTION_MY_PACKAGE_REPLACED) StartReminderJob.schedule(context)
+        if (!updated) StartReminderJob.schedule(context)
     }
 
     private companion object {

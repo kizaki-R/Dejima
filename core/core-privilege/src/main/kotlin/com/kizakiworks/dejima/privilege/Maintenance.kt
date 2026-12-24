@@ -139,10 +139,11 @@ class MaintenanceJob : JobService() {
         private const val JOB_ID = 4202
         private const val ATTEMPT = "attempt"
 
-        fun schedule(context: Context) {
+        /** @param updated the app was replaced, so a job that still waits was planned by the old version, in its own way */
+        fun schedule(context: Context, updated: Boolean) {
             val scheduler = context.getSystemService(JobScheduler::class.java)
             // Phones announce a start twice, before and after the first unlock. A second request would stop the first.
-            if (scheduler.getPendingJob(JOB_ID) != null) return
+            if (!updated && scheduler.getPendingJob(JOB_ID) != null) return
             plan(context, 0)
         }
 
