@@ -8,6 +8,7 @@ import android.content.ComponentName
 import android.content.Context
 import android.provider.Settings
 import androidx.core.content.edit
+import com.kizakiworks.dejima.api.DozeWhitelistCell
 import com.kizakiworks.dejima.api.SettingListItemCell
 import com.kizakiworks.dejima.api.ShizukuState
 import com.kizakiworks.dejima.api.WatchList
@@ -127,7 +128,7 @@ class ListGuardJob : JobService() {
     }
 }
 
-/** Puts back entries that the system dropped while rebuilding its list. */
+/** Puts back entries that the system dropped while rebuilding one of its lists. */
 @Singleton
 class ListGuard @Inject constructor(
     private val environment: EnvironmentRepository,
@@ -136,7 +137,7 @@ class ListGuard @Inject constructor(
     private val modes: ModeStore,
 ) {
     suspend fun complete() {
-        fun ours(entry: SnapshotEntry) = entry.cell is SettingListItemCell && entry.target == "1"
+        fun ours(entry: SnapshotEntry) = (entry.cell is SettingListItemCell || entry.cell is DozeWhitelistCell) && entry.target == "1"
         if (runtime.snapshots.entries.none(::ours)) return
         // A process that was just started for this has not heard from Shizuku yet.
         if (modes.mode.value == WorkingMode.BASIC) withTimeoutOrNull(5_000) { shizuku.shizukuState.first { it == ShizukuState.READY } }
