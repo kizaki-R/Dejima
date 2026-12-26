@@ -88,8 +88,8 @@ internal fun pushFeatures(): List<Feature> = listOf(
 
 /**
  * Mainland systems guess when the user sleeps and then turn Wi-Fi off, for up to seven hours. These are the brands' own
- * switches for that. On ColorOS 16 and HyperOS 4 their settings pages write exactly these values, and what turns Wi-Fi
- * off follows them at once. On MagicOS 11 the switch was seen to change these two and to work when used by hand.
+ * switches for that. On ColorOS 16, HyperOS 4 and MagicOS 11 the settings pages write exactly these values, and what
+ * turns Wi-Fi off follows them at once.
  */
 private fun nightSwitches(ctx: FeatureContext): List<Change> = when (ctx.device.romId) {
     // "Sleep standby optimisation". Not set counts as on.
@@ -103,7 +103,7 @@ private fun nightSwitches(ctx: FeatureContext): List<Change> = when (ctx.device.
 }
 
 private fun nightSupport(ctx: FeatureContext) =
-    if (ctx.seenOnHyperOs4() || ctx.seenOnColorOs16()) SupportLevel.VERIFIED
+    if (ctx.seenOnMagicOs11() || ctx.seenOnHyperOs4() || ctx.seenOnColorOs16()) SupportLevel.VERIFIED
     else ctx.brandSupport("coloros", "hyperos", "magicos")
 
 private fun googleInstalled(ctx: FeatureContext) =
