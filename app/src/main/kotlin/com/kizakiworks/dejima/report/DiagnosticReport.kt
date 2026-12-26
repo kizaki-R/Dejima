@@ -2,9 +2,13 @@ package com.kizakiworks.dejima.report
 
 import android.content.Context
 import android.content.pm.ApplicationInfo
+import android.os.PowerManager
+import android.os.SystemClock
+import androidx.core.content.pm.PackageInfoCompat
 import com.kizakiworks.dejima.BuildConfig
 import com.kizakiworks.dejima.api.AppLocaleCell
 import com.kizakiworks.dejima.api.AppOpCell
+import com.kizakiworks.dejima.api.Command
 import com.kizakiworks.dejima.api.DozeWhitelistCell
 import com.kizakiworks.dejima.api.HookAppCell
 import com.kizakiworks.dejima.api.PackageStateCell
@@ -12,6 +16,8 @@ import com.kizakiworks.dejima.api.PackageSuspendCell
 import com.kizakiworks.dejima.api.SettingListItemCell
 import com.kizakiworks.dejima.api.StandbyBucketCell
 import com.kizakiworks.dejima.api.WatchAppCell
+import com.kizakiworks.dejima.features.PushConnection
+import com.kizakiworks.dejima.privilege.BackgroundWatch
 import com.kizakiworks.dejima.privilege.DeviceRepository
 import com.kizakiworks.dejima.privilege.EnvironmentRepository
 import com.kizakiworks.dejima.privilege.FeatureRuntime
@@ -19,9 +25,13 @@ import com.kizakiworks.dejima.privilege.HookBridge
 import com.kizakiworks.dejima.privilege.ModeAwareExecutor
 import com.kizakiworks.dejima.privilege.RootModuleManager
 import com.kizakiworks.dejima.privilege.ShizukuConnection
+import com.kizakiworks.dejima.privilege.SystemFacts
 import com.kizakiworks.dejima.privilege.UserChoices
 import com.kizakiworks.dejima.safety.Redactor
 import dagger.hilt.android.qualifiers.ApplicationContext
+import java.time.OffsetDateTime
+import java.time.temporal.ChronoUnit
+import java.util.Locale
 import javax.inject.Inject
 
 /** Plain text the user can read in full before sharing it. Apps they picked and identifiers are replaced. */
@@ -34,23 +44,56 @@ class DiagnosticReport @Inject constructor(
     private val executor: ModeAwareExecutor,
     private val choices: UserChoices,
     private val crashes: CrashLog,
+    private val shizuku: ShizukuConnection,
+    private val watch: BackgroundWatch,
+    private val push: PushConnection,
     @param:ApplicationContext private val context: Context,
 ) {
-    fun create(): String {
+    suspend fun create(): String {
         val device = devices.info
+        // What this report asks for itself would push older commands out of the list.
+        val commands = commandLines()
+        val apps = versions()
         val text = buildString {
-            appendLine("Dejima ${BuildConfig.VERSION_NAME} (${BuildConfig.VERSION_CODE})")
+            appendLine("Dejima ${BuildConfig.VERSION_NAME} (${BuildConfig.VERSION_CODE}) ${BuildConfig.BUILD_TYPE}")
+            appendLine("made ${OffsetDateTime.now().truncatedTo(ChronoUnit.SECONDS)}, phone started ${SystemClock.elapsedRealtime() / 60_000} minutes ago")
             appendLine()
             appendLine("[device]")
             appendLine("${device.manufacturer} / ${device.brand} / ${device.model}, Android API ${device.sdk}")
             appendLine("${device.romId} ${device.romVersion}, region ${device.region}, mainland marker ${devices.hasCnMarker}")
             appendLine(device.fingerprint)
+            context.resources.configuration.let {
+                appendLine("window ${it.screenWidthDp} x ${it.screenHeightDp} dp, smallest ${it.smallestScreenWidthDp} dp, ${it.densityDpi} dpi, font ${it.fontScale}, language ${it.locales[0]}")
+            }
             appendLine()
             appendLine("[environment]")
             appendLine(environment.status.value)
+            appendLine("shizuku uid: ${shizuku.serverUid}, limited: ${shizuku.limited}")
+            appendLine("exempt from battery saving: ${context.getSystemService(PowerManager::class.java).isIgnoringBatteryOptimizations(context.packageName)}")
             appendLine("framework: ${hooks.framework.value}")
             appendLine("hook: ${environment.hookStatus.value}")
             appendLine("module: ${rootModule.status.value}")
+            appendLine()
+            appendLine("[apps]")
+            apps.forEach { (pkg, version) -> appendLine("$pkg: $version") }
+            appendLine()
+            appendLine("[screen and touch]")
+            facts("dumpsys", "window", "displays", pick = SystemFacts::screen)
+            facts("dumpsys", "input", pick = SystemFacts::viewports)
+            facts("getevent", "-lp", pick = SystemFacts::touchscreens)
+            appendLine()
+            appendLine("[assistant and navigation]")
+            facts("dumpsys", "voiceinteraction") { listOf(SystemFacts.assistant(it)) }
+            SETTINGS.forEach { (space, key) -> facts("settings", "--user", "0", "get", space, key, label = key) { listOf(it.trim()) } }
+            appendLine()
+            appendLine("[notification connection]")
+            appendLine(push.read() ?: "no answer")
+            appendLine()
+            appendLine("[background part]")
+            watch.events().forEach(::appendLine)
+            appendLine()
+            appendLine("[own log]")
+            facts("logcat", "-d", "-t", "150", "-v", "time", "-s", "Dejima", label = "") { it.trim().lines() }
             appendLine()
             appendLine("[features]")
             runtime.states.value.toSortedMap().forEach { (id, s) ->
@@ -67,10 +110,35 @@ class DiagnosticReport @Inject constructor(
             appendLine(crashes.last() ?: "none")
             appendLine()
             appendLine("[commands]")
-            append(commandLines())
+            append(commands)
         }
-        return redact(text)
+        return redact(text, apps.values)
     }
+
+    /** Adds only what was picked, never the whole answer. */
+    private suspend fun StringBuilder.facts(vararg argv: String, label: String = argv.last(), pick: (String) -> List<String>) {
+        val answer = executor.exec(Command(*argv))
+        val picked = if (answer.exitCode == 0) pick(answer.stdout) else listOf("no answer (${answer.exitCode})")
+        picked.ifEmpty { listOf("nothing recognized") }.forEach { appendLine(if (label.isEmpty()) it else "$label: $it") }
+    }
+
+    /** The Google apps and Shizuku. Which of them are there decides what can work at all. */
+    private fun versions(): Map<String, String> = PUBLIC.associateWith { pkg ->
+        runCatching {
+            val info = context.packageManager.getPackageInfo(pkg, 0)
+            val flags = info.applicationInfo?.flags ?: 0
+            listOfNotNull(
+                info.versionName, "(${PackageInfoCompat.getLongVersionCode(info)})",
+                "disabled".takeIf { info.applicationInfo?.enabled == false },
+                "stopped".takeIf { flags and ApplicationInfo.FLAG_STOPPED != 0 },
+                "suspended".takeIf { flags and ApplicationInfo.FLAG_SUSPENDED != 0 },
+            ).joinToString(" ")
+        }.getOrDefault("not installed")
+    }
+
+    /** Which phone and when, so that reports of several people do not get mixed up. */
+    fun fileName(): String = "dejima-${devices.info.model.lowercase(Locale.ROOT).replace(Regex("[^a-z0-9]+"), "-").trim('-')}-" +
+        "${OffsetDateTime.now().format(java.time.format.DateTimeFormatter.ofPattern("MMdd-HHmm"))}.txt"
 
     /** Only the command log, with the same things removed. */
     fun commands(): String = redact(commandLines())
@@ -83,8 +151,10 @@ class DiagnosticReport @Inject constructor(
         }
     }
 
-    private fun redact(text: String) = Redactor(
-        sensitivePackages = privateApps(), keep = setOfNotNull(devices.info.romVersion, devices.info.fingerprint), values = privateValues(),
+    /** @param versions may look like addresses, as in "26.8.33.12" */
+    private fun redact(text: String, versions: Collection<String> = emptyList()) = Redactor(
+        sensitivePackages = privateApps(), keep = setOfNotNull(devices.info.romVersion, devices.info.fingerprint) + versions.map { it.substringBefore(' ') },
+        values = privateValues(),
     ).redact(text)
 
     /** Which apps someone uses is private, no matter how a name got into the text. */
@@ -122,7 +192,15 @@ class DiagnosticReport @Inject constructor(
     }
 
     private companion object {
-        val PUBLIC = setOf(BuildConfig.APPLICATION_ID, ShizukuConnection.MANAGER_PACKAGE, "com.google.android.gms")
+        const val GOOGLE_APP = "com.google.android.googlequicksearchbox"
+        val PUBLIC = setOf(
+            BuildConfig.APPLICATION_ID, ShizukuConnection.MANAGER_PACKAGE, "com.google.android.gms", "com.google.android.gsf", "com.android.vending",
+            GOOGLE_APP, "com.google.android.apps.bard", "com.google.android.tts",
+        )
+        val SETTINGS = listOf(
+            "secure" to "voice_interaction_service", "secure" to "assistant", "secure" to "assist_structure_enabled", "secure" to "assist_screenshot_enabled",
+            "secure" to "navigation_mode", "global" to "hide_gesture_line", "global" to "power_button_long_press",
+        )
         val PLAIN = Regex("[a-z0-9_]{0,16}")
     }
 }

@@ -18,6 +18,7 @@
     <string name="action_try">Try it</string>
     <string name="action_check">Check</string>
     <string name="action_save">Save file</string>
+    <string name="action_share">Share</string>
     <string name="action_load">Load file</string>
     <string name="list_separator">, </string>
     <string name="mode_stuck">This mode cannot undo the following changes. Switch back to undo them first.</string>
@@ -171,7 +172,12 @@
     <string name="preview_restart">If the phone restarts in between, Dejima puts the original settings back and tells you with a notification.</string>
     <string name="about_project">Open project page</string>
     <string name="report_title">Report a problem</string>
-    <string name="report_text">Creates a text file with phone, state and command log. Accounts, numbers, app names and your own settings are removed. Read it before you share it.</string>
+    <string name="report_make">Make a report</string>
+    <string name="report_short">Phone, versions, state and what Dejima noticed</string>
+    <string name="report_before">Do what went wrong once more, then come back here. The report also says what Dejima noticed and decided at that moment.</string>
+    <string name="report_text">Accounts, numbers, addresses, the apps you picked and your own settings are removed. You see the whole text below. Read it before you share it.</string>
+    <string name="report_again">Make it again</string>
+    <string name="report_wait">Collecting…</string>
     <string name="backup_title">Backup</string>
     <string name="backup_text">Saves the apps and options you picked. Loading a file changes nothing until you apply each feature.</string>
     <string name="backup_loaded">Loaded. Now apply the features you want.</string>

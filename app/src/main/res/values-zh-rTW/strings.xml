@@ -15,6 +15,7 @@
     <string name="action_try">試用</string>
     <string name="action_check">檢測</string>
     <string name="action_save">儲存檔案</string>
+    <string name="action_share">分享</string>
     <string name="action_load">載入檔案</string>
     <string name="list_separator">、</string>
     <string name="mode_stuck">目前的模式無法還原下列變更，請切回原本的模式先還原。</string>
@@ -168,7 +169,12 @@
     <string name="preview_restart">若手機中途重新開機，Dejima 會恢復原本的設定，並以通知告訴你。</string>
     <string name="about_project">開啟專案頁面</string>
     <string name="report_title">回報問題</string>
-    <string name="report_text">產生一份文字檔，包含手機資訊、狀態與指令紀錄。帳號、號碼、App 名稱與你自訂的設定值會先移除，分享前請自行檢查。</string>
+    <string name="report_make">產生報告</string>
+    <string name="report_short">手機、版本、狀態，以及 Dejima 當下的判斷</string>
+    <string name="report_before">請先把問題重現一次，再回到這裡。報告會包含 Dejima 當下偵測到什麼、做了什麼判斷。</string>
+    <string name="report_text">帳號、號碼、IP 位址、你選擇的 App 與自訂的設定值會先移除。完整內容顯示在下方，分享前請自行檢查。</string>
+    <string name="report_again">重新產生</string>
+    <string name="report_wait">正在收集資料…</string>
     <string name="backup_title">備份</string>
     <string name="backup_text">儲存你選擇的 App 與選項。載入檔案後，仍需逐項套用才會生效。</string>
     <string name="backup_loaded">已載入，請套用你需要的功能。</string>

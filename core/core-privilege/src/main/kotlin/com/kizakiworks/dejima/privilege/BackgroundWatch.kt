@@ -108,6 +108,20 @@ class BackgroundWatch @Inject constructor(
         }
     }
 
+    /** What the background part noticed and decided since it started. Nothing is asked when no feature needs it. */
+    suspend fun events(): List<String> = lock.withLock {
+        if (flags.tasks.isEmpty) return listOf("no feature needs the background part")
+        val service = when {
+            modes.mode.value == WorkingMode.NONE -> null
+            modes.mode.value == WorkingMode.FULL && Shell.isAppGrantedRoot() == true -> viaRoot.get()
+            shizuku.shizukuState.value == ShizukuState.READY -> viaShizuku.get()
+            else -> null
+        } ?: return listOf("cannot be reached")
+        withContext(Dispatchers.IO) {
+            runCatching { listOf("running: ${service.isWatching}") + service.events() }.getOrElse { listOf("no answer: ${it.message}") }
+        }
+    }
+
     /**
      * A phone that restarted while something was hidden cannot start Shizuku over USB before this is undone.
      *

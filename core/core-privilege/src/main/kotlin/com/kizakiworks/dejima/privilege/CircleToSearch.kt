@@ -4,6 +4,7 @@ import android.os.Build
 import android.os.Bundle
 import android.os.IBinder
 import android.os.SystemClock
+import android.util.Log
 import org.lsposed.hiddenapibypass.HiddenApiBypass
 
 /**
@@ -43,5 +44,5 @@ object CircleToSearch {
                 .invoke(service, null, extras, flags)
         }
         if (shown == true) Result.STARTED else Result.NO_ASSISTANT
-    }.getOrDefault(Result.FAILED)
+    }.onFailure { Log.w(LogFollower.LOG_TAG, "assistant", it) }.getOrDefault(Result.FAILED)
 }

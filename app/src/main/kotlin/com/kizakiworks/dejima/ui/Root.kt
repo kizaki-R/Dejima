@@ -47,7 +47,7 @@ fun DejimaRoot(model: MainViewModel) {
         Page.WELCOME -> ({ model.open(Page.SETTINGS) }).takeIf { !first }
         Page.MODE -> if (first) ({ model.open(Page.WELCOME) }) else home
         Page.SETUP -> if (first) ({ model.changeMode() }) else home
-        Page.COMMANDS -> ({ model.open(Page.SETTINGS) })
+        Page.COMMANDS, Page.REPORT -> ({ model.open(Page.SETTINGS) })
         Page.SETTINGS -> home
     }
     BackHandler(sheet != null || back != null || page == Page.MAIN && tab != Tab.CHECKUP) {
@@ -60,6 +60,7 @@ fun DejimaRoot(model: MainViewModel) {
     if (page != Page.MAIN) {
         val title = when (page) {
             Page.COMMANDS -> stringResource(R.string.commands_title)
+            Page.REPORT -> stringResource(R.string.report_title)
             Page.SETTINGS -> stringResource(R.string.settings_title)
             Page.WELCOME -> if (first) "" else stringResource(R.string.guide_again)
             Page.SETUP -> stringResource(R.string.mode_steps)
@@ -69,6 +70,7 @@ fun DejimaRoot(model: MainViewModel) {
             memory.SaveableStateProvider(page.name) {
                 when (page) {
                     Page.COMMANDS -> CommandsPage(model, padding)
+                    Page.REPORT -> ReportPage(model, padding)
                     Page.SETTINGS -> SettingsPage(model, padding)
                     Page.WELCOME -> WelcomePage(stringResource(R.string.slogan), Act(stringResource(R.string.guide_start)) { model.changeMode() })
                     Page.SETUP -> SetupPage(model, padding)

@@ -2,7 +2,7 @@
 
 ## Report how it works on your phone
 
-This is the most useful contribution right now. Open an issue with the “Phone report” template. Save the report from the About page, read it, and attach it. Accounts, numbers, app names and your own settings are removed first, but please check.
+This is the most useful contribution right now. Open an issue with the “Phone report” template. Use “Report a problem” in the settings, read the report, and attach it. Accounts, numbers, app names and your own settings are removed first, but please check.
 
 Please say whether you tried a feature for real. “The switch turned green” and “a message arrived with the screen off for an hour” are different results.
 

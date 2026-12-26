@@ -16,6 +16,6 @@ body:
   - type: textarea
     id: report
     attributes:
-      label: Report from the About page / 「關於」頁面產生的報告
+      label: Report from Settings → Report a problem / 「設定」→「回報問題」產生的報告
       description: Read it before you paste it. / 貼上前請先自行檢查內容。
       render: text

@@ -114,7 +114,11 @@ internal class RestingFinger(private val screen: TouchScreen) {
  * Reads the touchscreen, which the shell may do, and only looks for a finger that rests at the edge. Nothing is kept.
  * This is for systems whose navigation bar calls nobody but the brand's assistant and leaves no trace when held.
  */
-internal class HeldTouch(private val findScreens: () -> List<TouchScreen>, private val onHeld: (Float, Float) -> Unit) : Watcher {
+internal class HeldTouch(
+    private val findScreens: () -> List<TouchScreen>,
+    private val note: (String) -> Unit = {},
+    private val onHeld: (Float, Float) -> Unit,
+) : Watcher {
     @Volatile private var running = true
     private val pipe = Os.pipe()
     private val worker = thread(name = "dejima-touch", isDaemon = true) { run() }
@@ -130,7 +134,11 @@ internal class HeldTouch(private val findScreens: () -> List<TouchScreen>, priva
         var pause = 0L
         while (running) {
             val started = SystemClock.elapsedRealtime()
-            runCatching(::follow).onFailure { if (running) Log.w(LogFollower.LOG_TAG, "touch", it) }
+            runCatching(::follow).onFailure {
+                if (!running) return@onFailure
+                Log.w(LogFollower.LOG_TAG, "touch", it)
+                note("cannot read the touchscreen: ${it.message}")
+            }
             pause = LogFollower.nextPause(pause, SystemClock.elapsedRealtime() - started)
             if (running) waitFor(emptyList(), pause.toInt())
         }
@@ -152,6 +160,8 @@ internal class HeldTouch(private val findScreens: () -> List<TouchScreen>, priva
     private fun follow() {
         val screens = findScreens()
         check(screens.isNotEmpty()) { "no touchscreen" }
+        note("reading ${screens.joinToString { "${it.path} ${it.maxX} x ${it.maxY}" }}")
+        var answered = false
         val files = mutableListOf<FileDescriptor>()
         try {
             screens.forEach { files += Os.open(it.path, OsConstants.O_RDONLY or OsConstants.O_CLOEXEC, 0) }
@@ -165,6 +175,8 @@ internal class HeldTouch(private val findScreens: () -> List<TouchScreen>, priva
                     if (polled.revents.toInt() == 0) return@forEachIndexed
                     val read = Os.read(files[i], buffer.array(), 0, buffer.capacity())
                     check(read > 0) { "the touchscreen is gone" }
+                    if (!answered) note("${screens[i].path} answers")
+                    answered = true
                     for (at in 0..read - size step size) {
                         val fields = at + size - 8
                         fingers[i].onEvent(

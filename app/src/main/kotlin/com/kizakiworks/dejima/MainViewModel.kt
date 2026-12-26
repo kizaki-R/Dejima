@@ -1,12 +1,15 @@
 package com.kizakiworks.dejima
 
 import android.Manifest
+import android.content.ClipData
 import android.content.Context
+import android.content.Intent
 import android.content.pm.ApplicationInfo
 import android.content.pm.PackageManager
 import android.net.Uri
 import android.os.Process
 import android.widget.Toast
+import androidx.core.content.FileProvider
 import androidx.core.content.edit
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
@@ -56,6 +59,7 @@ import com.kizakiworks.dejima.ui.canApply
 import com.kizakiworks.dejima.ui.needsFull
 import dagger.hilt.android.lifecycle.HiltViewModel
 import dagger.hilt.android.qualifiers.ApplicationContext
+import java.io.File
 import javax.inject.Inject
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
@@ -90,7 +94,7 @@ sealed interface Overlay {
 }
 
 /** The first three are the guide, in this order. */
-enum class Page { WELCOME, MODE, SETUP, MAIN, COMMANDS, SETTINGS }
+enum class Page { WELCOME, MODE, SETUP, MAIN, COMMANDS, REPORT, SETTINGS }
 
 enum class Topic { CONNECTION, LIMITS, SEARCH, MODULE, HOOKS, INSTALL, PHONE }
 
@@ -456,7 +460,30 @@ class MainViewModel @Inject constructor(
         _pushStatus.value = pushLine.read()?.let { Result.success(it) } ?: Result.failure(IllegalStateException())
     }
 
-    fun saveReport(uri: Uri) = work { write(uri, report.create()) }
+    /** Exactly what the user reads on screen is what is saved or shared. */
+    private val _reportText = MutableStateFlow<String?>(null)
+    val reportText: StateFlow<String?> = _reportText.asStateFlow()
+    fun reportName() = report.fileName()
+
+    fun makeReport() = work {
+        _reportText.value = null
+        _reportText.value = withContext(Dispatchers.Default) { report.create() }
+    }
+
+    fun saveReport(uri: Uri) = work { write(uri, _reportText.value ?: return@work) }
+
+    fun shareReport(title: String) = work {
+        val text = _reportText.value ?: return@work
+        val uri = withContext(Dispatchers.IO) {
+            val folder = File(context.cacheDir, "report").apply { deleteRecursively(); mkdirs() }
+            val file = File(folder, report.fileName()).apply { writeText(text) }
+            FileProvider.getUriForFile(context, "${context.packageName}.files", file)
+        }
+        val send = Intent(Intent.ACTION_SEND).setType("text/plain").putExtra(Intent.EXTRA_STREAM, uri).addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
+        send.clipData = ClipData.newRawUri(null, uri)
+        context.startActivity(Intent.createChooser(send, title).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
+    }
+
     fun saveCommands(uri: Uri) = work { write(uri, report.commands()) }
     fun saveBackup(uri: Uri) = work { write(uri, Choices.encode(choices.state.value)) }
 

@@ -92,7 +92,6 @@ internal fun SettingsPage(model: MainViewModel, padding: PaddingValues) {
     val style by model.style.collectAsStateWithLifecycle()
     val theme by model.theme.collectAsStateWithLifecycle()
     val busy by model.busy.collectAsStateWithLifecycle()
-    val saveReport = rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("text/plain")) { it?.let(model::saveReport) }
     val saveBackup = rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("application/json")) { it?.let(model::saveBackup) }
     val loadBackup = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { it?.let(model::loadBackup) }
     PageList(padding) {
@@ -124,10 +123,15 @@ internal fun SettingsPage(model: MainViewModel, padding: PaddingValues) {
             )
         }
         item("report") {
-            Group(Section("report", Zone.OTHER, stringResource(R.string.report_title)) {
-                BodyText(stringResource(R.string.report_text))
-                LookButton(stringResource(R.string.action_save), { saveReport.launch("dejima-report.txt") })
-            })
+            Group(
+                Section(
+                    "report", Zone.OTHER, stringResource(R.string.report_title),
+                    listOf(Entry("report", stringResource(R.string.report_make), stringResource(R.string.report_short), Tone.OFF, "x_report", open = {
+                        model.makeReport()
+                        model.open(Page.REPORT)
+                    })),
+                ),
+            )
         }
         item("backup") {
             Group(Section("backup", Zone.OTHER, stringResource(R.string.backup_title)) {
@@ -201,6 +205,30 @@ internal fun CommandsPage(model: MainViewModel, padding: PaddingValues) {
                 SelectionContainer { Steps(listOfNotNull(result.command.display() to true, output.takeIf { it.isNotEmpty() }?.let { it to true })) }
             }
         }
+    }
+}
+
+/** Shown in full before it can leave the phone. */
+@Composable
+internal fun ReportPage(model: MainViewModel, padding: PaddingValues) {
+    val text by model.reportText.collectAsStateWithLifecycle()
+    val save = rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("text/plain")) { it?.let(model::saveReport) }
+    val title = stringResource(R.string.report_title)
+    val parts = remember(text) { text.orEmpty().trim().split("\n\n").filter { it.isNotBlank() } }
+    PageList(padding) {
+        item("intro") {
+            Column(Modifier.padding(horizontal = 4.dp, vertical = 8.dp), Arrangement.spacedBy(12.dp)) {
+                BodyText(stringResource(R.string.report_before))
+                BodyText(stringResource(R.string.report_text))
+                Actions {
+                    LookButton(stringResource(R.string.action_share), { model.shareReport(title) }, kind = ButtonKind.MAIN, enabled = text != null)
+                    LookButton(stringResource(R.string.action_save), { save.launch(model.reportName()) }, enabled = text != null)
+                    LookButton(stringResource(R.string.report_again), model::makeReport, enabled = text != null)
+                }
+                if (text == null) BodyText(stringResource(R.string.report_wait))
+            }
+        }
+        items(parts) { part -> SelectionContainer { CodeText(part, Modifier.padding(horizontal = 4.dp, vertical = 9.dp)) } }
     }
 }
 

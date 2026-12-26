@@ -49,6 +49,7 @@ internal class ListeningAssistant(private val cooldownMs: Long = COOLDOWN_MS) {
 internal class AssistantHandover(
     private val context: Context,
     private val beforeTakeOver: () -> Unit,
+    private val note: (String) -> Unit,
     private val run: (List<String>) -> String?,
 ) {
     private val audio = context.getSystemService(AudioManager::class.java)
@@ -84,7 +85,8 @@ internal class AssistantHandover(
     private fun takeOver(pkg: String) {
         beforeTakeOver()
         // Rather the brand's assistant than none at all.
-        val page = entryOf(target) ?: return
+        val page = entryOf(target) ?: return note("$pkg listens, but $target has nothing to open")
+        note("$pkg listens, opening $target instead")
         val volume = audio.getStreamVolume(AudioManager.STREAM_MUSIC)
         // This command returns once every app has received it, which some systems put off for seconds.
         thread(name = "dejima-close") {

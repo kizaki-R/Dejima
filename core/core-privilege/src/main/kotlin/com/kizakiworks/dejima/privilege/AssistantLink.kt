@@ -8,9 +8,10 @@ import android.os.SystemClock
  * to show it still succeed then, but nothing appears. Writing the setting again makes Android connect once more.
  */
 internal class AssistantLink(private val run: (List<String>) -> String?) {
-    fun repair() {
-        if (!FrozenGoogle.isExpectedOn(Build.MANUFACTURER) || !isLost()) return
-        val service = run(READ)?.trim()?.takeIf { '/' in it } ?: return
+    /** @return whether there was anything to repair */
+    fun repair(): Boolean {
+        if (!FrozenGoogle.isExpectedOn(Build.MANUFACTURER) || !isLost()) return false
+        val service = run(READ)?.trim()?.takeIf { '/' in it } ?: return false
         try {
             write("")
         } finally {
@@ -18,6 +19,7 @@ internal class AssistantLink(private val run: (List<String>) -> String?) {
         }
         val end = SystemClock.elapsedRealtime() + CONNECT_MS
         while (isLost() && SystemClock.elapsedRealtime() < end) SystemClock.sleep(100)
+        return true
     }
 
     private fun isLost() = run(listOf("dumpsys", "voiceinteraction"))?.let(::isLost) == true

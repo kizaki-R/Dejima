@@ -1,0 +1,45 @@
+package com.kizakiworks.dejima.privilege
+
+/**
+ * Picks single numbers and names out of long system reports. Those also contain titles of windows and names of apps, so
+ * everything that is not listed here stays out.
+ */
+object SystemFacts {
+    private val SCREEN = listOf(
+        Regex("""\binit=\d+x\d+ \d+dpi"""), Regex("""\bbase=\d+x\d+ \d+dpi"""), Regex("""\bcur=\d+x\d+"""), Regex("""\bmCurrentRotation=ROTATION_\d+"""),
+        Regex("""type=navigationBars frame=\[-?\d+,-?\d+]\[-?\d+,-?\d+] visible=\w+"""),
+    )
+    private val VIEWPORT = Regex("""Viewport INTERNAL: .*""")
+    private val VIEWPORT_PART = Regex("""\b(displayId|orientation|logicalFrame|physicalFrame|deviceSize|isActive)=(\[[^]]*]|[^,\s]+)""")
+    private val ASSISTANT = Regex("""\b(mBound|mShown|mService|mSession)=(\S+)""")
+    private val WINDOW = Regex("""(?m)^\s*Window #\d+ """)
+
+    /** @param text what "getevent -lp" prints. Names are left out, because a pen or a mouse may carry the one of its owner. */
+    fun touchscreens(text: String): List<String> = TouchScreen.parse(text).map { "${it.path} ${it.maxX} x ${it.maxY}" }
+
+    /** @param text what "dumpsys window displays" prints */
+    fun screen(text: String): List<String> = SCREEN.flatMap { regex -> regex.findAll(text).map { it.value }.distinct().take(3) }
+
+    /** @param text what "dumpsys input" prints: how the panel is built in, compared with the way Android counts */
+    fun viewports(text: String): List<String> = VIEWPORT.findAll(text).map { line ->
+        VIEWPORT_PART.findAll(line.value).joinToString(" ") { it.value }
+    }.filter { it.isNotEmpty() }.distinct().take(4).toList()
+
+    /** @param text what "dumpsys voiceinteraction" prints */
+    fun assistant(text: String): String = ASSISTANT.findAll(text).map { "${it.groupValues[1]}=${it.groupValues[2].substringBefore('@').substringAfterLast('.')}" }
+        .take(8).joinToString(" ").ifEmpty { "nothing known" }
+
+    /**
+     * Whether the assistant is really there. What it says about itself stays true after it was closed.
+     *
+     * @param text what "dumpsys window windows" prints
+     */
+    fun assistantWindow(text: String): String {
+        val windows = text.split(WINDOW).drop(1).filter { "ty=VOICE_INTERACTION" in it }
+        return when {
+            windows.isEmpty() -> "none"
+            windows.any { "isVisible=true" in it } -> "visible"
+            else -> "hidden"
+        }
+    }
+}

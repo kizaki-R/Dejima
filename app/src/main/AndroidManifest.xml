@@ -68,6 +68,17 @@
             </intent-filter>
         </service>
 
+        <!-- Only hands out the report the user shares. -->
+        <provider
+            android:name="androidx.core.content.FileProvider"
+            android:authorities="${applicationId}.files"
+            android:exported="false"
+            android:grantUriPermissions="true">
+            <meta-data
+                android:name="android.support.FILE_PROVIDER_PATHS"
+                android:resource="@xml/shared_files" />
+        </provider>
+
         <receiver
             android:name=".features.InstallAnswerReceiver"
             android:exported="false" />
