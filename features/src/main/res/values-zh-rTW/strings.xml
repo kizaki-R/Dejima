@@ -16,6 +16,9 @@
     <string name="push_connection_warning">待機耗電可能略為增加，主要在夜間。</string>
     <string name="push_wake_title">有通知時喚醒已停止的 App</string>
     <string name="push_wake_text">滑掉 App 後，系統可能會將它完全停止。此功能讓真正的 Google 通知喚醒你挑選的 App，其他 App 無法利用。</string>
+    <string name="push_night_title">半夜不斷網</string>
+    <string name="push_night_text">陸版系統會在你睡覺時關閉 Wi-Fi，可能長達數小時，期間收不到任何通知。此功能會調整手機自家的對應開關，讓 Wi-Fi 保持連線。</string>
+    <string name="push_night_warning">夜間待機耗電可能略為增加。</string>
     <string name="google_core_title">Google 服務完整</string>
     <string name="google_core_text">檢查 Google Play 服務、服務框架與 Play 商店是否已安裝並啟用。</string>
     <string name="google_core_missing">缺少下列元件，Dejima 無法代為安裝。請先在手機設定中尋找「Google 服務」開關。</string>

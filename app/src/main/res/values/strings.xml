@@ -71,6 +71,7 @@
     <string name="limits_text">Many brands have an extra list of apps that may start by themselves. Other apps cannot read it. Allow your messengers and Dejima there by hand.</string>
     <string name="limits_autostart">Autostart list</string>
     <string name="limits_coloros">On this phone it is in Settings \u2192 Apps \u2192 Auto launch.</string>
+    <string name="limits_magicos">On this phone, open the list, switch each important app to manual and allow all three options. Otherwise the system stops apps that notifications wake up often, and clears their notifications.</string>
     <string name="limits_settings">Open Settings</string>
     <string name="limits_battery">Battery optimisation</string>
     <string name="limits_failed">This page cannot be opened on this phone</string>

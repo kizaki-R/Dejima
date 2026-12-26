@@ -190,6 +190,21 @@ class FeatureCatalogTest {
         assertEquals(emptySet<String>(), unfrozen("push_apps_background", Phone("coloros")))
     }
 
+    @Test fun everyBrandHasItsOwnSwitchForTheNight() = runTest {
+        val feature = feature("push_night")
+        suspend fun targets(rom: String) = StrategySelector.select(feature, Phone(rom))!!.changes(Phone(rom)).associate { it.cell to it.target }
+        assertEquals(mapOf<Cell, String?>(secure("deepsleep_switch_state") to "0"), targets("coloros"))
+        assertEquals(mapOf<Cell, String?>(secure("sec_pc_config_scenario_policies_open") to "0"), targets("hyperos"))
+        assertEquals(mapOf<Cell, String?>(system("power_saving_on") to "0", global("wifi_sleep_policy") to "2"), targets("magicos"))
+        assertNull(StrategySelector.select(feature, Phone("generic")))
+        assertNull(StrategySelector.select(feature, Phone("originos")))
+        assertNull(StrategySelector.select(feature, Phone("hyperos", RomRegion.GLOBAL)))
+        // Without Shizuku the permission is enough, except where a system setting is involved.
+        val permission = EnvironmentStatus(mode = WorkingMode.BASIC, hasSecureSettings = true)
+        assertEquals("permission", StrategySelector.select(feature, Phone("hyperos", env = permission))?.id)
+        assertNull(StrategySelector.select(feature, Phone("magicos", env = permission)))
+    }
+
     @Test fun whatTheHookKeepsInTheListCanBeTakenOutAgain() = runTest {
         val way = feature("push_connection").strategies.single { it.id == "hook" }
         val changes = way.changes(Phone("hyperos"))

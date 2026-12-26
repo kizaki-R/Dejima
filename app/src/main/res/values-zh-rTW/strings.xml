@@ -68,6 +68,7 @@
     <string name="limits_text">許多品牌另有一份自啟動清單，其他 App 無法讀取。請自行在裡面允許你的通訊軟體與 Dejima。</string>
     <string name="limits_autostart">自啟動清單</string>
     <string name="limits_coloros">這支手機請到「設定」→「應用程式」→「自動啟動」。</string>
+    <string name="limits_magicos">這支手機請在清單裡把重要的 App 改成手動管理，並允許全部三項。否則系統會停止經常被通知喚醒的 App，並清除它的通知。</string>
     <string name="limits_settings">開啟設定</string>
     <string name="limits_battery">電池最佳化</string>
     <string name="limits_failed">這支手機無法開啟這個頁面</string>

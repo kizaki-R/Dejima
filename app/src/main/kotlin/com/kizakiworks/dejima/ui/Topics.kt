@@ -145,6 +145,7 @@ private fun Limits(model: MainViewModel) {
     fun open(page: Intent) = runCatching { context.startActivity(page) }.onFailure { model.show(Overlay.Message(R.string.limits_failed, null)) }
     BodyText(stringResource(R.string.limits_text))
     if (byHand) BodyText(stringResource(R.string.limits_coloros))
+    if (model.devices.info.romId == "magicos") BodyText(stringResource(R.string.limits_magicos))
     Actions {
         if (autostart != null) LookButton(stringResource(R.string.limits_autostart), { open(autostart) })
         if (byHand) LookButton(stringResource(R.string.limits_settings), { open(Intent(Settings.ACTION_SETTINGS)) })

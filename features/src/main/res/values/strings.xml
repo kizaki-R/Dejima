@@ -16,6 +16,9 @@
     <string name="push_connection_warning">Standby battery use may rise a little, mostly overnight.</string>
     <string name="push_wake_title">Wake stopped apps for notifications</string>
     <string name="push_wake_text">After you swipe an app away, the system may stop it completely. This lets genuine Google notifications start the apps you pick. Other apps cannot use it.</string>
+    <string name="push_night_title">Stay online overnight</string>
+    <string name="push_night_text">Mainland systems may turn Wi-Fi off while you sleep, for hours, and no notification gets through. This sets the phone\'s own switch for that, so that Wi-Fi stays on.</string>
+    <string name="push_night_warning">Standby battery use may rise a little overnight.</string>
     <string name="google_core_title">Google services are ready</string>
     <string name="google_core_text">Checks that Play services, the services framework and the Play Store are installed and switched on.</string>
     <string name="google_core_missing">Missing. Dejima cannot install these. Look for a Google services switch in the phone\'s settings first.</string>

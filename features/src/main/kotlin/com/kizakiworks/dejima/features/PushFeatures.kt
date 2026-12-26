@@ -72,7 +72,39 @@ internal fun pushFeatures(): List<Feature> = listOf(
             ) { ctx -> hookApps(ctx) + Change(HookFlagCell(HookFlags.PUSH_WAKE), "1") },
         ),
     ),
+    Definition(
+        "push_night", PUSH, R.string.push_night_title, R.string.push_night_text, partOfCheckup = true,
+        warningRes = R.string.push_night_warning,
+        strategies = listOf(
+            Way("shell", R.string.way_shell, setOf(Capability.SHELL), support = ::nightSupport) { nightSwitches(it) },
+            Way(
+                "permission", R.string.way_permission, setOf(Capability.SECURE_SETTINGS),
+                // One of the two on MagicOS is a system setting, which that permission does not cover.
+                support = { if (it.device.romId == "magicos") SupportLevel.UNSUPPORTED else nightSupport(it) },
+            ) { nightSwitches(it) },
+        ),
+    ),
 )
+
+/**
+ * Mainland systems guess when the user sleeps and then turn Wi-Fi off, for up to seven hours. These are the brands' own
+ * switches for that. On ColorOS 16 and HyperOS 4 their settings pages write exactly these values, and what turns Wi-Fi
+ * off follows them at once. On MagicOS 11 the switch was seen to change these two and to work when used by hand.
+ */
+private fun nightSwitches(ctx: FeatureContext): List<Change> = when (ctx.device.romId) {
+    // "Sleep standby optimisation". Not set counts as on.
+    "coloros" -> listOf(Change(secure("deepsleep_switch_state"), "0"))
+    // "Overnight battery saver". Not set counts as on.
+    "hyperos" -> listOf(Change(secure("sec_pc_config_scenario_policies_open"), "0"))
+    // "Stay connected while asleep"
+    "magicos" -> listOf(Change(system("power_saving_on"), "0"), Change(global("wifi_sleep_policy"), "2"))
+    // Android's own rule. Never offered, because other systems do not turn Wi-Fi off.
+    else -> listOf(Change(global("wifi_sleep_policy"), "2"))
+}
+
+private fun nightSupport(ctx: FeatureContext) =
+    if (ctx.seenOnHyperOs4() || ctx.seenOnColorOs16()) SupportLevel.VERIFIED
+    else ctx.brandSupport("coloros", "hyperos", "magicos")
 
 private fun googleInstalled(ctx: FeatureContext) =
     if (ctx.isInstalled(Google.GMS)) SupportLevel.STANDARD else SupportLevel.UNSUPPORTED

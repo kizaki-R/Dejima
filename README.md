@@ -33,6 +33,7 @@ The app comes in four looks, each light and dark: Ocean (the default), Minimal, 
 | Let chosen apps run in the background | ✓ | ✓ | |
 | Let notifications start chosen apps | | | ✓ |
 | Hold the notification connection while the phone sleeps | | | ✓ |
+| Keep the system from turning Wi-Fi off overnight (HONOR, Xiaomi, ColorOS) | ✓ | ✓ | |
 | Check the system exceptions of Google Play services, and add missing ones | check | ✓ | |
 | Remove the mainland marker that Google apps look for | | ✓ | ✓ |
 | Google as the assistant, also on the power key | ✓ | ✓ | ✓ |
