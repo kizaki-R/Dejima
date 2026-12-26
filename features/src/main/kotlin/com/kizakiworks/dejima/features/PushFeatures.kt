@@ -84,6 +84,15 @@ internal fun pushFeatures(): List<Feature> = listOf(
             ) { nightSwitches(it) },
         ),
     ),
+    Definition(
+        "push_check", PUSH, R.string.push_check_title, R.string.push_check_text, warningRes = R.string.push_check_warning,
+        strategies = listOf(
+            Way(
+                "watch", R.string.way_watch, setOf(Capability.SHELL),
+                support = { if (it.isInstalled(Google.GMS)) it.brandSupport("coloros", "hyperos", "magicos", "originos") else SupportLevel.UNSUPPORTED },
+            ) { ctx -> listOf(Change(AppFlagCell(AppFlags.CONNECTION_CHECK), "1")) + comesBack(ctx) },
+        ),
+    ),
 )
 
 /**

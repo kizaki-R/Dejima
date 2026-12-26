@@ -205,6 +205,20 @@ class FeatureCatalogTest {
         assertNull(StrategySelector.select(feature, Phone("magicos", env = permission)))
     }
 
+    @Test fun theConnectionCheckIsAnExtraForMainlandSystems() = runTest {
+        val feature = feature("push_check")
+        val shizuku = EnvironmentStatus(mode = WorkingMode.BASIC, shizuku = ShizukuState.READY)
+        for (rom in listOf("coloros", "hyperos", "magicos", "originos")) {
+            val phone = Phone(rom, env = shizuku)
+            assertEquals("1", StrategySelector.select(feature, phone)!!.changes(phone).first { it.cell == AppFlagCell(AppFlags.CONNECTION_CHECK) }.target)
+        }
+        // Without a run through the night nobody may read that it is confirmed.
+        assertTrue(feature.strategies.all { it.support(Phone("coloros", RomRegion.CHINA, version = "V16.0.0")) == SupportLevel.POSSIBLE })
+        assertFalse(feature.partOfCheckup)
+        assertNull(StrategySelector.select(feature, Phone("generic")))
+        assertNull(StrategySelector.select(feature, Phone("hyperos", installed = { it != Google.GMS })))
+    }
+
     @Test fun whatTheHookKeepsInTheListCanBeTakenOutAgain() = runTest {
         val way = feature("push_connection").strategies.single { it.id == "hook" }
         val changes = way.changes(Phone("hyperos"))

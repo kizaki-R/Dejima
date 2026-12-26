@@ -19,6 +19,9 @@
     <string name="push_night_title">Stay online overnight</string>
     <string name="push_night_text">Mainland systems may turn Wi-Fi off while you sleep, for hours, and no notification gets through. This sets the phone\'s own switch for that, so that Wi-Fi stays on.</string>
     <string name="push_night_warning">Standby battery use may rise a little overnight.</string>
+    <string name="push_check_title">Check the notification connection more often</string>
+    <string name="push_check_text">The connection for notifications can break without the phone noticing for half an hour or more, and everything arrives late. In standby, this asks Google Play services to check it about every 10 minutes. It never wakes a sleeping phone, so a check may come later.</string>
+    <string name="push_check_warning">Standby battery use may rise.</string>
     <string name="google_core_title">Google services are ready</string>
     <string name="google_core_text">Checks that Play services, the services framework and the Play Store are installed and switched on.</string>
     <string name="google_core_missing">Missing. Dejima cannot install these. Look for a Google services switch in the phone\'s settings first.</string>

@@ -19,6 +19,9 @@
     <string name="push_night_title">半夜不斷網</string>
     <string name="push_night_text">陸版系統會在你睡覺時關閉 Wi-Fi，可能長達數小時，期間收不到任何通知。此功能會調整手機自家的對應開關，讓 Wi-Fi 保持連線。</string>
     <string name="push_night_warning">夜間待機耗電可能略為增加。</string>
+    <string name="push_check_title">定時檢查推播連線</string>
+    <string name="push_check_text">推播連線有時會悄悄中斷，手機可能半小時以上才發現，這段期間的通知都會晚到。此功能會在待機時約每 10 分鐘請 Google 服務檢查一次。手機休眠時不會特地喚醒，因此間隔可能更長。</string>
+    <string name="push_check_warning">待機耗電可能增加。</string>
     <string name="google_core_title">Google 服務完整</string>
     <string name="google_core_text">檢查 Google Play 服務、服務框架與 Play 商店是否已安裝並啟用。</string>
     <string name="google_core_missing">缺少下列元件，Dejima 無法代為安裝。請先在手機設定中尋找「Google 服務」開關。</string>

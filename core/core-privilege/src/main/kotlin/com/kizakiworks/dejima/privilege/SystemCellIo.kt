@@ -152,6 +152,7 @@ class SystemCellIo @Inject constructor(
             val problem = when (cell.flag) {
                 AppFlags.NAVIGATION_SEARCH -> watch.sync(appFlags.tasks.copy(navigation = on))
                 AppFlags.POWER_KEY -> watch.sync(appFlags.tasks.copy(powerKey = on))
+                AppFlags.CONNECTION_CHECK -> watch.sync(appFlags.tasks.copy(connection = on))
                 else -> null
             }
             if (problem == null) withContext(Dispatchers.IO) { appFlags.set(cell.flag, on) }

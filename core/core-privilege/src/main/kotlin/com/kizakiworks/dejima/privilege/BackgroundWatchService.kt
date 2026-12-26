@@ -23,6 +23,7 @@ import kotlin.system.exitProcess
 open class BackgroundWatchImpl internal constructor(private val context: Context, private val ownerUid: Int) : IBackgroundWatch.Stub() {
     private var navigation: Watcher? = null
     private var powerKey: Watcher? = null
+    private var connection: Watcher? = null
     private var lastPress = -POWER_COOLDOWN_MS
     private var opened: LogFollower? = null
     private var openedApps: OpenedApps? = null
@@ -43,7 +44,7 @@ open class BackgroundWatchImpl internal constructor(private val context: Context
      * it would neither hear assistants nor notice that the screen is off. What is still hidden is put back from here,
      * because some brands do not tell every app that the phone has started.
      * Shizuku itself lives on as well and answers nobody until the user starts it anew, so the navigation bar, which
-     * needs only the log and commands, is worth keeping until then.
+     * needs only the log and commands, is worth keeping until then. So is the connection check.
      */
     private fun onSystemGone() {
         systemGone = true
@@ -57,7 +58,7 @@ open class BackgroundWatchImpl internal constructor(private val context: Context
                 traces.restore()
                 Thread.sleep(IDLE_CHECK_MS)
             }
-            if (navigation?.isAlive != true && powerKey?.isAlive != true) leave()
+            if (listOf(navigation, powerKey, connection).none { it?.isAlive == true }) leave()
         }
     }
 
@@ -65,6 +66,7 @@ open class BackgroundWatchImpl internal constructor(private val context: Context
     private fun leave() {
         navigation?.stop()
         powerKey?.stop()
+        connection?.stop()
         opened?.stop()
         exitProcess(0)
     }
@@ -81,8 +83,8 @@ open class BackgroundWatchImpl internal constructor(private val context: Context
 
     @Synchronized
     override fun configure(
-        navigation: Boolean, powerKey: Boolean, developerApps: List<String>, accessibilityApps: List<String>, assistants: List<String>, assistantTarget: String,
-        stateFile: String, finished: Long,
+        navigation: Boolean, powerKey: Boolean, connection: Boolean, developerApps: List<String>, accessibilityApps: List<String>,
+        assistants: List<String>, assistantTarget: String, stateFile: String, finished: Long,
     ): String? {
         checkCaller()
         if (systemGone) leave()
@@ -108,6 +110,15 @@ open class BackgroundWatchImpl internal constructor(private val context: Context
         } else if (!powerKey) {
             this.powerKey?.stop()
             this.powerKey = null
+        }
+        if (connection && this.connection?.isAlive != true) {
+            this.connection = ConnectionReminder(::isScreenOn) {
+                leaveIfReplaced()
+                run(ConnectionReminder.COMMAND)
+            }
+        } else if (!connection) {
+            this.connection?.stop()
+            this.connection = null
         }
         val wanted = developerApps.isNotEmpty() || accessibilityApps.isNotEmpty()
         val hiding = wanted && canPutBackAfterRestart()
@@ -148,7 +159,7 @@ open class BackgroundWatchImpl internal constructor(private val context: Context
     @Synchronized
     override fun isWatching(): Boolean {
         checkCaller()
-        return (listOfNotNull(navigation, powerKey, opened).map { it.isAlive } + listOfNotNull(handover?.isAlive)).let { all -> all.isNotEmpty() && all.all { it } }
+        return (listOfNotNull(navigation, powerKey, connection, opened).map { it.isAlive } + listOfNotNull(handover?.isAlive)).let { all -> all.isNotEmpty() && all.all { it } }
     }
 
     override fun destroy() {
@@ -161,6 +172,7 @@ open class BackgroundWatchImpl internal constructor(private val context: Context
     internal fun stop() {
         navigation?.stop()
         powerKey?.stop()
+        connection?.stop()
         opened?.stop()
         openedApps?.stop()
         handover?.stop()
@@ -220,6 +232,9 @@ open class BackgroundWatchImpl internal constructor(private val context: Context
         val manager = Class.forName("android.view.IWindowManager\$Stub").getMethod("asInterface", IBinder::class.java).invoke(null, service("window"))
         Class.forName("android.view.IWindowManager").getMethod("isKeyguardLocked").invoke(manager) as Boolean
     }.onFailure { Log.w(LogFollower.LOG_TAG, "keyguard", it) }.getOrDefault(false)
+
+    /** No answer means that the system is restarting. One check too many does no harm then. */
+    private fun isScreenOn() = runCatching { context.getSystemService(PowerManager::class.java).isInteractive }.getOrDefault(false)
 
     private fun onOpened(pkg: String) {
         val developer = pkg in developerApps
