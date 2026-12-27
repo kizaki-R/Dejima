@@ -13,6 +13,8 @@ object SystemFacts {
     private val VIEWPORT_PART = Regex("""\b(displayId|orientation|logicalFrame|physicalFrame|deviceSize|isActive)=(\[[^]]*]|[^,\s]+)""")
     private val ASSISTANT = Regex("""\b(mBound|mShown|mService|mSession)=(\S+)""")
     private val WINDOW = Regex("""(?m)^\s*Window #\d+ """)
+    private val WINDOW_TYPE = Regex("""\bty=(\w+)""")
+    private val GOOGLE_APP = Regex("""\bpackage=com\.google\.android\.googlequicksearchbox\s""")
 
     /** @param text what "getevent -lp" prints. Names are left out, because a pen or a mouse may carry the one of its owner. */
     fun touchscreens(text: String): List<String> = TouchScreen.parse(text).map { "${it.path} ${it.maxX} x ${it.maxY}" }
@@ -31,15 +33,12 @@ object SystemFacts {
 
     /**
      * Whether the assistant is really there. What it says about itself stays true after it was closed.
+     * On some phones Circle to Search has the window type meant for assistants, on ColorOS 16 it is a plain window of the Google app.
      *
      * @param text what "dumpsys window windows" prints
      */
-    fun assistantWindow(text: String): String {
-        val windows = text.split(WINDOW).drop(1).filter { "ty=VOICE_INTERACTION" in it }
-        return when {
-            windows.isEmpty() -> "none"
-            windows.any { "isVisible=true" in it } -> "visible"
-            else -> "hidden"
-        }
-    }
+    fun assistantWindow(text: String): String = text.split(WINDOW).drop(1)
+        .filter { "ty=VOICE_INTERACTION" in it || GOOGLE_APP in it }
+        .map { "${WINDOW_TYPE.find(it)?.groupValues?.get(1) ?: "unknown type"} ${if ("isVisible=true" in it) "visible" else "hidden"}" }
+        .distinct().joinToString(", ").ifEmpty { "none" }
 }

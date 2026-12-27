@@ -41,10 +41,13 @@ class SystemFactsTest {
     }
 
     @Test fun looksForTheWindowOfTheAssistant() {
-        fun window(type: String, visible: Boolean) = "  Window #1 Window{1 u0 x}:\n    mAttrs={ty=$type fmt=TRANSLUCENT}\n    isVisible=$visible\n"
+        fun window(type: String, visible: Boolean, owner: String = "com.example") =
+            "  Window #1 Window{1 u0 x}:\n    mOwnerUid=10001 package=$owner appop=NONE\n    mAttrs={ty=$type fmt=TRANSLUCENT}\n    isVisible=$visible\n"
+        val google = "com.google.android.googlequicksearchbox"
         assertEquals("none", SystemFacts.assistantWindow(window("BASE_APPLICATION", true)))
-        assertEquals("hidden", SystemFacts.assistantWindow(window("VOICE_INTERACTION", false) + window("BASE_APPLICATION", true)))
-        assertEquals("visible", SystemFacts.assistantWindow(window("BASE_APPLICATION", false) + window("VOICE_INTERACTION", true)))
+        assertEquals("VOICE_INTERACTION hidden", SystemFacts.assistantWindow(window("VOICE_INTERACTION", false) + window("BASE_APPLICATION", true)))
+        // Circle to Search on ColorOS 16.
+        assertEquals("BASE_APPLICATION visible", SystemFacts.assistantWindow(window("BASE_APPLICATION", false) + window("BASE_APPLICATION", true, google)))
     }
 
     @Test fun leavesOutTheNamesOfPens() {
