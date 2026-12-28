@@ -21,7 +21,12 @@ internal data class TouchScreen(val path: String, val maxX: Int, val maxY: Int) 
  * Follows the fingers on one touchscreen and tells when a single one rests at the edge. Positions run from 0 to 1.
  * This is for systems whose navigation bar calls nobody but the brand's assistant and leaves no trace when held.
  */
-internal class RestingFinger(private val screen: TouchScreen, private val onHeld: (Float, Float) -> Unit = { _, _ -> }) : InputListener {
+internal class RestingFinger(
+    private val screen: TouchScreen,
+    /** Told a little after the finger came down, when it is not certain yet that it stays. */
+    private val onTouch: ((Float, Float) -> Unit)? = null,
+    private val onHeld: (Float, Float) -> Unit = { _, _ -> },
+) : InputListener {
     // A screen does not repeat a number that stayed the same, not even for the next finger.
     private val xs = arrayOfNulls<Int>(SLOTS)
     private val ys = arrayOfNulls<Int>(SLOTS)
@@ -29,6 +34,7 @@ internal class RestingFinger(private val screen: TouchScreen, private val onHeld
     private var slot = 0
     private var start: Pair<Float, Float>? = null
     private var since = 0L
+    private var touchTold = false
     private var spoiled = false
 
     override fun onEvent(type: Int, code: Int, value: Int, nowMs: Long) {
@@ -61,7 +67,7 @@ internal class RestingFinger(private val screen: TouchScreen, private val onHeld
         val from = start
         when {
             fingers.size > 1 || at == null -> spoil()
-            from == null -> if (isAtEdge(at)) { start = at; since = nowMs } else spoil()
+            from == null -> if (isAtEdge(at)) { start = at; since = nowMs; touchTold = onTouch == null } else spoil()
             abs(at.first - from.first) > SLACK_X || abs(at.second - from.second) > SLACK_Y -> spoil()
         }
     }
@@ -72,12 +78,16 @@ internal class RestingFinger(private val screen: TouchScreen, private val onHeld
         spoiled = true
     }
 
-    override fun remaining(nowMs: Long): Long? = start?.let { (since + HOLD_MS - nowMs).coerceAtLeast(0) }
+    override fun remaining(nowMs: Long): Long? = start?.let { (since + (if (touchTold) HOLD_MS else TOUCH_MS) - nowMs).coerceAtLeast(0) }
 
     /** Where the finger rests. Told once for each touch. */
     fun held(nowMs: Long): Pair<Float, Float>? = start?.takeIf { nowMs - since >= HOLD_MS }?.also { spoil() }
 
     override fun onTime(nowMs: Long) {
+        start?.takeIf { !touchTold && nowMs - since >= TOUCH_MS }?.let { (x, y) ->
+            touchTold = true
+            onTouch?.invoke(x, y)
+        }
         held(nowMs)?.let { (x, y) -> onHeld(x, y) }
     }
 
@@ -91,8 +101,10 @@ internal class RestingFinger(private val screen: TouchScreen, private val onHeld
         const val Y = 0x36
         const val TRACKING_ID = 0x39
         const val HOLD_MS = 450L
+        const val TOUCH_MS = 80L
         private const val SLOTS = 16
-        private const val EDGE = .06f
+        // Turned sideways, some phones leave room for the camera next to the buttons.
+        private const val EDGE = .1f
         private const val SLACK_X = .025f
         private const val SLACK_Y = .0125f
 
@@ -105,37 +117,66 @@ internal data class NavigationBar(
     val width: Int, val height: Int, val rotation: Int,
     val left: Int, val top: Int, val right: Int, val bottom: Int,
 ) {
-    /** @param x and [y] from 0 to 1, as the touchscreen reports them, whichever way the phone is held */
-    fun isHeldAt(x: Float, y: Float): Boolean {
+    /**
+     * @param x and [y] from 0 to 1, as the touchscreen reports them, whichever way the phone is held
+     * @param home where along the bar the home button is, or null for the bar of gesture navigation
+     */
+    fun isHeldAt(x: Float, y: Float, home: Float? = null): Boolean {
         val (across, along) = when (rotation) {
             90 -> y to 1 - x
             180 -> 1 - x to 1 - y
             270 -> 1 - y to x
             else -> x to y
         }
-        val side = (right - left) * SIDE
-        return across * width in left + side..right - side && along * height >= top && along * height <= bottom
+        val atX = across * width
+        val atY = along * height
+        if (atX < left || atX > right || atY < top || atY > bottom) return false
+        // With buttons, the bar stays at the short end of a phone that is turned, and its left becomes the bottom.
+        val part = if (bottom - top > right - left) (bottom - atY) / (bottom - top) else (atX - left) / (right - left)
+        return abs(part - (home ?: MIDDLE)) <= if (home == null) BAR_REACH else BUTTON_REACH
     }
 
     companion object {
+        private const val MIDDLE = .5f
+
         /** The bar itself is short and in the middle. */
-        private const val SIDE = .3f
+        private const val BAR_REACH = .2f
+
+        /** Half of the way to the next button at most. */
+        private const val BUTTON_REACH = .085f
+        private val DISPLAY = Regex("""(?m)^\s*Display: mDisplayId=(\d+)""")
         private val SIZE = Regex("""\bcur=(\d+)x(\d+)""")
-        private val ROTATION = Regex("""mCurrentRotation=ROTATION_(\d+)""")
+        private val ROTATION = Regex("""\bmRotation=([0-3]) mDeferredRotationPauseCount""")
+
+        /** What the motion sensor says, which is not the same while the picture is locked. */
+        private val SENSOR_ROTATION = Regex("""mCurrentRotation=ROTATION_(\d+)""")
 
         /** Android 13 and older have another name for it. */
         const val TYPE = "type=(?:navigationBars|ITYPE_NAVIGATION_BAR)"
         private val BAR = Regex(TYPE + """ frame=\[(-?\d+),(-?\d+)]\[(-?\d+),(-?\d+)] visible=(\w+)""")
 
         /** @param text what "dumpsys window displays" prints. @return null while the bar is hidden or the phone is locked */
-        fun parse(text: String): NavigationBar? {
+        fun parse(text: String): NavigationBar? = parseDisplay(builtIn(text))
+
+        /** While the screen is being recorded there is a second display, and it can come first. */
+        private fun builtIn(text: String): String {
+            val starts = DISPLAY.findAll(text).toList()
+            val own = starts.indexOfFirst { it.groupValues[1] == "0" }
+            if (own < 0) return text
+            return text.substring(starts[own].range.first, starts.getOrNull(own + 1)?.range?.first ?: text.length)
+        }
+
+        private fun rotation(text: String): Int =
+            ROTATION.find(text)?.let { it.groupValues[1].toInt() * 90 } ?: SENSOR_ROTATION.find(text)?.groupValues?.get(1)?.toInt() ?: 0
+
+        private fun parseDisplay(text: String): NavigationBar? {
             if ("isKeyguardShowing=true" in text || "mAwake=false" in text) return null
             val size = SIZE.find(text) ?: return null
             val bar = BAR.find(text)?.takeIf { it.groupValues[5] == "true" } ?: return null
             val (left, top, right, bottom) = bar.groupValues.drop(1).take(4).map(String::toInt)
             if (bottom <= top) return null
             return NavigationBar(
-                size.groupValues[1].toInt(), size.groupValues[2].toInt(), ROTATION.find(text)?.groupValues?.get(1)?.toInt() ?: 0,
+                size.groupValues[1].toInt(), size.groupValues[2].toInt(), rotation(text),
                 left, top, right, bottom,
             )
         }

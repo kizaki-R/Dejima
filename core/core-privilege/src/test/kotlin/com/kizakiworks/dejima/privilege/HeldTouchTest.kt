@@ -36,6 +36,21 @@ class HeldTouchTest {
         assertNull(finger.remaining(900))
     }
 
+    @Test fun aTouchIsToldEarlyAndOnce() {
+        val told = mutableListOf<String>()
+        val early = RestingFinger(TouchScreen("/dev/input/event7", 1000, 2000), { _, _ -> told += "touch" }) { _, _ -> told += "held" }
+        early.onEvent(EV_ABS, TRACKING_ID, 7, 0)
+        early.onEvent(EV_ABS, X, 500, 0)
+        early.onEvent(EV_ABS, Y, 1980, 0)
+        early.onEvent(EV_SYN, 0, 0, 0)
+        assertEquals(80L, early.remaining(0))
+        listOf(79L, 80L, 200L).forEach(early::onTime)
+        assertEquals(listOf("touch"), told)
+        assertEquals(250L, early.remaining(200))
+        listOf(450L, 900L).forEach(early::onTime)
+        assertEquals(listOf("touch", "held"), told)
+    }
+
     @Test fun theNextTouchMayLeaveOutWhatStayedTheSame() {
         touch(0, 500, 1980, id = 7)
         touch(50, id = -1)
@@ -113,6 +128,61 @@ class HeldTouchTest {
         val right = NavigationBar.parse(dump("2772x1280", 270, wide))!!
         assertTrue(right.isHeldAt(.99f, .5f))
         assertTrue(NavigationBar.parse(dump(rotation = 180))!!.isHeldAt(.5f, .01f))
+    }
+
+    /** Lines of MagicOS 11 with button navigation. */
+    private fun buttons(size: String = "1440x3104", rotation: Int = 0, frame: String = "[0,2956][1440,3104]") = """
+          Display: mDisplayId=0 (organized)
+            init=1440x3104 600dpi mMinSizeOfResizeableTaskDp=220 cur=$size app=$size rng=1440x1440-3104x3104
+            mAwake=true mScreenOnEarly=true mScreenOnFully=true
+            isKeyguardShowing=false
+            mRotation=$rotation mDeferredRotationPauseCount=0
+              mCurrentRotation=ROTATION_270
+                InsetsSource id=fd950001 type=navigationBars frame=$frame visible=true flags= sideHint=BOTTOM
+    """
+
+    @Test fun aRecordingAddsADisplayThatDoesNotCount() {
+        val second = """
+          Display: mDisplayId=2 (organized)
+            init=1080x2414 420dpi mMinSizeOfResizeableTaskDp=220 cur=1080x2414 app=1080x2414 rng=1080x1080-2414x2414
+            mAwake=true mScreenOnEarly=true mScreenOnFully=true
+            isKeyguardShowing=false
+            mRotation=1 mDeferredRotationPauseCount=0
+        """
+        val alone = NavigationBar.parse(buttons())!!
+        assertEquals(1440 to 3104, alone.width to alone.height)
+        assertEquals(alone, NavigationBar.parse(second + buttons()))
+        assertEquals(alone, NavigationBar.parse(buttons() + second))
+    }
+
+    @Test fun thePictureCountsAndNotTheMotionSensor() {
+        assertEquals(0, NavigationBar.parse(buttons())!!.rotation)
+    }
+
+    @Test fun findsTheHomeButton() {
+        val middle = HonorNavigation.homeButton("100")!!
+        val second = HonorNavigation.homeButton("103\n")!!
+        assertNull(HonorNavigation.homeButton("105"))
+        assertNull(HonorNavigation.homeButton(null))
+        val bar = NavigationBar.parse(buttons())!!
+        assertTrue(bar.isHeldAt(.5f, .975f, middle))
+        listOf(.291f, .708f).forEach { assertFalse(bar.isHeldAt(it, .975f, middle)) }
+        assertTrue(bar.isHeldAt(.414f, .975f, second))
+        listOf(.243f, .584f, .756f).forEach { assertFalse(bar.isHeldAt(it, .975f, second)) }
+        assertFalse(bar.isHeldAt(.5f, .9f, middle))
+    }
+
+    /** Turned, the buttons are on the right. The frames come from the phone. */
+    @Test fun findsTheHomeButtonOfATurnedPhone() {
+        val left = NavigationBar.parse(buttons("3104x1440", 1, "[2956,0][3104,1440]"))!!
+        val right = NavigationBar.parse(buttons("3104x1440", 3, "[2806,0][3104,1440]"))!!
+        // The short end of the phone where the charger goes is on the right one time and on the left the other time.
+        assertTrue(left.isHeldAt(.5f, .975f, .5f))
+        assertFalse(left.isHeldAt(.291f, .975f, .5f))
+        assertTrue(left.isHeldAt(.414f, .975f, .414f))
+        assertTrue(right.isHeldAt(.5f, .072f, .5f))
+        assertFalse(right.isHeldAt(.5f, .975f, .5f))
+        assertFalse(right.isHeldAt(.708f, .072f, .5f))
     }
 
     /** Lines of Android 13. */

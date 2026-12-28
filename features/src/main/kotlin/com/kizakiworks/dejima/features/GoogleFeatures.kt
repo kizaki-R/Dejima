@@ -147,7 +147,9 @@ internal fun googleFeatures(): List<Feature> = listOf(
                 ctx.device.romId != "magicos" -> null
                 // YOYO answers the press as long as it is on.
                 ctx.hasService(YOYO_SERVICE) -> Health(HealthState.WARNING, detailRes = R.string.google_navigation_yoyo)
-                (ctx.read(secure("display_indicator")) as? CellRead.Known)?.value == "0" ->
+                // Only gesture navigation has a bar that can be hidden.
+                (ctx.read(secure("display_indicator")) as? CellRead.Known)?.value == "0" &&
+                    HonorNavigation.homeButton((ctx.read(secure("navigation_mode")) as? CellRead.Known)?.value) == null ->
                     Health(HealthState.WARNING, detailRes = R.string.google_navigation_hidden)
                 else -> null
             }

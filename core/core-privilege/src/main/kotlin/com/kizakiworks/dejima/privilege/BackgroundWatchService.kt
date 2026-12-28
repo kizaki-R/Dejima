@@ -24,6 +24,7 @@ import kotlin.system.exitProcess
 open class BackgroundWatchImpl internal constructor(private val context: Context, private val ownerUid: Int) : IBackgroundWatch.Stub() {
     private val log = WatchLog()
     private var navigation: Watcher? = null
+    private var homeButton: Watcher? = null
     private var powerKey: Watcher? = null
     private var heldKey: Watcher? = null
     private var connection: Watcher? = null
@@ -63,17 +64,19 @@ open class BackgroundWatchImpl internal constructor(private val context: Context
                 traces.restore()
                 Thread.sleep(IDLE_CHECK_MS)
             }
-            if (listOf(navigation, powerKey, connection).none { it?.isAlive == true }) leave()
+            if (listOf(navigation, homeButton, powerKey, connection).none { it?.isAlive == true }) leave()
         }
     }
 
     /** Ends without touching any setting. */
     private fun leave() {
         navigation?.stop()
+        homeButton?.stop()
         powerKey?.stop()
         heldKey?.stop()
         connection?.stop()
         opened?.stop()
+        pause.restore()
         exitProcess(0)
     }
 
@@ -106,8 +109,9 @@ open class BackgroundWatchImpl internal constructor(private val context: Context
         } else {
             (handover ?: AssistantHandover(context, ::leaveIfReplaced, ::isPowerKeyAnswered, { log.add("assistant", it) }, ::run).also { handover = it }).configure(assistants.toSet(), assistantTarget)
         }
+        if (navigation && isPauseNeeded()) pause.prepare()
         if (navigation && this.navigation?.isAlive != true) {
-            this.navigation = if (Build.MANUFACTURER.equals("HONOR", ignoreCase = true)) {
+            this.navigation = if (isHonor) {
                 LogFollower("navigation", ::navigationCommand) { if (HonorNavigation.isHeld(it)) onHeld() }
             } else {
                 InputFollower({ touchscreens() }) { log.repeat("navigation", it) }
@@ -115,6 +119,13 @@ open class BackgroundWatchImpl internal constructor(private val context: Context
         } else if (!navigation) {
             this.navigation?.stop()
             this.navigation = null
+        }
+        // Both are needed, because the user may change the kind of navigation at any time.
+        if (navigation && isHonor && homeButton?.isAlive != true) {
+            homeButton = InputFollower({ touchscreens() }) { log.repeat("navigation", it) }
+        } else if (!navigation) {
+            homeButton?.stop()
+            homeButton = null
         }
         if (powerKey && this.powerKey?.isAlive != true) {
             this.powerKey = LogFollower("power-key", { OplusPowerKey.logCommand(System.currentTimeMillis()) }) { if (OplusPowerKey.isHeld(it)) onPowerKey("the system log") }
@@ -176,7 +187,7 @@ open class BackgroundWatchImpl internal constructor(private val context: Context
     @Synchronized
     override fun isWatching(): Boolean {
         checkCaller()
-        return (listOfNotNull(navigation, powerKey, heldKey, connection, opened).map { it.isAlive } + listOfNotNull(handover?.isAlive)).let { all -> all.isNotEmpty() && all.all { it } }
+        return (listOfNotNull(navigation, homeButton, powerKey, heldKey, connection, opened).map { it.isAlive } + listOfNotNull(handover?.isAlive)).let { all -> all.isNotEmpty() && all.all { it } }
     }
 
     override fun events(): List<String> {
@@ -193,6 +204,7 @@ open class BackgroundWatchImpl internal constructor(private val context: Context
     @Synchronized
     internal fun stop() {
         navigation?.stop()
+        homeButton?.stop()
         powerKey?.stop()
         heldKey?.stop()
         connection?.stop()
@@ -200,17 +212,33 @@ open class BackgroundWatchImpl internal constructor(private val context: Context
         openedApps?.stop()
         handover?.stop()
         restorer?.interrupt()
+        pause.restore()
         traces?.restore()
     }
 
     private val link = AssistantLink { run(it) }
+
+    private val isHonor = Build.MANUFACTURER.equals("HONOR", ignoreCase = true)
 
     private val systemUiUid by lazy { context.packageManager.getPackageUid(HonorNavigation.SYSTEM_UI, 0) }
 
     private fun navigationCommand() = HonorNavigation.logCommand(systemUiUid, System.currentTimeMillis())
 
     private fun touchscreens() = TouchScreen.parse(run(listOf("getevent", "-lp")).orEmpty()).map { screen ->
-        InputSource(screen.path, "${screen.path} ${screen.maxX} x ${screen.maxY}", RestingFinger(screen) { x, y -> if (isOnBar(x, y)) onHeld() })
+        InputSource(screen.path, "${screen.path} ${screen.maxX} x ${screen.maxY}", RestingFinger(screen, ::onTouch) { x, y -> if (isOnBar(x, y)) onHeld() })
+    }
+
+    private val pause = AssistantPause(CommandSettings, { run(AssistantPause.TAKE)?.trim()?.ifEmpty { null } })
+
+    private fun isPauseNeeded() = AssistantPause.isNeeded(Build.VERSION.SDK_INT, isHonor)
+
+    /** The system is about as quick as Dejima, so this cannot wait until the press is certain. */
+    private fun onTouch(x: Float, y: Float) {
+        if (!isPauseNeeded() || !AssistantPause.isNearHomeButton(x, y)) return
+        thread(name = "dejima-pause", isDaemon = true) {
+            val started = SystemClock.elapsedRealtime()
+            if (pause.hold()) log.repeat("navigation", "kept the system from opening its own assistant for ${(SystemClock.elapsedRealtime() - started) / 100 * 100} ms")
+        }
     }
 
     private fun keys(): List<InputSource> {
@@ -220,8 +248,9 @@ open class BackgroundWatchImpl internal constructor(private val context: Context
 
     /** Asked anew each time, because apps hide the bar and phones are turned. */
     private fun isOnBar(x: Float, y: Float): Boolean {
+        val home = if (isHonor) HonorNavigation.homeButton(run(listOf("settings", "--user", "0", "get", "secure", "navigation_mode"))) ?: return false else null
         val bar = run(listOf("dumpsys", "window", "displays"))?.let(NavigationBar::parse)
-        val on = bar?.isHeldAt(x, y) == true
+        val on = bar?.isHeldAt(x, y, home) == true
         log.add("navigation", "held at the edge, ${percent(x)} ${percent(y)}, ${if (on) "on" else "not on"} the bar: ${bar ?: "hidden, locked or unknown"}")
         return on
     }
@@ -358,12 +387,21 @@ open class BackgroundWatchImpl internal constructor(private val context: Context
 
         fun service(name: String) = Class.forName("android.os.ServiceManager").getMethod("getService", String::class.java).invoke(null, name) as IBinder
 
+        /** Waiting with a time limit looks only every 100 ms, which is long while a finger rests on the screen. */
+        private fun endsSoon(process: java.lang.Process): Boolean {
+            repeat(50) {
+                if (runCatching { process.exitValue() }.isSuccess) return true
+                Thread.sleep(2)
+            }
+            return process.waitFor(5, TimeUnit.SECONDS)
+        }
+
         /** @return what the program printed, or null when it failed */
         fun run(argv: List<String>): String? = runCatching {
             val process = ProcessBuilder(argv).redirectErrorStream(true).start()
             process.outputStream.close()
             val text = process.inputStream.bufferedReader().use { it.readText() }
-            if (!process.waitFor(5, TimeUnit.SECONDS)) process.destroy()
+            if (!endsSoon(process)) process.destroy()
             text.takeIf { process.exitValue() == 0 }
         }.onFailure { Log.w(LogFollower.LOG_TAG, argv.first(), it) }.getOrNull()
     }

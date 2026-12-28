@@ -144,6 +144,8 @@ class FeatureCatalogTest {
         assertEquals(R.string.google_navigation_yoyo, feature.diagnose(phone(on, yoyo = true))?.detailRes)
         assertEquals(null, feature.diagnose(phone(on, yoyo = false)))
         assertEquals(R.string.google_navigation_hidden, feature.diagnose(phone(on + (secure("display_indicator") to "0"), yoyo = false))?.detailRes)
+        val buttons = on + mapOf(secure("display_indicator") to "0", secure("navigation_mode") to "100")
+        assertEquals(null, feature.diagnose(phone(buttons, yoyo = false)))
         assertEquals(null, StrategySelector.select(feature, Phone("originos")))
     }
 
