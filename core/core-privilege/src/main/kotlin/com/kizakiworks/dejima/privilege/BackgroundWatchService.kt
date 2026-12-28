@@ -263,6 +263,7 @@ open class BackgroundWatchImpl internal constructor(private val context: Context
         if (isYoyoOn()) return log.add("navigation", "left to YOYO")
         if (isLocked()) return log.add("navigation", "the phone is locked")
         FrozenGoogle.wakeAsShell()
+        if (FrozenGoogle.isExpectedOn(Build.MANUFACTURER)) run(FrozenGoogle.UNFREEZE_SEARCH)
         val repaired = link.repair()
         val result = CircleToSearch.start()
         log.add("navigation", "asked for Circle to Search: ${result.name}${if (repaired) ", after connecting the assistant again" else ""}")
