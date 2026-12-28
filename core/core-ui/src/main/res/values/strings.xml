@@ -52,6 +52,8 @@
     <string name="mode_usable">%1$d of %2$d usable</string>
     <string name="comma">,\u0020</string>
     <string name="mode_features">features</string>
+    <string name="applied_short">Applied</string>
+    <string name="attention_short">To fix</string>
     <string name="mode_in_use">In use</string>
     <string name="way_ready">Ready</string>
     <string name="guide_progress">Step %1$d of %2$d</string>

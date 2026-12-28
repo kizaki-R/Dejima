@@ -52,6 +52,8 @@
     <string name="mode_usable">可用 %1$d／%2$d 项</string>
     <string name="comma">，</string>
     <string name="mode_features">项功能</string>
+    <string name="applied_short">已应用</string>
+    <string name="attention_short">待处理</string>
     <string name="mode_in_use">使用中</string>
     <string name="way_ready">就绪</string>
     <string name="guide_progress">第 %1$d 步，共 %2$d 步</string>

@@ -177,7 +177,7 @@ private fun DrawScope.sketch(style: UiStyle, p: Palette) {
             drawPath(wave, p.head)
             drawPath(wave, Color.White.copy(alpha = if (p.dark) .08f else .5f), style = Stroke(1f))
             bar(8f, 12f, 40f, 6f, p.ink)
-            listOf(p.warnMark, p.done.back, p.warnMark).forEachIndexed { i, c ->
+            listOf(p.islandEnd, p.warnMark, p.islandEnd).forEachIndexed { i, c ->
                 drawArc(c, -143f + 36.5f * i, 34f, false, Offset(20f, 36f), Size(50f, 50f), style = Stroke(20f))
             }
             repeat(3) { drawCircle(p.goodMark, 3.5f, Offset(13f, 101f + it * 13)); bar(21f, 99f + it * 13, 46f - 8 * it, 4f, p.ink) }

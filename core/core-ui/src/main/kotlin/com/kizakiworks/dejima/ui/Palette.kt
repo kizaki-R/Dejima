@@ -54,6 +54,11 @@ data class Palette(
     val scrim: Color,
     /** Under a group of lines. Only the glass style needs one of its own, because its background has a pattern. */
     val panel: Color = card,
+    /** The island of the glass style, from the top of a slat to its inner end. */
+    val islandTop: Color = card,
+    val islandEnd: Color = card,
+    /** A slat for something that is not in use. */
+    val islandOff: Color = fill,
     /** One tint per tab, only used by the list style. */
     val areas: Map<FeatureCategory, Tint> = emptyMap(),
 ) {
@@ -97,6 +102,7 @@ internal val GlassLight = Palette(
     locked = Tint(c(0x04222D), c(0x7DBDC9)), other = Tint(c(0x04222D), c(0x7DBDC9)),
     head = c(0xC9EEEE), onHead = c(0x04222D), headSub = c(0x0A3543), track = c(0x04222D, .2f),
     glass = c(0xFAFEFF, .5f), sheet = c(0xEFFAFC, .84f), edge = c(0x032C3C, .16f), scrim = c(0x032430, .25f), panel = c(0xF6FCFD, .84f),
+    islandTop = c(0xB4E3F8), islandEnd = c(0x74C5EE), islandOff = c(0x126078, .34f),
 )
 
 internal val GlassDark = Palette(
@@ -109,6 +115,7 @@ internal val GlassDark = Palette(
     locked = Tint(c(0xF0FAFC), c(0x2C6A7C)), other = Tint(c(0xF0FAFC), c(0x2C6A7C)),
     head = c(0x0F4456), onHead = c(0xF0FAFC), headSub = c(0xB5D6DE), track = c(0xD6F3FA, .26f),
     glass = c(0x09222D, .55f), sheet = c(0x0A2632, .86f), edge = c(0x00060A, .5f), scrim = c(0x000A10, .45f), panel = c(0x1D4F61, .95f),
+    islandTop = c(0x2F7FA8), islandEnd = c(0x1D5F86), islandOff = c(0xD6F3FA, .2f),
 )
 
 private fun areas(push: Tint, google: Tint, system: Tint, tools: Tint) = mapOf(
