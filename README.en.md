@@ -75,7 +75,7 @@ Each feature is marked “Tested on this system”, “Standard Android feature�
 
 ## State of testing
 
-Both modes were tried on these four mainland phones, with development builds. **The signed release has not been tested on a rooted phone yet.**
+**Both the Shizuku and the Root mode were tested on these four mainland phones:**
 
 | Phone | System |
 |---|---|
@@ -89,6 +89,8 @@ Google as the assistant, holding the power key or the navigation bar, and hiding
 The HONOR, REDMI and realme phones used to turn Wi-Fi off at night. With “Stay online overnight” each stayed connected for 11 hours, in one night of testing. The OnePlus phone did not turn it off to begin with.
 
 “Check the notification connection more often” runs on all four and costs about 0 to 4 mA on average, measured once each. We saw one check bring a broken connection back at once and another one not help, so the app still marks it “May work”.
+
+These tests used development builds. The release is built from the same code, and Root mode will get another round with it.
 
 **vivo OriginOS, international systems and all other phones have not been tested.** What Dejima does there comes from the work of others. If you try it, please tell us how it went.
 
