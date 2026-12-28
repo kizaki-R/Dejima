@@ -8,15 +8,25 @@ internal class HeldPowerKey(private val onHeld: () -> Unit) : InputListener {
     private val volume = mutableSetOf<Int>()
     private var since: Long? = null
 
+    /** Qualcomm phones report the one key through several devices, some of them only after it was held for a while. */
+    private var pressed = false
+
     override fun onEvent(type: Int, code: Int, value: Int, nowMs: Long) {
         when {
             type == EV_SYN && code == SYN_DROPPED -> {
                 volume.clear()
+                pressed = false
                 since = null
             }
             type != EV_KEY -> Unit
-            code == POWER && value == DOWN -> since = nowMs.takeIf { volume.isEmpty() }
-            code == POWER && value == UP -> since = null
+            code == POWER && value == DOWN -> {
+                if (!pressed) since = nowMs.takeIf { volume.isEmpty() }
+                pressed = true
+            }
+            code == POWER && value == UP -> {
+                pressed = false
+                since = null
+            }
             // Together they take a screenshot or restart the phone.
             code in VOLUME && value == DOWN -> {
                 volume += code

@@ -53,6 +53,16 @@ class HeldPowerKeyTest {
         assertEquals(1, told)
     }
 
+    @Test fun aSecondDeviceForTheSameKeyIsNoNewPress() {
+        key.onEvent(EV_KEY, POWER, DOWN, 0)
+        key.onEvent(EV_KEY, POWER, DOWN, 300)
+        assertEquals(250L, key.remaining(400))
+        key.onTime(650)
+        key.onEvent(EV_KEY, POWER, DOWN, 3_000)
+        key.onTime(4_000)
+        assertEquals(1, told)
+    }
+
     @Test fun lostEventsEndThePress() {
         key.onEvent(EV_KEY, POWER, DOWN, 0)
         key.onEvent(EV_SYN, SYN_DROPPED, 0, 100)
