@@ -200,7 +200,7 @@ class DiagnosticReport @Inject constructor(
         )
         val SETTINGS = listOf(
             "secure" to "voice_interaction_service", "secure" to "assistant", "secure" to "assist_structure_enabled", "secure" to "assist_screenshot_enabled",
-            "secure" to "navigation_mode", "global" to "hide_gesture_line", "global" to "power_button_long_press",
+            "secure" to "navigation_mode", "secure" to "assist_long_press_home_enabled", "global" to "hide_gesture_line", "global" to "power_button_long_press",
         )
         val PLAIN = Regex("[a-z0-9_]{0,16}")
     }

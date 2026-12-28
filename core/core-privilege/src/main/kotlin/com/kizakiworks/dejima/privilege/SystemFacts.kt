@@ -7,7 +7,7 @@ package com.kizakiworks.dejima.privilege
 object SystemFacts {
     private val SCREEN = listOf(
         Regex("""\binit=\d+x\d+ \d+dpi"""), Regex("""\bbase=\d+x\d+ \d+dpi"""), Regex("""\bcur=\d+x\d+"""), Regex("""\bmCurrentRotation=ROTATION_\d+"""),
-        Regex("""type=navigationBars frame=\[-?\d+,-?\d+]\[-?\d+,-?\d+] visible=\w+"""),
+        Regex(NavigationBar.TYPE + """ frame=\[-?\d+,-?\d+]\[-?\d+,-?\d+] visible=\w+"""),
     )
     private val VIEWPORT = Regex("""Viewport INTERNAL: .*""")
     private val VIEWPORT_PART = Regex("""\b(displayId|orientation|logicalFrame|physicalFrame|deviceSize|isActive)=(\[[^]]*]|[^,\s]+)""")

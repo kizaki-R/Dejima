@@ -176,8 +176,11 @@ internal fun googleFeatures(): List<Feature> = listOf(
             ) { ctx ->
                 // What the bar does by itself when it is held. ColorOS reads the text on the screen, if that is on.
                 val own = if (ctx.device.romId == "coloros") Change(secure("oplus_home_handle_wake_up_ocr_enable"), "0") else Change(secure("NavLongPress"), "none")
+                // With three buttons, Android itself opens the assistant when the home button is held.
+                val threeButtons = (ctx.read(secure("navigation_mode")) as? CellRead.Known)?.value == "0"
+                val home = if (ctx.device.romId == "coloros" && threeButtons) listOf(Change(secure("assist_long_press_home_enabled"), "0")) else emptyList()
                 val touch = listOf(own, Change(AppFlagCell(AppFlags.NAVIGATION_SEARCH), "1"))
-                (keepAwake(ctx) + touch + comesBack(ctx)).distinct()
+                (keepAwake(ctx) + home + touch + comesBack(ctx)).distinct()
             },
         ),
     ),

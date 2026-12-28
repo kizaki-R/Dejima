@@ -115,6 +115,24 @@ class HeldTouchTest {
         assertTrue(NavigationBar.parse(dump(rotation = 180))!!.isHeldAt(.5f, .01f))
     }
 
+    /** Lines of Android 13. */
+    @Test fun knowsTheOlderNameOfTheBar() {
+        fun old(visible: Boolean) = """
+            init=1080x2400 420dpi mMinSizeOfResizeableTaskDp=220 cur=1080x2400 app=1080x2146 rng=1080x1017-2146x2146
+            mAwake=true mScreenOnEarly=true mScreenOnFully=true
+            isKeyguardShowing=false
+              mCurrentRotation=ROTATION_0
+                InsetsSource type=ITYPE_STATUS_BAR frame=[0,0][1080,128] visible=true insetsRoundedCornerFrame=false
+                InsetsSource type=ITYPE_NAVIGATION_BAR frame=[0,2274][1080,2400] visible=$visible insetsRoundedCornerFrame=false
+                InsetsSource type=ITYPE_BOTTOM_TAPPABLE_ELEMENT frame=[0,2274][1080,2400] visible=true insetsRoundedCornerFrame=false
+        """
+        val bar = NavigationBar.parse(old(visible = true))!!
+        assertTrue(bar.isHeldAt(.529f, .961f))
+        assertFalse(bar.isHeldAt(.5f, .5f))
+        assertNull(NavigationBar.parse(old(visible = false)))
+        assertTrue("type=ITYPE_NAVIGATION_BAR frame=[0,2274][1080,2400] visible=true" in SystemFacts.screen(old(visible = true)))
+    }
+
     @Test fun aHiddenBarOrALockedPhoneDoesNotCount() {
         assertNull(NavigationBar.parse(dump(visible = false)))
         assertNull(NavigationBar.parse(dump(locked = true)))

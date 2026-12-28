@@ -158,6 +158,9 @@ class FeatureCatalogTest {
         val cells = bar.changes(phone).map { it.cell }
         assertTrue(secure("oplus_home_handle_wake_up_ocr_enable") in cells)
         assertFalse(secure("NavLongPress") in cells)
+        assertFalse(secure("assist_long_press_home_enabled") in cells)
+        val buttons = Phone("coloros", env = phone.env, values = mapOf(secure("navigation_mode") to "0"))
+        assertEquals("0", bar.changes(buttons).single { it.cell == secure("assist_long_press_home_enabled") }.target)
         val on = mapOf<Cell, String?>(AppFlagCell(AppFlags.NAVIGATION_SEARCH) to "1")
         assertEquals(R.string.google_navigation_assistant, feature("google_navigation").diagnose(Phone("coloros", values = on))?.detailRes)
     }

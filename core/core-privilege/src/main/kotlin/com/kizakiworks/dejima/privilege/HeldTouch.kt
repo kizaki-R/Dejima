@@ -122,7 +122,10 @@ internal data class NavigationBar(
         private const val SIDE = .3f
         private val SIZE = Regex("""\bcur=(\d+)x(\d+)""")
         private val ROTATION = Regex("""mCurrentRotation=ROTATION_(\d+)""")
-        private val BAR = Regex("""type=navigationBars frame=\[(-?\d+),(-?\d+)]\[(-?\d+),(-?\d+)] visible=(\w+)""")
+
+        /** Android 13 and older have another name for it. */
+        const val TYPE = "type=(?:navigationBars|ITYPE_NAVIGATION_BAR)"
+        private val BAR = Regex(TYPE + """ frame=\[(-?\d+),(-?\d+)]\[(-?\d+),(-?\d+)] visible=(\w+)""")
 
         /** @param text what "dumpsys window displays" prints. @return null while the bar is hidden or the phone is locked */
         fun parse(text: String): NavigationBar? {
