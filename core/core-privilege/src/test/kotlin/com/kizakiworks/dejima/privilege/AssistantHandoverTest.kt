@@ -11,6 +11,8 @@ class AssistantHandoverTest {
     private val brand = setOf("com.brand.voice")
     private fun rec(session: Int, pkg: String = "com.brand.voice", source: Int = 6, silenced: Boolean = false) = Recording(session, pkg, source, silenced)
 
+    private fun ListeningAssistant.started(recordings: List<Recording>, assistants: Set<String>, nowMs: Long) = started(recordings, assistants, nowMs) { false }
+
     @Test fun onlyTheBrandsAssistantCounts() {
         val listening = ListeningAssistant()
         assertNull(listening.started(listOf(rec(1, "com.example.recorder")), brand, 0))
@@ -23,10 +25,21 @@ class AssistantHandoverTest {
         assertEquals("com.brand.voice", listening.started(listOf(rec(1, source = ListeningAssistant.HOTWORD), rec(2)), brand, 100))
     }
 
-    @Test fun aSilencedRecordingHearsNothing() {
+    @Test fun aSilencedRecordingCountsOnlyOnTheScreen() {
         val listening = ListeningAssistant()
-        assertNull(listening.started(listOf(rec(1, silenced = true)), brand, 0))
+        assertNull(listening.started(listOf(rec(1, silenced = true)), brand, 0) { false })
+        // That one was no call, so the next one is not held back.
         assertEquals("com.brand.voice", listening.started(listOf(rec(1)), brand, 100))
+        // XiaoAi on HyperOS 4, at times: silenced from the beginning to the end, and it hears everything.
+        assertEquals("com.brand.voice", ListeningAssistant().started(listOf(rec(1, silenced = true)), brand, 0) { it == "com.brand.voice" })
+    }
+
+    @Test fun theScreenIsOnlyLookedAtWhenItMatters() {
+        val listening = ListeningAssistant()
+        val asked = { _: String -> throw AssertionError("asked") }
+        assertEquals("com.brand.voice", listening.started(listOf(rec(1)), brand, 0, asked))
+        assertNull(listening.started(listOf(rec(2, silenced = true)), brand, 100, asked))
+        assertNull(listening.started(listOf(rec(3, "com.example.recorder", silenced = true)), brand, 60_000, asked))
     }
 
     @Test fun everyCallCountsOnceAndNeverLoops() {

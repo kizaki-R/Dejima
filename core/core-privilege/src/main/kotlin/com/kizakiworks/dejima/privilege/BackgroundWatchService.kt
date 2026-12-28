@@ -107,7 +107,7 @@ open class BackgroundWatchImpl internal constructor(private val context: Context
             handover?.stop()
             handover = null
         } else {
-            (handover ?: AssistantHandover(context, ::leaveIfReplaced, ::isPowerKeyAnswered, { log.add("assistant", it) }, ::run).also { handover = it }).configure(assistants.toSet(), assistantTarget)
+            (handover ?: AssistantHandover(context, ::leaveIfReplaced, ::isPowerKeyAnswered, ::openGoogle, { log.add("assistant", it) }, ::run).also { handover = it }).configure(assistants.toSet(), assistantTarget)
         }
         if (navigation && isPauseNeeded()) pause.prepare()
         if (navigation && this.navigation?.isAlive != true) {
@@ -303,7 +303,7 @@ open class BackgroundWatchImpl internal constructor(private val context: Context
         if (isLocked()) return log.add("power-key", "held while the phone is locked")
         log.add("power-key", "held, seen in $source")
         // Rather the brand's assistant than none at all.
-        if (run(listOf("settings", "--user", "0", "get", "secure", "voice_interaction_service"))?.startsWith(GOOGLE_APP) != true) {
+        if (!isGoogleAssistant()) {
             return log.add("power-key", "Google is not the assistant")
         }
         lastAnswer = SystemClock.elapsedRealtime()
@@ -318,6 +318,20 @@ open class BackgroundWatchImpl internal constructor(private val context: Context
         }
         // A stopped app would not hear its wake word again until somebody opens it.
         if (Build.VERSION.SDK_INT >= 35) run(listOf("cmd", "package", "unstop", "--user", "0", OplusPowerKey.ASSISTANT))
+    }
+
+    private fun isGoogleAssistant() =
+        run(listOf("settings", "--user", "0", "get", "secure", "voice_interaction_service"))?.startsWith(GOOGLE_APP) == true
+
+    /** The assistant over whatever is on the screen, as the power key opens it. Google asks for more on a locked phone. */
+    private fun openGoogle(): Boolean {
+        if (isLocked() || !isGoogleAssistant()) return false
+        FrozenGoogle.wakeAsShell()
+        link.repair()
+        val result = CircleToSearch.startAssistant()
+        log.add("assistant", "asked for the assistant: ${result.name}")
+        if (result == CircleToSearch.Result.STARTED) noteWhatAppeared("assistant")
+        return result == CircleToSearch.Result.STARTED
     }
 
     private fun isYoyoOn(): Boolean = if (systemGone) {

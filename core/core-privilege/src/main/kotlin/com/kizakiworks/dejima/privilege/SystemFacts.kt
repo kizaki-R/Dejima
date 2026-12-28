@@ -41,4 +41,14 @@ object SystemFacts {
         .filter { "ty=VOICE_INTERACTION" in it || GOOGLE_APP in it }
         .map { "${WINDOW_TYPE.find(it)?.groupValues?.get(1) ?: "unknown type"} ${if ("isVisible=true" in it) "visible" else "hidden"}" }
         .distinct().joinToString(", ").ifEmpty { "none" }
+
+    /**
+     * Whether an app shows a panel of its own over the others. Its ordinary pages do not count.
+     *
+     * @param text what "dumpsys window windows" prints
+     */
+    fun hasPanel(text: String, pkg: String): Boolean {
+        val owner = Regex("""\bpackage=${Regex.escape(pkg)}(?!\S)""")
+        return text.split(WINDOW).drop(1).any { "isVisible=true" in it && "ty=BASE_APPLICATION" !in it && owner.containsMatchIn(it) }
+    }
 }

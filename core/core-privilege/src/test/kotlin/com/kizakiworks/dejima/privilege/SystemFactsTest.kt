@@ -2,6 +2,7 @@ package com.kizakiworks.dejima.privilege
 
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
+import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class SystemFactsTest {
@@ -48,6 +49,20 @@ class SystemFactsTest {
         assertEquals("VOICE_INTERACTION hidden", SystemFacts.assistantWindow(window("VOICE_INTERACTION", false) + window("BASE_APPLICATION", true)))
         // Circle to Search on ColorOS 16.
         assertEquals("BASE_APPLICATION visible", SystemFacts.assistantWindow(window("BASE_APPLICATION", false) + window("BASE_APPLICATION", true, google)))
+    }
+
+    @Test fun tellsAPanelFromAnOrdinaryPage() {
+        fun window(pkg: String, visible: Boolean, type: String = "STATUS_BAR_SUB_PANEL") = """
+            |  Window #1 Window{437d8c8 u0 voice_assist_root}:
+            |    mOwnerUid=10154 showForAllUsers=false package=$pkg appop=NONE
+            |    mAttrs={(0,0)(1280x2772) pkg = $pkg ty=$type fmt=TRANSPARENT
+            |    isVisible=$visible
+            |""".trimMargin()
+        val xiaoAi = "com.miui.voiceassist"
+        assertTrue(SystemFacts.hasPanel(window("com.miui.home", true) + window(xiaoAi, true), xiaoAi))
+        assertFalse(SystemFacts.hasPanel(window("com.miui.home", true) + window(xiaoAi, false), xiaoAi))
+        assertFalse(SystemFacts.hasPanel(window("${xiaoAi}overlay", true), xiaoAi))
+        assertFalse(SystemFacts.hasPanel(window(xiaoAi, true, "BASE_APPLICATION"), xiaoAi))
     }
 
     @Test fun leavesOutTheNamesOfPens() {

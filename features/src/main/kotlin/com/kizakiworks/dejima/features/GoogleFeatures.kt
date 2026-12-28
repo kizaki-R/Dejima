@@ -3,6 +3,7 @@ package com.kizakiworks.dejima.features
 import com.kizakiworks.dejima.api.AppFlagCell
 import com.kizakiworks.dejima.api.AppOpCell
 import com.kizakiworks.dejima.api.Capability
+import com.kizakiworks.dejima.api.Cell
 import com.kizakiworks.dejima.api.CellRead
 import com.kizakiworks.dejima.api.Change
 import com.kizakiworks.dejima.api.Feature
@@ -178,9 +179,7 @@ internal fun googleFeatures(): List<Feature> = listOf(
             ) { ctx ->
                 // What the bar does by itself when it is held. ColorOS reads the text on the screen, if that is on.
                 val own = if (ctx.device.romId == "coloros") Change(secure("oplus_home_handle_wake_up_ocr_enable"), "0") else Change(secure("NavLongPress"), "none")
-                // With three buttons, Android itself opens the assistant when the home button is held.
-                val threeButtons = (ctx.read(secure("navigation_mode")) as? CellRead.Known)?.value == "0"
-                val home = if (ctx.device.romId == "coloros" && threeButtons) listOf(Change(secure("assist_long_press_home_enabled"), "0")) else emptyList()
+                val home = if (ctx.device.romId == "coloros" && isHomeButtonConcerned(ctx)) listOf(Change(secure(HOME_BUTTON_KEY), "0")) else emptyList()
                 val touch = listOf(own, Change(AppFlagCell(AppFlags.NAVIGATION_SEARCH), "1"))
                 (keepAwake(ctx) + home + touch + comesBack(ctx)).distinct()
             },
@@ -300,6 +299,18 @@ private suspend fun assistant(ctx: FeatureContext): List<Change> = buildList {
         if ((ctx.read(secure(key)) as? CellRead.Known)?.value != null) add(Change(secure(key), "1"))
     }
     addAll(keepAwake(ctx))
+}
+
+private const val HOME_BUTTON_KEY = "assist_long_press_home_enabled"
+
+/**
+ * With three buttons, Android itself opens the assistant when the home button is held. The user may change to them at
+ * any time, so this is switched off with every kind of navigation. Versions before 0.3.3 did so with three buttons
+ * only: who applied it with gestures then is not asked to do it again until there is a home button.
+ */
+private suspend fun isHomeButtonConcerned(ctx: FeatureContext): Boolean {
+    suspend fun value(cell: Cell) = (ctx.read(cell) as? CellRead.Known)?.value
+    return value(AppFlagCell(AppFlags.NAVIGATION_SEARCH)) != "1" || value(secure(HOME_BUTTON_KEY)) == "0" || value(secure("navigation_mode")) == "0"
 }
 
 private const val RECOGNIZER_KEY = "voice_recognition_service"

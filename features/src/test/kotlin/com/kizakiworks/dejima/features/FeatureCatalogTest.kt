@@ -160,11 +160,23 @@ class FeatureCatalogTest {
         val cells = bar.changes(phone).map { it.cell }
         assertTrue(secure("oplus_home_handle_wake_up_ocr_enable") in cells)
         assertFalse(secure("NavLongPress") in cells)
-        assertFalse(secure("assist_long_press_home_enabled") in cells)
-        val buttons = Phone("coloros", env = phone.env, values = mapOf(secure("navigation_mode") to "0"))
-        assertEquals("0", bar.changes(buttons).single { it.cell == secure("assist_long_press_home_enabled") }.target)
         val on = mapOf<Cell, String?>(AppFlagCell(AppFlags.NAVIGATION_SEARCH) to "1")
         assertEquals(R.string.google_navigation_assistant, feature("google_navigation").diagnose(Phone("coloros", values = on))?.detailRes)
+    }
+
+    @Test fun changingTheKindOfNavigationAsksForNothingNewOnColorOs() = runTest {
+        val home = secure("assist_long_press_home_enabled")
+        val mode = secure("navigation_mode")
+        val on = AppFlagCell(AppFlags.NAVIGATION_SEARCH)
+        val bar = feature("google_navigation").strategies.single { it.id == "touch" }
+        suspend fun asked(vararg values: Pair<Cell, String?>) = bar.changes(Phone("coloros", values = mapOf(*values))).singleOrNull { it.cell == home }?.target
+        listOf("0", "2").forEach {
+            assertEquals("0", asked(mode to it))
+            assertEquals("0", asked(mode to it, on to "1", home to "0"))
+        }
+        // Applied with gestures by an earlier version.
+        assertNull(asked(mode to "2", on to "1"))
+        assertEquals("0", asked(mode to "0", on to "1"))
     }
 
     @Test fun hyperOsGivesUpItsOwnAnswerToTheNavigationBar() = runTest {
