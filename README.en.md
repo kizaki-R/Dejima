@@ -102,7 +102,7 @@ The HONOR, REDMI and realme phones used to turn Wi-Fi off at night. With “Stay
 
 ## Known limits
 
-- On an OPPO tablet with ColorOS 17, holding the navigation bar did nothing. We do not know why yet.
+- On the mainland OPPO Pad Mini (ColorOS 17), holding the navigation bar did nothing. We do not know why yet.
 - A feature whose settings were written but have no effect may still say “Applied by Dejima”. Go by what the phone really does.
 - HONOR's system may stop apps that notifications wake often. Set important apps to manual in its app launch settings and allow all three items.
 - Some mainland systems have the address for the connection check or the time server built in. Those cannot be changed.
