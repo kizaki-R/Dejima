@@ -13,6 +13,7 @@ import com.kizakiworks.dejima.api.FeatureContext
 import com.kizakiworks.dejima.api.Health
 import com.kizakiworks.dejima.api.HealthState
 import com.kizakiworks.dejima.api.ModuleComponentCell
+import com.kizakiworks.dejima.api.PackageStateCell
 import com.kizakiworks.dejima.api.Risk
 import com.kizakiworks.dejima.api.SettingCell
 import com.kizakiworks.dejima.api.SettingListItemCell
@@ -74,9 +75,19 @@ class DejimaContext @Inject constructor(
     override val brandAssistants get() = devices.assistantPackages.filter { pkg ->
         runCatching { app.packageManager.getApplicationInfo(pkg, 0).enabled }.getOrDefault(false)
     }
+    override val installedAssistants get() = devices.assistantPackages.filter(::isInstalled)
     override fun mayDisable(pkg: String) = packages.mayDisable(pkg)
     override fun undoneSinceStart(featureId: String) = undone.sinceStart(featureId)
     override suspend fun read(cell: Cell): CellRead = io.read(cell)
+}
+
+/**
+ * The features that switched off an app which undoing [id] would give its old job back, such as the brand's assistant.
+ * The system refuses that as long as the app is off.
+ */
+internal fun List<SnapshotEntry>.switchedOffFor(id: String): List<String> {
+    val needed = filter { it.owner == id }.mapNotNull { it.before?.substringBefore('/') }.toSet()
+    return filter { it.owner != id && it.target == "disabled" && (it.cell as? PackageStateCell)?.pkg in needed }.map { it.owner }.distinct()
 }
 
 /** Remembers until the next start what was undone, because some of it takes a restart to come back. */
@@ -249,13 +260,22 @@ class FeatureRuntime @Inject constructor(
     }
 
     suspend fun rollbackAll(): RestoreReport {
-        // The newest feature first, so that nested changes unwind in order.
-        val owners = snapshots.entries.map { it.owner }.asReversed().distinct()
-        val steps = owners.flatMap { id -> if (features.any { it.id == id }) rollback(id).steps else engine.rollback(id).steps }
+        // The newest feature first, so that nested changes unwind in order. Apps come back before anything else, because
+        // the system refuses to make one the assistant again while it is switched off.
+        val entries = snapshots.entries.asReversed()
+        val apps = entries.filter { it.cell is PackageStateCell }.map { it.owner }.toSet()
+        val owners = entries.map { it.owner }.distinct().sortedByDescending { it in apps }
+        val steps = owners.flatMap { id -> if (features.any { it.id == id }) rollbackOne(id, force = false).steps else engine.rollback(id).steps }
         return RestoreReport(steps)
     }
 
-    suspend fun rollback(id: String, force: Boolean = false): RestoreReport = busy(id) {
+    /** Also undoes what is in the way, see [switchedOffFor]. */
+    suspend fun rollback(id: String, force: Boolean = false): RestoreReport {
+        val first = snapshots.entries.switchedOffFor(id).filter { other -> features.any { it.id == other } }
+        return RestoreReport((first + id).flatMap { rollbackOne(it, force).steps })
+    }
+
+    private suspend fun rollbackOne(id: String, force: Boolean): RestoreReport = busy(id) {
         engine.rollback(id, force).also { if (feature(id).strategies.any { way -> way.needsReboot }) undone.add(id) }
     }
 

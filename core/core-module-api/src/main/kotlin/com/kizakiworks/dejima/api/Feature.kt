@@ -66,6 +66,8 @@ interface FeatureContext {
     fun keyboards(pkg: String): List<String>
     /** The brand's own assistants that are installed and switched on. */
     val brandAssistants: List<String>
+    /** The same, including those that are switched off. */
+    val installedAssistants: List<String>
     /** False for everything the phone needs to start, to be unlocked or to stay reachable. */
     fun mayDisable(pkg: String): Boolean
     /** Undone since the phone was started. What only changes with a restart still looks as if it were applied. */

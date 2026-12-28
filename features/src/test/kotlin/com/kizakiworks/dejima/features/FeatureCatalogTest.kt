@@ -53,6 +53,7 @@ class FeatureCatalogTest {
         val missingConfig: List<String>? = emptyList(),
         val version: String = "1",
         val assistants: List<String> = listOf("com.brand.voice"),
+        val present: List<String> = listOf("com.brand.voice"),
         val fixedCheck: Boolean = false,
         val undone: Set<String> = emptySet(),
     ) : FeatureContext {
@@ -67,6 +68,7 @@ class FeatureCatalogTest {
         override val fixedConnectivityCheck = fixedCheck
         override fun keyboards(pkg: String) = listOf("$pkg/.Ime")
         override val brandAssistants = assistants
+        override val installedAssistants = present
         override fun mayDisable(pkg: String) = pkg !in locked
         override fun undoneSinceStart(featureId: String) = featureId in undone
         override suspend fun read(cell: Cell): CellRead = CellRead.Known(values[cell])
@@ -411,6 +413,24 @@ class FeatureCatalogTest {
         )
         val without = Phone("originos", installed = { it != Google.APP })
         assertEquals(R.string.google_handover_missing, feature.diagnose(without)?.detailRes)
+    }
+
+    @Test fun theBrandsAssistantIsSwitchedOffOnlyWhereTheSystemAllowsIt() = runTest {
+        val feature = feature("google_brand_off")
+        assertEquals(HealthState.UNSUPPORTED, feature.diagnose(Phone(present = emptyList()))?.state)
+        assertNull(StrategySelector.select(feature, Phone(present = emptyList())))
+        val shizuku = EnvironmentStatus(mode = WorkingMode.BASIC, shizuku = ShizukuState.READY)
+        assertEquals("shell", StrategySelector.select(feature, Phone("coloros", env = shizuku))?.id)
+        // HyperOS refuses it to Shizuku.
+        assertNull(StrategySelector.select(feature, Phone("hyperos", env = shizuku)))
+        assertEquals("root", StrategySelector.locked(feature, Phone("hyperos", env = shizuku))?.id)
+        assertEquals("root", StrategySelector.select(feature, Phone("hyperos"))?.id)
+        // Once it is off it is no longer among those that are on, which must not empty the list of what was changed.
+        val off = Phone("coloros", assistants = emptyList())
+        assertEquals(listOf(PackageStateCell("com.brand.voice") to "disabled"), feature.strategies.first().changes(off).map { it.cell to it.target })
+        val current = mapOf<Cell, String?>(secure("voice_interaction_service") to "com.brand.voice/.Assistant")
+        assertEquals(R.string.google_brand_off_current, feature.diagnose(Phone("coloros", values = current))?.detailRes)
+        assertNull(feature.diagnose(Phone("coloros", assistants = emptyList(), values = current)))
     }
 
     @Test fun onlyTheTriedVersionCountsAsConfirmed() {

@@ -47,6 +47,10 @@
     <string name="google_handover_text">以喚醒詞等方式叫出品牌自家助理時，將它關閉並改為開啟你選擇的助理。喚醒詞本身不會改變。</string>
     <string name="google_handover_warning">啟用期間無法以語音使用品牌自家助理。此功能會在背景持續執行，重新開機後需等 Shizuku 或 ROOT 可用才會恢復運作。</string>
     <string name="google_handover_missing">尚未安裝所選的助理：</string>
+    <string name="google_brand_off_title">停用品牌自家助理</string>
+    <string name="google_brand_off_text">停用手機內建的助理，例如小愛、小布或 YOYO，避免它和 Google 搶著回應。資料會保留，隨時可以恢復。</string>
+    <string name="google_brand_off_warning">還原之前，它的喚醒詞與相關功能（例如 AI 通話）將無法使用。還原「將 Google 設為助理」時，也會一併恢復它。</string>
+    <string name="google_brand_off_current">目前使用的仍是品牌自家助理。請先將 Google 設為助理。</string>
     <string name="option_target">改為開啟</string>
     <string name="google_navigation_title">長按導航條啟動圈選搜尋</string>
     <string name="google_navigation_text">長按底部導航條時改為開啟圈選搜尋，取代手機品牌的助理。目前支援榮耀、小米、OPPO、一加與 realme。請先將 Google 設為助理。未使用 LSPosed 時，會有一個小程序在背景執行；重新開機後，等 Shizuku 或 Root 可用時就會恢復。</string>

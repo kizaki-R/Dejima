@@ -216,6 +216,44 @@ internal fun googleFeatures(): List<Feature> = listOf(
         ),
     ),
     Definition(
+        "google_brand_off", GOOGLE, R.string.google_brand_off_title, R.string.google_brand_off_text,
+        warningRes = R.string.google_brand_off_warning,
+        diagnose = { ctx ->
+            val current = (ctx.read(secure("voice_interaction_service")) as? CellRead.Known)?.value?.substringBefore('/')
+            when {
+                ctx.installedAssistants.isEmpty() -> Health(HealthState.UNSUPPORTED)
+                // Without this the phone would be left with whatever assistant Android picks.
+                current in ctx.brandAssistants -> Health(HealthState.WARNING, detailRes = R.string.google_brand_off_current)
+                else -> null
+            }
+        },
+        strategies = listOf(
+            Way(
+                "shell", R.string.way_shell, setOf(Capability.SHELL), Risk.MEDIUM,
+                support = {
+                    when {
+                        it.installedAssistants.isEmpty() || it.device.romId == "hyperos" -> SupportLevel.UNSUPPORTED
+                        it.seenOnMagicOs11() || it.seenOnColorOs16() -> SupportLevel.VERIFIED
+                        else -> SupportLevel.POSSIBLE
+                    }
+                },
+                changes = ::brandOff,
+            ),
+            // HyperOS refuses this to Shizuku. Freezing is no way around it: the assistant still opens and then hears nothing.
+            Way(
+                "root", R.string.way_shell, setOf(Capability.ROOT), Risk.MEDIUM,
+                support = {
+                    when {
+                        it.installedAssistants.isEmpty() || it.device.romId != "hyperos" -> SupportLevel.UNSUPPORTED
+                        it.seenOnHyperOs4() -> SupportLevel.VERIFIED
+                        else -> SupportLevel.POSSIBLE
+                    }
+                },
+                changes = ::brandOff,
+            ),
+        ),
+    ),
+    Definition(
         "google_tts", GOOGLE, R.string.google_tts_title, R.string.google_tts_text,
         // Not the Google app, which many take it for because that one speaks too.
         diagnose = { if (it.isInstalled(Google.TTS)) null else Health(HealthState.UNSUPPORTED, Google.TTS, R.string.google_tts_missing) },
@@ -230,6 +268,8 @@ internal fun googleFeatures(): List<Feature> = listOf(
         ) { listOf(Change(secure("tts_default_synth"), Google.TTS)) },
     ),
 )
+
+private fun brandOff(ctx: FeatureContext) = ctx.installedAssistants.sorted().map { Change(PackageStateCell(it), "disabled") }
 
 private val HANDOVER_TARGET = OptionSpec(
     "target", R.string.option_target,

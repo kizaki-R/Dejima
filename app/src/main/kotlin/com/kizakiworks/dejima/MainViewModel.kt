@@ -300,6 +300,13 @@ class MainViewModel @Inject constructor(
         } else {
             _overlay.value = Overlay.Applied(plan, report)
         }
+        refreshAround(setOf(plan.featureId))
+    }
+
+    /** What one feature changes can decide about its neighbours: there is nothing to replace once the brand's assistant is off. */
+    private suspend fun refreshAround(ids: Set<String>) = withContext(Dispatchers.Default) {
+        val categories = runtime.features.filter { it.id in ids }.map { it.category }.toSet()
+        runtime.features.filter { it.category in categories && it.id !in ids }.forEach { runtime.refresh(it.id) }
     }
 
     private fun say(text: Int) = Toast.makeText(context, text, Toast.LENGTH_SHORT).show()
@@ -321,15 +328,22 @@ class MainViewModel @Inject constructor(
         _overlay.value = if (plans.isEmpty()) Overlay.Message(R.string.nothing_to_do, null) else Overlay.FixPreview(plans)
     }
 
-    fun applyAll(plans: List<Plan>) = work { _overlay.value = Overlay.Fixed(plans.map { it to runtime.apply(it) }) }
+    fun applyAll(plans: List<Plan>) = work {
+        _overlay.value = Overlay.Fixed(plans.map { it to runtime.apply(it) })
+        refreshAround(plans.map { it.featureId }.toSet())
+    }
 
-    fun undo(id: String) = work { show(runtime.rollback(id)) }
+    fun undo(id: String) = work {
+        show(runtime.rollback(id))
+        refreshAround(setOf(id))
+    }
 
     fun undoAll() = work { show(runtime.rollbackAll()) }
 
     /** Overwrite what the user changed after Dejima did. */
     fun undoAnyway(ids: Set<String>) = work {
         show(RestoreReport(ids.flatMap { runtime.rollback(it, force = true).steps }))
+        refreshAround(ids)
     }
 
     /** Keep the values the user set by hand and stop tracking them. */

@@ -82,6 +82,7 @@ class ShellFeaturesTest {
         override val missingGoogleConfig: List<String> = emptyList()
         override val fixedConnectivityCheck = false
         override val brandAssistants: List<String> = emptyList()
+        override val installedAssistants: List<String> = emptyList()
         // Every keyboard, no matter which app was picked. The one in use has to survive this.
         override fun keyboards(pkg: String) = run(Command("ime", "list", "-a", "-s")).stdout.lines().filter { it.isNotBlank() }
         override fun undoneSinceStart(featureId: String) = false
