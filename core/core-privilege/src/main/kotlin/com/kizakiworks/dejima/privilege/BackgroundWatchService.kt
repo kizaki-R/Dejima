@@ -25,8 +25,10 @@ open class BackgroundWatchImpl internal constructor(private val context: Context
     private val log = WatchLog()
     private var navigation: Watcher? = null
     private var powerKey: Watcher? = null
+    private var heldKey: Watcher? = null
     private var connection: Watcher? = null
     private var lastPress = -POWER_COOLDOWN_MS
+    @Volatile private var lastAnswer = -ANSWERED_MS
     private var opened: LogFollower? = null
     private var openedApps: OpenedApps? = null
     private var traces: DeveloperTraces? = null
@@ -69,6 +71,7 @@ open class BackgroundWatchImpl internal constructor(private val context: Context
     private fun leave() {
         navigation?.stop()
         powerKey?.stop()
+        heldKey?.stop()
         connection?.stop()
         opened?.stop()
         exitProcess(0)
@@ -101,23 +104,29 @@ open class BackgroundWatchImpl internal constructor(private val context: Context
             handover?.stop()
             handover = null
         } else {
-            (handover ?: AssistantHandover(context, ::leaveIfReplaced, { log.add("assistant", it) }, ::run).also { handover = it }).configure(assistants.toSet(), assistantTarget)
+            (handover ?: AssistantHandover(context, ::leaveIfReplaced, ::isPowerKeyAnswered, { log.add("assistant", it) }, ::run).also { handover = it }).configure(assistants.toSet(), assistantTarget)
         }
         if (navigation && this.navigation?.isAlive != true) {
             this.navigation = if (Build.MANUFACTURER.equals("HONOR", ignoreCase = true)) {
                 LogFollower("navigation", ::navigationCommand) { if (HonorNavigation.isHeld(it)) onHeld() }
             } else {
-                HeldTouch({ TouchScreen.parse(run(listOf("getevent", "-lp")).orEmpty()) }, { log.repeat("navigation", it) }) { x, y -> if (isOnBar(x, y)) onHeld() }
+                InputFollower({ touchscreens() }) { log.repeat("navigation", it) }
             }
         } else if (!navigation) {
             this.navigation?.stop()
             this.navigation = null
         }
         if (powerKey && this.powerKey?.isAlive != true) {
-            this.powerKey = LogFollower("power-key", { OplusPowerKey.logCommand(System.currentTimeMillis()) }) { if (OplusPowerKey.isHeld(it)) onPowerKey() }
+            this.powerKey = LogFollower("power-key", { OplusPowerKey.logCommand(System.currentTimeMillis()) }) { if (OplusPowerKey.isHeld(it)) onPowerKey("the system log") }
         } else if (!powerKey) {
             this.powerKey?.stop()
             this.powerKey = null
+        }
+        if (powerKey && heldKey?.isAlive != true) {
+            heldKey = InputFollower({ keys() }) { log.repeat("power-key", it) }
+        } else if (!powerKey) {
+            heldKey?.stop()
+            heldKey = null
         }
         if (connection && this.connection?.isAlive != true) {
             this.connection = ConnectionReminder(::isScreenOn) {
@@ -167,7 +176,7 @@ open class BackgroundWatchImpl internal constructor(private val context: Context
     @Synchronized
     override fun isWatching(): Boolean {
         checkCaller()
-        return (listOfNotNull(navigation, powerKey, connection, opened).map { it.isAlive } + listOfNotNull(handover?.isAlive)).let { all -> all.isNotEmpty() && all.all { it } }
+        return (listOfNotNull(navigation, powerKey, heldKey, connection, opened).map { it.isAlive } + listOfNotNull(handover?.isAlive)).let { all -> all.isNotEmpty() && all.all { it } }
     }
 
     override fun events(): List<String> {
@@ -185,6 +194,7 @@ open class BackgroundWatchImpl internal constructor(private val context: Context
     internal fun stop() {
         navigation?.stop()
         powerKey?.stop()
+        heldKey?.stop()
         connection?.stop()
         opened?.stop()
         openedApps?.stop()
@@ -198,6 +208,15 @@ open class BackgroundWatchImpl internal constructor(private val context: Context
     private val systemUiUid by lazy { context.packageManager.getPackageUid(HonorNavigation.SYSTEM_UI, 0) }
 
     private fun navigationCommand() = HonorNavigation.logCommand(systemUiUid, System.currentTimeMillis())
+
+    private fun touchscreens() = TouchScreen.parse(run(listOf("getevent", "-lp")).orEmpty()).map { screen ->
+        InputSource(screen.path, "${screen.path} ${screen.maxX} x ${screen.maxY}", RestingFinger(screen) { x, y -> if (isOnBar(x, y)) onHeld() })
+    }
+
+    private fun keys(): List<InputSource> {
+        val key = HeldPowerKey { onPowerKey("the key itself") }
+        return HeldPowerKey.devices(run(listOf("getevent", "-lp")).orEmpty()).map { InputSource(it, it, key) }
+    }
 
     /** Asked anew each time, because apps hide the bar and phones are turned. */
     private fun isOnBar(x: Float, y: Float): Boolean {
@@ -234,18 +253,31 @@ open class BackgroundWatchImpl internal constructor(private val context: Context
         }
     }
 
-    /** The system has already called the brand's assistant. It is ended before it shows more than its first frame. */
-    private fun onPowerKey() {
-        leaveIfReplaced()
+    /** One press can leave more than one line, and both ways to notice it may see it. */
+    @Synchronized
+    private fun isNewPress(): Boolean {
         val now = SystemClock.elapsedRealtime()
-        // One press can leave more than one line.
-        if (now - lastPress < POWER_COOLDOWN_MS || isLocked()) return
+        if (now - lastPress < POWER_COOLDOWN_MS) return false
         lastPress = now
-        log.add("power-key", "held")
+        return true
+    }
+
+    private fun isPowerKeyAnswered() = SystemClock.elapsedRealtime() - lastAnswer < ANSWERED_MS
+
+    /**
+     * The system has already called the brand's assistant, unless the user turned that off. It is ended before it shows
+     * more than its first frame.
+     */
+    private fun onPowerKey(source: String) {
+        leaveIfReplaced()
+        if (!isNewPress()) return
+        if (isLocked()) return log.add("power-key", "held while the phone is locked")
+        log.add("power-key", "held, seen in $source")
         // Rather the brand's assistant than none at all.
         if (run(listOf("settings", "--user", "0", "get", "secure", "voice_interaction_service"))?.startsWith(GOOGLE_APP) != true) {
             return log.add("power-key", "Google is not the assistant")
         }
+        lastAnswer = SystemClock.elapsedRealtime()
         run(listOf("cmd", "activity", "force-stop", "--user", "0", OplusPowerKey.ASSISTANT))
         FrozenGoogle.wakeAsShell()
         val repaired = link.repair()
@@ -319,6 +351,9 @@ open class BackgroundWatchImpl internal constructor(private val context: Context
         const val IDLE_CHECK_MS = 2_000L
         const val APPEAR_MS = 1_500L
         const val POWER_COOLDOWN_MS = 1_500L
+
+        /** The brand's assistant may have begun to listen before it was ended, which is reported a little later. */
+        const val ANSWERED_MS = 3_000L
         const val GOOGLE_APP = "com.google.android.googlequicksearchbox"
 
         fun service(name: String) = Class.forName("android.os.ServiceManager").getMethod("getService", String::class.java).invoke(null, name) as IBinder

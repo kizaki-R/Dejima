@@ -41,7 +41,7 @@
     <string name="google_assistant_restart">Android clears this setting at every restart, because Google’s app “Speech Recognition &amp; Synthesis” is missing. Dejima sets it again once Shizuku or root is available. To keep it for good, install the app from the Play Store, then apply this again:</string>
     <string name="google_power_title">Hold the power key for the assistant</string>
     <string name="google_power_text">Opens the default assistant instead of the brand\'s own one. Shutting down and emergency gestures stay as they are.</string>
-    <string name="google_power_watch">Dejima watches the system log for the power key in the background, ends the brand\'s assistant and opens Google. The brand\'s assistant may show for a moment.</string>
+    <string name="google_power_watch">Dejima watches the system log, the power key and the volume keys in the background. When you hold the power key alone, it ends the brand\'s assistant and opens Google. The brand\'s assistant may show for a moment.</string>
     <string name="way_watch">Background part</string>
     <string name="google_handover_title">Replace the brand\'s assistant</string>
     <string name="google_handover_text">When the brand\'s assistant is called, for example by its wake word, it is closed and the assistant you choose opens instead. Does not replace the wake word itself.</string>

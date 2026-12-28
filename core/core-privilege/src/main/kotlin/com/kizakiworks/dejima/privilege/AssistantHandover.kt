@@ -49,6 +49,7 @@ internal class ListeningAssistant(private val cooldownMs: Long = COOLDOWN_MS) {
 internal class AssistantHandover(
     private val context: Context,
     private val beforeTakeOver: () -> Unit,
+    private val isAnswered: () -> Boolean,
     private val note: (String) -> Unit,
     private val run: (List<String>) -> String?,
 ) {
@@ -84,6 +85,8 @@ internal class AssistantHandover(
 
     private fun takeOver(pkg: String) {
         beforeTakeOver()
+        // The power key called it, and Google is opening already.
+        if (isAnswered()) return note("$pkg listens, left to the power key")
         // Rather the brand's assistant than none at all.
         val page = entryOf(target) ?: return note("$pkg listens, but $target has nothing to open")
         note("$pkg listens, opening $target instead")

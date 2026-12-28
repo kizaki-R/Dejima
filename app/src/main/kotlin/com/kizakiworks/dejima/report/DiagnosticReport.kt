@@ -23,6 +23,7 @@ import com.kizakiworks.dejima.privilege.EnvironmentRepository
 import com.kizakiworks.dejima.privilege.FeatureRuntime
 import com.kizakiworks.dejima.privilege.HookBridge
 import com.kizakiworks.dejima.privilege.ModeAwareExecutor
+import com.kizakiworks.dejima.privilege.OplusPowerKey
 import com.kizakiworks.dejima.privilege.RootModuleManager
 import com.kizakiworks.dejima.privilege.ShizukuConnection
 import com.kizakiworks.dejima.privilege.SystemFacts
@@ -195,7 +196,7 @@ class DiagnosticReport @Inject constructor(
         const val GOOGLE_APP = "com.google.android.googlequicksearchbox"
         val PUBLIC = setOf(
             BuildConfig.APPLICATION_ID, ShizukuConnection.MANAGER_PACKAGE, "com.google.android.gms", "com.google.android.gsf", "com.android.vending",
-            GOOGLE_APP, "com.google.android.apps.bard", "com.google.android.tts",
+            GOOGLE_APP, "com.google.android.apps.bard", "com.google.android.tts", OplusPowerKey.ASSISTANT,
         )
         val SETTINGS = listOf(
             "secure" to "voice_interaction_service", "secure" to "assistant", "secure" to "assist_structure_enabled", "secure" to "assist_screenshot_enabled",

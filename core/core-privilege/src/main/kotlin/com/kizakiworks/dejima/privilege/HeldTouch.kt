@@ -1,22 +1,6 @@
 package com.kizakiworks.dejima.privilege
 
-import android.os.Process
-import android.os.SystemClock
-import android.system.Os
-import android.system.OsConstants
-import android.system.StructPollfd
-import android.util.Log
-import java.io.FileDescriptor
-import java.nio.ByteBuffer
-import java.nio.ByteOrder
-import kotlin.concurrent.thread
 import kotlin.math.abs
-
-/** Something that runs in the background until it is stopped. */
-internal interface Watcher {
-    val isAlive: Boolean
-    fun stop()
-}
 
 /** A touchscreen and the largest numbers it reports. */
 internal data class TouchScreen(val path: String, val maxX: Int, val maxY: Int) {
@@ -33,8 +17,11 @@ internal data class TouchScreen(val path: String, val maxX: Int, val maxY: Int) 
     }
 }
 
-/** Follows the fingers on one touchscreen and tells when a single one rests at the edge. Positions run from 0 to 1. */
-internal class RestingFinger(private val screen: TouchScreen) {
+/**
+ * Follows the fingers on one touchscreen and tells when a single one rests at the edge. Positions run from 0 to 1.
+ * This is for systems whose navigation bar calls nobody but the brand's assistant and leaves no trace when held.
+ */
+internal class RestingFinger(private val screen: TouchScreen, private val onHeld: (Float, Float) -> Unit = { _, _ -> }) : InputListener {
     // A screen does not repeat a number that stayed the same, not even for the next finger.
     private val xs = arrayOfNulls<Int>(SLOTS)
     private val ys = arrayOfNulls<Int>(SLOTS)
@@ -44,7 +31,7 @@ internal class RestingFinger(private val screen: TouchScreen) {
     private var since = 0L
     private var spoiled = false
 
-    fun onEvent(type: Int, code: Int, value: Int, nowMs: Long) {
+    override fun onEvent(type: Int, code: Int, value: Int, nowMs: Long) {
         when {
             type == EV_ABS && code == SLOT -> slot = value
             type == EV_ABS && slot in 0 until SLOTS -> when (code) {
@@ -85,11 +72,14 @@ internal class RestingFinger(private val screen: TouchScreen) {
         spoiled = true
     }
 
-    /** How long to wait before asking again, or null when no finger is resting. */
-    fun remaining(nowMs: Long): Long? = start?.let { (since + HOLD_MS - nowMs).coerceAtLeast(0) }
+    override fun remaining(nowMs: Long): Long? = start?.let { (since + HOLD_MS - nowMs).coerceAtLeast(0) }
 
     /** Where the finger rests. Told once for each touch. */
     fun held(nowMs: Long): Pair<Float, Float>? = start?.takeIf { nowMs - since >= HOLD_MS }?.also { spoil() }
+
+    override fun onTime(nowMs: Long) {
+        held(nowMs)?.let { (x, y) -> onHeld(x, y) }
+    }
 
     companion object {
         const val EV_SYN = 0
@@ -107,91 +97,6 @@ internal class RestingFinger(private val screen: TouchScreen) {
         private const val SLACK_Y = .0125f
 
         private fun isAtEdge(at: Pair<Float, Float>) = minOf(at.first, at.second, 1 - at.first, 1 - at.second) < EDGE
-    }
-}
-
-/**
- * Reads the touchscreen, which the shell may do, and only looks for a finger that rests at the edge. Nothing is kept.
- * This is for systems whose navigation bar calls nobody but the brand's assistant and leaves no trace when held.
- */
-internal class HeldTouch(
-    private val findScreens: () -> List<TouchScreen>,
-    private val note: (String) -> Unit = {},
-    private val onHeld: (Float, Float) -> Unit,
-) : Watcher {
-    @Volatile private var running = true
-    private val pipe = Os.pipe()
-    private val worker = thread(name = "dejima-touch", isDaemon = true) { run() }
-
-    override val isAlive get() = running && worker.isAlive
-
-    override fun stop() {
-        running = false
-        runCatching { Os.write(pipe[1], byteArrayOf(0), 0, 1) }
-    }
-
-    private fun run() {
-        var pause = 0L
-        while (running) {
-            val started = SystemClock.elapsedRealtime()
-            runCatching(::follow).onFailure {
-                if (!running) return@onFailure
-                Log.w(LogFollower.LOG_TAG, "touch", it)
-                note("cannot read the touchscreen: ${it.message}")
-            }
-            pause = LogFollower.nextPause(pause, SystemClock.elapsedRealtime() - started)
-            if (running) waitFor(emptyList(), pause.toInt())
-        }
-        pipe.forEach { runCatching { Os.close(it) } }
-    }
-
-    private fun waitFor(files: List<FileDescriptor>, timeoutMs: Int): List<StructPollfd> {
-        // The pipe comes last. It only ever says that this has to end.
-        val polled = (files + pipe[0]).map { file ->
-            StructPollfd().apply {
-                fd = file
-                events = OsConstants.POLLIN.toShort()
-            }
-        }
-        Os.poll(polled.toTypedArray(), timeoutMs)
-        return polled.dropLast(1)
-    }
-
-    private fun follow() {
-        val screens = findScreens()
-        check(screens.isNotEmpty()) { "no touchscreen" }
-        note("reading ${screens.joinToString { "${it.path} ${it.maxX} x ${it.maxY}" }}")
-        var answered = false
-        val files = mutableListOf<FileDescriptor>()
-        try {
-            screens.forEach { files += Os.open(it.path, OsConstants.O_RDONLY or OsConstants.O_CLOEXEC, 0) }
-            val fingers = screens.map(::RestingFinger)
-            val size = if (Process.is64Bit()) 24 else 16
-            val buffer = ByteBuffer.allocate(size * 64).order(ByteOrder.nativeOrder())
-            while (running) {
-                val now = SystemClock.elapsedRealtime()
-                val timeout = fingers.mapNotNull { it.remaining(now) }.minOrNull()?.toInt() ?: -1
-                waitFor(files, timeout).forEachIndexed { i, polled ->
-                    if (polled.revents.toInt() == 0) return@forEachIndexed
-                    val read = Os.read(files[i], buffer.array(), 0, buffer.capacity())
-                    check(read > 0) { "the touchscreen is gone" }
-                    if (!answered) note("${screens[i].path} answers")
-                    answered = true
-                    for (at in 0..read - size step size) {
-                        val fields = at + size - 8
-                        fingers[i].onEvent(
-                            buffer.getShort(fields).toInt(), buffer.getShort(fields + 2).toInt(), buffer.getInt(fields + 4), SystemClock.elapsedRealtime(),
-                        )
-                    }
-                }
-                fingers.forEach { finger ->
-                    val (x, y) = finger.held(SystemClock.elapsedRealtime()) ?: return@forEach
-                    runCatching { onHeld(x, y) }.onFailure { Log.w(LogFollower.LOG_TAG, "touch", it) }
-                }
-            }
-        } finally {
-            files.forEach { runCatching { Os.close(it) } }
-        }
     }
 }
 

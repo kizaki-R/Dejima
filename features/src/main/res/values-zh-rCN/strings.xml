@@ -41,7 +41,7 @@
     <string name="google_assistant_restart">缺少 Google 的“语音识别和语音合成”App，所以每次重新启动手机都会清掉这项设置。Shizuku 或 Root 就绪后，Dejima 会自动补回。想一劳永逸，请从 Play 商店安装，再重新应用：</string>
     <string name="google_power_title">长按电源键打开助理</string>
     <string name="google_power_text">打开默认助理，而不是品牌自家助理。关机与紧急手势保持原样。</string>
-    <string name="google_power_watch">Dejima 会在后台读取系统日志，得知你长按了电源键，再关闭品牌自家助理并打开 Google。品牌自家助理可能会短暂出现。</string>
+    <string name="google_power_watch">Dejima 会在后台读取系统日志、电源键与音量键。当你单独长按电源键时，会关闭品牌自家助理并打开 Google。品牌自家助理可能会短暂出现。</string>
     <string name="way_watch">后台监听</string>
     <string name="google_handover_title">取代品牌自家助理</string>
     <string name="google_handover_text">以唤醒词等方式叫出品牌自家助理时，将它关闭并改为打开你选择的助理。唤醒词本身不会改变。</string>

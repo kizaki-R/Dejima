@@ -41,7 +41,7 @@
     <string name="google_assistant_restart">缺少 Google 的「語音辨識與語音合成」App，所以每次重新開機手機都會清掉這項設定。Shizuku 或 Root 就緒後，Dejima 會自動補回。想一勞永逸，請從 Play 商店安裝，再重新套用：</string>
     <string name="google_power_title">長按電源鍵開啟助理</string>
     <string name="google_power_text">開啟預設助理，而不是品牌自家助理。關機與緊急手勢維持原樣。</string>
-    <string name="google_power_watch">Dejima 會在背景讀取系統紀錄，得知你長按了電源鍵，再關閉品牌自家助理並開啟 Google。品牌自家助理可能會短暫出現。</string>
+    <string name="google_power_watch">Dejima 會在背景讀取系統紀錄、電源鍵與音量鍵。當你單獨長按電源鍵時，會關閉品牌自家助理並開啟 Google。品牌自家助理可能會短暫出現。</string>
     <string name="way_watch">背景監聽</string>
     <string name="google_handover_title">取代品牌自家助理</string>
     <string name="google_handover_text">以喚醒詞等方式叫出品牌自家助理時，將它關閉並改為開啟你選擇的助理。喚醒詞本身不會改變。</string>
