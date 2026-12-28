@@ -109,16 +109,17 @@ class ChangeEngineTest {
     }
 
     @Test fun sharedCellSurvivesUntilTheLastOwnerLeaves() = runTest {
-        for (order in listOf(listOf("f", "g"), listOf("g", "f"))) {
-            val io = FakeIo(mutableMapOf(a to "1"))
-            val store = SnapshotStore(File(tmp.root, "$order.json"))
+        // Null means that it was not there at all, which is what an undo has to bring back as well.
+        for (order in listOf(listOf("f", "g"), listOf("g", "f"))) for (original in listOf("1", null)) {
+            val io = FakeIo(mutableMapOf(a to original))
+            val store = SnapshotStore(File(tmp.root, "$order$original.json"))
             val engine = ChangeEngine(io, store)
             engine.apply("f", listOf(Change(a, "2")))
             engine.apply("g", listOf(Change(a, "2")))
             assertEquals(RestoreOutcome.KEPT_FOR_OTHER, engine.rollback(order[0]).steps.single().outcome)
             assertEquals("2", io.state[a])
             engine.rollback(order[1])
-            assertEquals("1", io.state[a])
+            assertEquals(original, io.state[a])
         }
     }
 
