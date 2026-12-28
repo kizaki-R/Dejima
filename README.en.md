@@ -52,7 +52,7 @@ With Shizuku, some brands need one more switch in the developer options:
 | Keep the system from turning Wi-Fi off overnight (HONOR, Xiaomi, ColorOS) | ✓ | ✓ | |
 | Check the notification connection more often in standby | ✓ | ✓ | |
 | Check the system exceptions of Google Play services, and add missing ones | check | ✓ | |
-| Remove the mainland marker that Google apps look for | | ✓ | ✓ |
+| Remove the mainland marker that Google apps look for, which brings back features such as Quick Share | | ✓ | ✓ |
 | Google as the assistant | ✓ | ✓ | ✓ |
 | Hold the power key for the assistant | ✓ | ✓ | ✓ |
 | Circle to Search | ✓ | ✓ | |
@@ -84,7 +84,7 @@ Each feature is marked “Tested on this system”, “Standard Android feature�
 | realme GT6 | realme UI 7.0 (ColorOS family, Android 16) |
 | OnePlus Ace 5 Ultra | ColorOS 16 (Android 16) |
 
-Google as the assistant, holding the power key or the navigation bar, and hiding developer options and developer notices worked on all four. Removing the mainland marker and letting notifications start apps were confirmed on the HONOR, REDMI and realme phones. Letting chosen apps run in the background and replacing the brand's assistant were only seen to work on the REDMI phone.
+Google as the assistant, holding the power key or the navigation bar, and hiding developer options and developer notices worked on all four. Removing the mainland marker was confirmed on all four, and Quick Share came back on the OnePlus; sending a file has not been tested yet. Letting notifications start apps was confirmed on the HONOR, REDMI and realme phones. Letting chosen apps run in the background and replacing the brand's assistant were only seen to work on the REDMI phone.
 
 The HONOR, REDMI and realme phones used to turn Wi-Fi off at night. With “Stay online overnight” each stayed connected for 11 hours, in one night of testing. The OnePlus phone did not turn it off to begin with.
 
