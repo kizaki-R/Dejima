@@ -1,6 +1,7 @@
 package com.kizakiworks.dejima.ui
 
 import android.graphics.RuntimeShader
+import android.icu.text.BreakIterator
 import android.os.Build
 import androidx.annotation.RequiresApi
 import androidx.compose.foundation.Canvas
@@ -28,7 +29,9 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.text.TextAutoSize
 import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
@@ -38,10 +41,13 @@ import androidx.compose.ui.draw.drawWithCache
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.CompositingStrategy
+import androidx.compose.ui.graphics.Paint
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.ShaderBrush
+import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.StrokeJoin
 import androidx.compose.ui.graphics.drawscope.DrawScope
@@ -56,7 +62,9 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.em
 import androidx.compose.ui.unit.sp
 import kotlin.math.PI
 import kotlin.math.cos
@@ -195,44 +203,37 @@ internal object GlassLook : Look {
         }
     }
 
-    /** One slat for each part of the check-up, on a red handle. */
+    /** The island of the app icon, with one slat for each part of the check-up. */
     @Composable
-    private fun Fan(checks: List<Entry>) = BoxWithConstraints(Modifier.fillMaxWidth().padding(top = 12.dp), Alignment.TopCenter) {
+    private fun Fan(checks: List<Entry>) = BoxWithConstraints(Modifier.fillMaxWidth().padding(top = 12.dp, bottom = 14.dp), Alignment.TopCenter) {
         val p = LocalPalette.current
         val zoom = (maxWidth / 350.dp).coerceAtMost(1.15f)
-        val glow = if (p.dark) Color(0x22FFD9A0) else Color(0x290B4A60)
-        Box(Modifier.size(350.dp * zoom, 216.dp * zoom)) {
-            Canvas(Modifier.fillMaxSize()) {
-                scale(size.width / 350f, Offset.Zero) {
-                    translate(0f, 6f) { slats(checks.size, FAN).forEach { rounded(it, glow) } }
-                    drawRect(Color(0xFFFFB4A1), Offset(160f, 140f), Size(30f, 76f))
-                    val wood = Color(0xFF5E1505)
-                    listOf(160f, 190f).forEach { drawLine(wood.copy(alpha = .55f), Offset(it, 144f), Offset(it, 216f), 2f) }
-                    listOf(158f, 172f, 186f, 200f).forEach { drawLine(wood.copy(alpha = .35f), Offset(160f, it), Offset(190f, it), 1.4f) }
-                    slats(checks.size, FAN).forEachIndexed { i, path -> rounded(path, slatColor(p, checks[i].tone)) }
-                    drawArc(
-                        (if (p.dark) Color(0xFF0B3140) else Color(0xFF1C5A73)).copy(alpha = .28f), -90f - FAN.spread / 2 + 4, FAN.spread - 8, false,
-                        Offset(175f - 122f, FAN.pivot - 122f), Size(244f, 244f), style = Stroke(3f, cap = StrokeCap.Round),
-                    )
-                }
-            }
+        val tones = checks.map { it.tone }
+        // A name may be as wide as its slat is where the name stands.
+        val wide = (2 * NAME_AT * sin(FAN.spread / checks.size.coerceAtLeast(1) / 2 * PI / 180)).toFloat().coerceAtMost(76f)
+        Box(Modifier.size(350.dp * zoom, 184.dp * zoom)) {
+            Canvas(Modifier.fillMaxSize()) { scale(size.width / 350f, Offset.Zero) { island(p, tones, FAN, 6f) } }
             checks.forEachIndexed { i, e ->
                 val angle = angleOf(i, checks.size, FAN) * PI / 180
-                val back = slatColor(p, e.tone)
-                val ink = if (back.red + back.green > 1.2f) Color(0xFF04222D) else p.ink
-                fun at(r: Float) = Pair((175 + r * sin(angle).toFloat()) * zoom, (FAN.pivot - r * cos(angle).toFloat()) * zoom)
+                val ink = slatInk(p, e.tone)
+                fun at(r: Float) = Pair((FAN.center + r * sin(angle).toFloat()) * zoom, (FAN.pivot - r * cos(angle).toFloat()) * zoom)
                 val (x, y) = at(125f)
-                val (titleX, titleY) = at(153f)
-                val (markX, markY) = at(97f)
+                val (titleX, titleY) = at(NAME_AT)
+                val (markX, markY) = at(94f)
                 fun Modifier.around(cx: Float, cy: Float, w: Float, h: Float) = offset((cx - x + (104 - w) / 2 * zoom).dp, (cy - y + (140 - h) / 2 * zoom).dp).size(w.dp * zoom, h.dp * zoom)
                 Box(
                     Modifier.offset((x - 52 * zoom).dp, (y - 70 * zoom).dp).size(104.dp * zoom, 140.dp * zoom)
                         .then(if (e.open != null) Modifier.clickable(remember { MutableInteractionSource() }, null, role = Role.Button, onClick = e.open) else Modifier),
                 ) {
-                    Box(Modifier.around(titleX, titleY, 88f, 64f), Alignment.Center) { Label(e.title, size = 13.sp, weight = FontWeight.Bold, color = ink, line = 17.sp, lines = 3, align = TextAlign.Center) }
-                    Column(Modifier.around(markX, markY, 70f, 56f), Arrangement.spacedBy(1.dp, Alignment.CenterVertically), Alignment.CenterHorizontally) {
+                    Box(Modifier.around(titleX, titleY, wide, 54f), Alignment.Center) {
+                        Text(
+                            remember(e.title) { e.title.inWholeWords() }, color = ink, autoSize = TextAutoSize.StepBased(9.sp, 13.sp, .5.sp), fontWeight = FontWeight.Bold,
+                            lineHeight = 1.28.em, maxLines = 3, overflow = TextOverflow.Ellipsis, textAlign = TextAlign.Center,
+                        )
+                    }
+                    Column(Modifier.around(markX, markY, 64f, 56f), Arrangement.spacedBy(1.dp, Alignment.CenterVertically), Alignment.CenterHorizontally) {
                         SlatMark(e.tone)
-                        Label(e.short(), size = 12.sp, weight = FontWeight.Bold, color = ink, line = 15.sp, lines = 2, align = TextAlign.Center)
+                        Label(e.brief(), size = 12.sp, weight = FontWeight.Bold, color = ink, line = 15.sp, lines = 2, align = TextAlign.Center)
                     }
                 }
             }
@@ -244,8 +245,6 @@ internal object GlassLook : Look {
         val p = LocalPalette.current
         if (tone == Tone.WARN) {
             Box(Modifier.size(22.dp).background(Color(0xFF5E1505), Pill), Alignment.Center) { LineIcon("alert_mark", size = 14.dp, tint = Color(0xFFFFD9CF), weight = 3.2f) }
-        } else if (tone == Tone.GOOD || tone == Tone.DONE) {
-            Box(Modifier.size(22.dp).background(Color(0xFF0B6A50), Pill), Alignment.Center) { LineIcon("check", size = 14.dp, tint = Color.White, weight = 3f) }
         } else {
             InColor(p.ink) { Disc(tone, 22.dp) }
         }
@@ -256,18 +255,15 @@ internal object GlassLook : Look {
         val p = LocalPalette.current
         if (tones.isEmpty()) return
         val marks = remember { mapOf(Tone.GOOD to "check", Tone.DONE to "check", Tone.WARN to "alert_mark", Tone.LOCKED to "lock").mapValues { PathParser().parsePathString(LineIcons.path(it.value)).toPath() } }
-        Canvas(Modifier.size(156.dp, 108.dp)) {
+        Canvas(Modifier.size(156.dp, 92.dp)) {
             scale(size.width / 156f, Offset.Zero) {
-                drawRect(Color(0xFFFFB4A1), Offset(70f, 68f), Size(16f, 38f))
-                translate(0f, 3f) { slats(tones.size, MINI).forEach { rounded(it, if (p.dark) Color(0x22FFD9A0) else Color(0x290B4A60), 3f) } }
-                slats(tones.size, MINI).forEachIndexed { i, path -> rounded(path, slatColor(p, tones[i]), 3f) }
+                island(p, tones, MINI, 3f)
                 tones.forEachIndexed { i, tone ->
                     val mark = marks[tone] ?: return@forEachIndexed
                     val angle = angleOf(i, tones.size, MINI) * PI / 180
-                    val back = slatColor(p, tone)
-                    val k = if (tones.size > 6) .4f else .52f
-                    translate(78f + 66f * sin(angle).toFloat() - 12 * k, MINI.pivot - 66f * cos(angle).toFloat() - 12 * k) {
-                        scale(k, Offset.Zero) { drawPath(mark, if (back.red + back.green > 1.2f) Color(0xFF04222D) else p.ink, style = Stroke(3f, cap = StrokeCap.Round, join = StrokeJoin.Round)) }
+                    val k = if (tones.size > 6) .5f else .6f
+                    translate(MINI.center + 61f * sin(angle).toFloat() - 12 * k, MINI.pivot - 61f * cos(angle).toFloat() - 12 * k) {
+                        scale(k, Offset.Zero) { drawPath(mark, slatInk(p, tone), style = Stroke(3f, cap = StrokeCap.Round, join = StrokeJoin.Round)) }
                     }
                 }
             }
@@ -275,13 +271,24 @@ internal object GlassLook : Look {
     }
 }
 
+/** The inner end of a slat has room for one short word. */
+@Composable
+private fun Entry.brief() = when (tone) {
+    Tone.DONE -> stringResource(R.string.applied_short)
+    Tone.WARN -> stringResource(R.string.attention_short)
+    else -> short()
+}
+
 /** The first part of a status is enough where space is short. */
 private fun Entry.short() = status.substringBefore(" · ")
 
 private class FanShape(val center: Float, val pivot: Float, val inner: Float, val outer: Float, val spread: Float, val gap: Float, val round: Float)
 
-private val FAN = FanShape(175f, 196f, 64f, 190f, 112f, 2.2f, 6f)
-private val MINI = FanShape(78f, 88f, 24f, 82f, 112f, 1.6f, 1.5f)
+private val FAN = FanShape(175f, 203f, 66f, 197f, 126f, 3f, 7f)
+private val MINI = FanShape(78f, 88f, 27f, 84f, 118f, 2f, 2.6f)
+
+/** How far from the pivot of the large island the names stand. */
+private const val NAME_AT = 153f
 
 private fun angleOf(i: Int, n: Int, f: FanShape) = -f.spread / 2 + f.spread / n * (i + .5f)
 
@@ -300,21 +307,53 @@ private fun slats(n: Int, f: FanShape): List<Path> = List(n) { i ->
     }
 }
 
-private fun DrawScope.rounded(path: Path, color: Color, width: Float = 12f) {
-    if (color.alpha < 1f) {
-        // Fill and outline overlap, which would show twice through a see-through colour.
-        val both = Path().apply { addPath(path) }
-        drawPath(both, color, style = Fill)
-        return
+/** A shadow, the slats and, as on the app icon, a line of light along the outer edge. */
+private fun DrawScope.island(p: Palette, tones: List<Tone>, f: FanShape, depth: Float) {
+    val slats = slats(tones.size, f)
+    val jelly = Brush.verticalGradient(listOf(p.islandTop, p.islandEnd), f.pivot - f.outer, f.pivot - f.inner / 2)
+    val shade = SolidColor(if (p.dark) Color(0xFF00080E) else Color(0xFF0B4A60))
+    see(if (p.dark) .4f else .15f) { translate(0f, depth) { slats.forEach { rounded(it, shade, f.round) } } }
+    val off = tones.indices.filter { tones[it] == Tone.OFF || tones[it] == Tone.LOCKED }
+    if (off.isNotEmpty()) see(p.islandOff.alpha) { off.forEach { rounded(slats[it], SolidColor(p.islandOff.copy(alpha = 1f)), f.round) } }
+    val light = Color.White.copy(alpha = if (p.dark) .4f else .8f)
+    val r = f.outer - f.round * .72f
+    tones.forEachIndexed { i, tone ->
+        if (i in off) return@forEachIndexed
+        rounded(slats[i], if (tone == Tone.WARN) SolidColor(p.warnMark) else jelly, f.round)
+        val step = f.spread / tones.size
+        val inset = step * .19f
+        drawArc(
+            light, -90f - f.spread / 2 + step * i + inset, step - 2 * inset, false,
+            Offset(f.center - r, f.pivot - r), Size(2 * r, 2 * r), style = Stroke(if (f === FAN) 2.6f else 1.6f, cap = StrokeCap.Round),
+        )
     }
-    drawPath(path, color, style = Fill)
-    drawPath(path, color, style = Stroke(width, join = StrokeJoin.Round))
 }
 
-private fun slatColor(p: Palette, tone: Tone) = when (tone) {
-    Tone.GOOD, Tone.DONE -> p.done.back
-    Tone.WARN -> p.warnMark
-    Tone.OFF, Tone.LOCKED -> p.locked.back
+/** Draws [what] as one see-through layer. Fill and outline overlap, which would show twice otherwise. */
+private fun DrawScope.see(alpha: Float, what: DrawScope.() -> Unit) {
+    val canvas = drawContext.canvas
+    canvas.saveLayer(Rect(0f, 0f, 400f, 300f), Paint().apply { this.alpha = alpha })
+    what()
+    canvas.restore()
+}
+
+private fun DrawScope.rounded(path: Path, brush: Brush, round: Float) {
+    drawPath(path, brush, style = Fill)
+    drawPath(path, brush, style = Stroke(2 * round, join = StrokeJoin.Round))
+}
+
+private fun slatInk(p: Palette, tone: Tone) = if (tone == Tone.WARN) p.attention.text else p.ink
+
+/** Android breaks Chinese lines between any two characters. This holds the characters of a word together. */
+private fun String.inWholeWords(): String {
+    val words = BreakIterator.getWordInstance()
+    words.setText(this)
+    return buildString {
+        this@inWholeWords.forEachIndexed { i, char ->
+            if (i > 0 && Character.isIdeographic(char.code) && !words.isBoundary(i)) append('\u2060')
+            append(char)
+        }
+    }
 }
 
 @Composable
