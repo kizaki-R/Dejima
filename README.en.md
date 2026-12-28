@@ -9,9 +9,9 @@
 
 [繁體中文](README.md) | **English** | [简体中文](README.zh-CN.md)
 
-Phones sold in mainland China have good hardware, but their systems get in the way elsewhere: notifications arrive late or not at all, Google features are missing, and the power key only opens the brand's own assistant. Dejima finds these limits and removes them one by one. Every change is shown before it is made and can be undone.
+Phones sold in mainland China have good hardware, but take one abroad and the system gets in the way. Notifications arrive late or not at all, Google features are missing, and the power key only opens the brand's own assistant. Dejima finds these limits and lets you remove them one by one. It shows every change before making it, and can undo it.
 
-> **This is a test version (0.x).** Read [State of testing](#state-of-testing) and [Known limits](#known-limits) first, and have a backup.
+> **This is a test version (0.x).** Make a backup first, and read [State of testing](#state-of-testing) and [Known limits](#known-limits).
 
 One APK has two modes. You can switch at any time:
 
@@ -22,7 +22,7 @@ One APK has two modes. You can switch at any time:
 
 Without either, Dejima still shows what is limited on this phone.
 
-Requires Android 10 or newer. The app speaks English, Traditional Chinese and Simplified Chinese, and comes in four looks, each light and dark: Ocean (the default), Minimal, Geek and Morandi. Ocean bends what is behind its glass from Android 13 on; older versions show the glass plain.
+Requires Android 10 or newer. The app speaks English, Traditional Chinese and Simplified Chinese, and comes in four looks, each light and dark: Ocean (the default), Minimal, Geek and Morandi. The bending glass of Ocean needs Android 13.
 
 ## Getting started
 
@@ -75,7 +75,7 @@ Each feature is marked “Tested on this system”, “Standard Android feature�
 
 ## State of testing
 
-Both the Shizuku and the Root mode were tried on these mainland phones:
+Both modes were tried on these four mainland phones, with development builds. **The signed release has not been tested on a rooted phone yet.**
 
 | Phone | System |
 |---|---|
@@ -84,14 +84,13 @@ Both the Shizuku and the Root mode were tried on these mainland phones:
 | realme GT6 | realme UI 7.0 (ColorOS family, Android 16) |
 | OnePlus Ace 5 Ultra | ColorOS 16 (Android 16) |
 
-- **Seen to work on all four**: Google as the assistant, holding the power key or the navigation bar, hiding developer options and developer notices.
-- **Staying online overnight**: the HONOR, REDMI and realme phones used to turn Wi-Fi off at night. With the change they stayed connected for 11 hours, in one night each. The OnePlus phone did not turn it off to begin with.
-- **Removing the mainland marker, and notifications starting apps**: confirmed on the HONOR, REDMI and realme phones.
-- **Checking the connection in standby**: the checks run on all four and cost about 0 to 4 mA on average (measured once each). One check was seen to bring a broken connection back at once, another one did not help, so this is still marked “May work”.
-- **Letting chosen apps run in the background, and replacing the brand's assistant**: the effect was only confirmed on the REDMI phone.
-- **Root mode**: all of this was tested with development builds. The signed release has not been confirmed on a rooted phone yet.
+Google as the assistant, holding the power key or the navigation bar, and hiding developer options and developer notices worked on all four. Removing the mainland marker and letting notifications start apps were confirmed on the HONOR, REDMI and realme phones. Letting chosen apps run in the background and replacing the brand's assistant were only seen to work on the REDMI phone.
 
-**vivo OriginOS, international systems and all other phones have not been tested.** What Dejima does there comes from reading the work of others. Reports are very welcome.
+The HONOR, REDMI and realme phones used to turn Wi-Fi off at night. With “Stay online overnight” each stayed connected for 11 hours, in one night of testing. The OnePlus phone did not turn it off to begin with.
+
+“Check the notification connection more often” runs on all four and costs about 0 to 4 mA on average, measured once each. We saw one check bring a broken connection back at once and another one not help, so the app still marks it “May work”.
+
+**vivo OriginOS, international systems and all other phones have not been tested.** What Dejima does there comes from the work of others. If you try it, please tell us how it went.
 
 | System | Recognised | Brand specific changes |
 |---|:-:|---|
@@ -103,12 +102,12 @@ Both the Shizuku and the Root mode were tried on these mainland phones:
 
 ## Known limits
 
-- **Tablets**: holding the navigation bar did nothing on an OPPO tablet with ColorOS 17. The cause is not known yet.
-- **What the app shows**: a feature whose settings were written but have no effect may still say “Applied by Dejima”. Go by what the phone really does.
-- **HONOR**: the system may stop apps that notifications wake often. Set important apps to manual in the system's own app launch settings and allow all three items.
-- **Connection check and time server**: some mainland systems have their addresses built in, and then they cannot be changed.
-- **Shizuku mode**: after a restart, start Shizuku again. Background features wait for it.
-- **Developer options**: Shizuku usually needs them on, and some banking apps refuse to work then.
+- On an OPPO tablet with ColorOS 17, holding the navigation bar did nothing. We do not know why yet.
+- A feature whose settings were written but have no effect may still say “Applied by Dejima”. Go by what the phone really does.
+- HONOR's system may stop apps that notifications wake often. Set important apps to manual in its app launch settings and allow all three items.
+- Some mainland systems have the address for the connection check or the time server built in. Those cannot be changed.
+- In Shizuku mode, start Shizuku again after a restart. Background features wait for it.
+- Shizuku usually needs developer options on, and some banking apps refuse to work then.
 
 ## Safety
 
@@ -119,15 +118,15 @@ Both the Shizuku and the Root mode were tried on these mainland phones:
 - To keep all hooks off by hand, run `su -c 'setprop persist.dejima.off 1'` and restart.
 - After a soft restart (only Android restarts, not the phone), start Shizuku again. The old server is still there, but no app can reach it. The root module does this for you if you switched it on.
 
-Changing the system always carries some risk. Have a backup, and know how to start your phone without modules.
+Changing the system always carries some risk. Before you use Root mode, make sure you know how to start your phone without modules.
 
 ## Report a problem
 
 1. Open Dejima, make the problem happen once more and wait 3 seconds.
 2. Create a report under Settings → Report a problem. No computer is needed.
-3. Read it, then attach it to an [issue](https://github.com/kizaki-R/Dejima/issues).
+3. Attach it to an [issue](https://github.com/kizaki-R/Dejima/issues).
 
-Accounts, numbers, IP addresses and the apps you picked are removed first, but please check before you send it.
+Accounts, numbers, IP addresses and the apps you picked are removed first, but please read it yourself before you send it.
 
 ## Privacy
 
