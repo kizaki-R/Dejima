@@ -2,8 +2,13 @@ package com.kizakiworks.dejima.privilege
 
 import kotlin.math.abs
 
-/** A touchscreen and the largest numbers it reports. */
-internal data class TouchScreen(val path: String, val maxX: Int, val maxY: Int) {
+/**
+ * A touchscreen and the largest numbers it reports.
+ * @param hasSlots whether it numbers the fingers and tells when one leaves. Those of HONOR do not.
+ */
+internal data class TouchScreen(val path: String, val maxX: Int, val maxY: Int, val hasSlots: Boolean = true) {
+    override fun toString() = "$path $maxX x $maxY" + if (hasSlots) "" else " without slots"
+
     companion object {
         private val AXIS = Regex("""ABS_MT_POSITION_([XY])\s.*\bmax (\d+)""")
 
@@ -12,7 +17,10 @@ internal data class TouchScreen(val path: String, val maxX: Int, val maxY: Int) 
             val path = device.lineSequence().first().substringAfter(": ", "").trim()
             val max = AXIS.findAll(device).associate { it.groupValues[1] to it.groupValues[2].toInt() }
             if (!path.startsWith("/dev/input/") || "INPUT_PROP_DIRECT" !in device) return@mapNotNull null
-            TouchScreen(path, max["X"]?.takeIf { it > 0 } ?: return@mapNotNull null, max["Y"]?.takeIf { it > 0 } ?: return@mapNotNull null)
+            TouchScreen(
+                path, max["X"]?.takeIf { it > 0 } ?: return@mapNotNull null, max["Y"]?.takeIf { it > 0 } ?: return@mapNotNull null,
+                hasSlots = "ABS_MT_SLOT" in device,
+            )
         }
     }
 }
@@ -38,6 +46,37 @@ internal class RestingFinger(
     private var spoiled = false
 
     override fun onEvent(type: Int, code: Int, value: Int, nowMs: Long) {
+        if (screen.hasSlots) onSlotEvent(type, code, value, nowMs) else onPlainEvent(type, code, value, nowMs)
+    }
+
+    /** Without slots every report lists all fingers that are down, one after the other. None listed means none down. */
+    private fun onPlainEvent(type: Int, code: Int, value: Int, nowMs: Long) {
+        when {
+            type == EV_ABS && slot < SLOTS -> when (code) {
+                X -> xs[slot] = value
+                Y -> ys[slot] = value
+            }
+            type == EV_SYN && code == SYN_MT_REPORT -> if (slot < SLOTS && xs[slot] != null && ys[slot] != null) down[slot++] = true
+            type == EV_SYN && code == SYN_DROPPED -> {
+                forget()
+                start = null
+                spoiled = true
+            }
+            type == EV_SYN && code == SYN_REPORT -> {
+                onFrame(nowMs)
+                forget()
+            }
+        }
+    }
+
+    private fun forget() {
+        xs.fill(null)
+        ys.fill(null)
+        down.fill(false)
+        slot = 0
+    }
+
+    private fun onSlotEvent(type: Int, code: Int, value: Int, nowMs: Long) {
         when {
             type == EV_ABS && code == SLOT -> slot = value
             type == EV_ABS && slot in 0 until SLOTS -> when (code) {
@@ -95,6 +134,7 @@ internal class RestingFinger(
         const val EV_SYN = 0
         const val EV_ABS = 3
         const val SYN_REPORT = 0
+        const val SYN_MT_REPORT = 2
         const val SYN_DROPPED = 3
         const val SLOT = 0x2f
         const val X = 0x35

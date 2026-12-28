@@ -225,7 +225,7 @@ open class BackgroundWatchImpl internal constructor(private val context: Context
     private fun navigationCommand() = HonorNavigation.logCommand(systemUiUid, System.currentTimeMillis())
 
     private fun touchscreens() = TouchScreen.parse(run(listOf("getevent", "-lp")).orEmpty()).map { screen ->
-        InputSource(screen.path, "${screen.path} ${screen.maxX} x ${screen.maxY}", RestingFinger(screen, ::onTouch) { x, y -> if (isOnBar(x, y)) onHeld() })
+        InputSource(screen.path, screen.toString(), RestingFinger(screen, ::onTouch) { x, y -> if (isOnBar(x, y)) onHeld() })
     }
 
     private val pause = AssistantPause(CommandSettings, { run(AssistantPause.TAKE)?.trim()?.ifEmpty { null } })

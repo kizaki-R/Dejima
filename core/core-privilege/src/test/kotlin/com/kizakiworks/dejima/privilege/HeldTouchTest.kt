@@ -4,6 +4,7 @@ import com.kizakiworks.dejima.privilege.RestingFinger.Companion.EV_ABS
 import com.kizakiworks.dejima.privilege.RestingFinger.Companion.EV_SYN
 import com.kizakiworks.dejima.privilege.RestingFinger.Companion.SLOT
 import com.kizakiworks.dejima.privilege.RestingFinger.Companion.SYN_DROPPED
+import com.kizakiworks.dejima.privilege.RestingFinger.Companion.SYN_MT_REPORT
 import com.kizakiworks.dejima.privilege.RestingFinger.Companion.TRACKING_ID
 import com.kizakiworks.dejima.privilege.RestingFinger.Companion.X
 import com.kizakiworks.dejima.privilege.RestingFinger.Companion.Y
@@ -51,6 +52,58 @@ class HeldTouchTest {
         assertEquals(listOf("touch", "held"), told)
     }
 
+    /** What the touchscreens of HONOR phones report. */
+    @Test fun screensWithoutSlotsListEveryFingerEachTime() {
+        val plain = RestingFinger(TouchScreen("/dev/input/event8", 1000, 2000, hasSlots = false))
+        fun report(at: Long, vararg fingers: Pair<Int, Int>) {
+            fingers.forEach { (x, y) ->
+                plain.onEvent(EV_ABS, TRACKING_ID, 0, at)
+                plain.onEvent(EV_ABS, X, x, at)
+                plain.onEvent(EV_ABS, Y, y, at)
+                plain.onEvent(EV_SYN, SYN_MT_REPORT, 0, at)
+            }
+            if (fingers.isEmpty()) plain.onEvent(EV_SYN, SYN_MT_REPORT, 0, at)
+            plain.onEvent(EV_SYN, 0, 0, at)
+        }
+        // A tap, which ends.
+        report(0, 500 to 1980)
+        report(50)
+        assertNull(plain.remaining(60))
+        assertNull(plain.held(600))
+        // Held, and again after that.
+        listOf(1_000L, 3_000L).forEach { at ->
+            report(at, 500 to 1980)
+            report(at + 100, 505 to 1982)
+            assertEquals(.5f to .99f, plain.held(at + 450))
+            assertNull(plain.held(at + 900))
+            report(at + 1_000)
+        }
+        // A second finger.
+        report(5_000, 500 to 1980)
+        report(5_100, 500 to 1980, 100 to 100)
+        report(5_200, 500 to 1980)
+        assertNull(plain.held(5_600))
+        report(5_700)
+        report(6_000, 500 to 1980)
+        assertNotNull(plain.held(6_450))
+    }
+
+    @Test fun knowsWhichScreensHaveSlots() {
+        fun device(slot: String) = """
+            add device 1: /dev/input/event8
+              events:
+                ABS (0003): $slot
+                            ABS_MT_POSITION_X     : value 0, min 0, max 10175, fuzz 0, flat 0, resolution 0
+                            ABS_MT_POSITION_Y     : value 0, min 0, max 22399, fuzz 0, flat 0, resolution 0
+              input props:
+                INPUT_PROP_DIRECT
+        """.trimIndent()
+        assertTrue(TouchScreen.parse(device("ABS_MT_SLOT           : value 0, min 0, max 9")).single().hasSlots)
+        val honor = TouchScreen.parse(device("ABS_X                 : value 0, min 0, max 1271")).single()
+        assertFalse(honor.hasSlots)
+        assertEquals("/dev/input/event8 10175 x 22399 without slots", honor.toString())
+    }
+
     @Test fun theNextTouchMayLeaveOutWhatStayedTheSame() {
         touch(0, 500, 1980, id = 7)
         touch(50, id = -1)
@@ -87,6 +140,7 @@ class HeldTouchTest {
         val text = """
             add device 1: /dev/input/event7
               name:     "goodix_ts"
+                            ABS_MT_SLOT           : value 0, min 0, max 9, fuzz 0, flat 0, resolution 0
                             ABS_MT_POSITION_X     : value 0, min 0, max 127999, fuzz 0, flat 0, resolution 0
                             ABS_MT_POSITION_Y     : value 0, min 0, max 277199, fuzz 0, flat 0, resolution 0
               input props:
