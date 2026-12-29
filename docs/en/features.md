@@ -1,0 +1,299 @@
+# Feature comparison
+
+[← Back to the README](../../README.en.md) | [System-specific methods](systems.md) | [繁體中文](../zh-TW/features.md) | **English** | [简体中文](../zh-CN/features.md)
+
+This page describes how each feature works with each kind of access, which systems it applies to, and what has been confirmed on real phones.
+
+## How to read this page
+
+| Column | Meaning |
+|---|---|
+| Shizuku | No root required; runs through [Shizuku](https://shizuku.rikka.app/) |
+| Root | Root without LSPosed. Everything that Shizuku can do works the same way with root |
+| LSPosed | Root with LSPosed, which adjusts the behaviour of the system directly |
+
+| Symbol | Meaning |
+|:-:|---|
+| ✓ | Effect confirmed on a real phone |
+| ◐ | Setting confirmed as written, effect not yet observed |
+| ○ | Expected to work, not yet tested |
+| ✕ | Not possible this way |
+| — | Not needed, or no such method exists |
+
+Where Shizuku and root use the same method, a confirmed result in one of the two modes counts as ✓. Different methods are listed separately. “ColorOS” includes OPPO, OnePlus and realme (realme UI). The phones and system versions used are listed under [Test status](systems.md#test-status).
+
+## Overview
+
+| Feature | Shizuku | Root | LSPosed | After a restart |
+|---|:-:|:-:|:-:|---|
+| [Keep Google services running](#keep-google-services-running) | ○ | ○ | — | Stays in effect |
+| [Notification connection status](#notification-connection-status) | ✓ | ✓ | — | Status only |
+| [Allow selected apps to run in the background](#allow-selected-apps-to-run-in-the-background) | ✓ | ✓ | — | Stays in effect |
+| [Start stopped apps when a notification arrives](#start-stopped-apps-when-a-notification-arrives) | ✓ | ✓ | ✓ | Background feature¹ |
+| [Protect the Google connection](#protect-the-google-connection) | HyperOS only | HyperOS only | ✓ | Stays in effect |
+| [Keep Wi-Fi connected overnight](#keep-wi-fi-connected-overnight) | ✓ | ✓ | — | Stays in effect |
+| [Check the notification connection regularly](#check-the-notification-connection-regularly) | ✓ | ✓ | — | Background feature¹ |
+| [Google services installed](#google-services-and-their-system-exemptions) | Check only | Check only | — | Status only |
+| [System exemptions for Google services](#google-services-and-their-system-exemptions) | Check only | ✓ | — | Stays in effect |
+| [Remove the mainland marker](#remove-the-mainland-marker) | ✕ | ✓ | ✓ | Stays in effect |
+| [Set Google as the assistant](#set-google-as-the-assistant) | ✓ | ✓ | ✓ | Stays in effect² |
+| [Hold the power button for the assistant](#hold-the-power-button-for-the-assistant) | ✓ | ✓ | ✓ | Depends on the system |
+| [Circle to Search](#circle-to-search) | ✓ | ✓ | — | Available at any time |
+| [Hold the navigation bar for Circle to Search](#hold-the-navigation-bar-for-circle-to-search) | ✓ | ✓ | MagicOS only | Background feature¹ |
+| [Replace the built-in assistant](#replace-the-built-in-assistant) | ✓ | ✓ | — | Background feature¹ |
+| [Disable the built-in assistant](#disable-the-built-in-assistant) | Except HyperOS | ✓ | — | Stays in effect |
+| [Use Google text-to-speech](#use-google-text-to-speech) | ✓ | ✓ | — | Stays in effect |
+| [Fix passkey sign-in](#fix-passkey-sign-in) | ✓ | ✓ | ✓ | Stays in effect³ |
+| [Start Shizuku automatically](#start-shizuku-automatically) | ✕ | ✓ | — | Stays in effect |
+| [Hide developer options](#hide-developer-options-and-accessibility-services) | ✓ | ✓ | ✓ | Background feature¹ |
+| [Hide accessibility services](#hide-developer-options-and-accessibility-services) | ✓ | ✓ | ✓ | Background feature¹ |
+| [Disable preinstalled apps](#disable-preinstalled-apps) | ✓ | ✓ | — | Stays in effect |
+| [Hide developer notices](#hide-developer-notices) | ✓ | ✓ | — | Background feature¹ |
+| [Private DNS](#general-settings) | ✓ | ✓ | — | Stays in effect |
+| [Internet check](#general-settings) | Depends on the system | Depends on the system | — | Stays in effect |
+| [Time server](#general-settings) | ✓ | ✓ | — | Stays in effect |
+| [Use Gboard, hide keyboards](#general-settings) | ✓ | ✓ | — | Stays in effect |
+| [Language per app](#general-settings) | ✓ | ✓ | — | Stays in effect |
+| [Temporary tablet layout](#general-settings) | ✓ | ✓ | — | Returns to the original value |
+| [Install an APK](#install-an-apk) | ✓ | ✓ | — | — |
+
+¹ With LSPosed, the feature takes effect directly after a restart. All other methods run in a background process: Root mode resumes automatically, while Shizuku mode resumes after Shizuku has been started again.<br>
+² Without Google’s Speech Recognition & Synthesis app, the system clears the assistant setting at every start. Dejima restores it.<br>
+³ Confirmed for LSPosed. Whether the Shizuku method persists after a restart has not been tested yet.
+
+---
+
+## Notifications
+
+### Keep Google services running
+
+Exempts Google Play services from battery optimisation and background restrictions.
+
+| System | Shizuku | Root | Notes |
+|---|:-:|:-:|---|
+| MagicOS, HyperOS, ColorOS | — | — | Already correct as delivered on all four test phones |
+| Other | ○ | ○ | Standard Android mechanism |
+
+### Notification connection status
+
+Reads the connection history of Google Play services and can request a new connection. The method is the same on all systems and works with Shizuku and root.
+
+### Allow selected apps to run in the background
+
+| System | Shizuku | Root | Method | Notes |
+|---|:-:|:-:|---|---|
+| HyperOS | ✓ | ✓ | Standard background settings, autostart and the system’s “no restrictions” list | Measured: the app is no longer frozen. The standard settings alone have no effect |
+| MagicOS | ◐ | ◐ | Standard background settings | “App launch” must be set manually |
+| ColorOS | ◐ | ◐ | Standard background settings | “Auto launch” and “Allow full background activity” must be set manually |
+| Other | ○ | ○ | Standard background settings | |
+
+### Start stopped apps when a notification arrives
+
+When an app is removed from the recent apps list, some systems force stop it, and Android no longer delivers its notifications.
+
+| | Shizuku or root | LSPosed |
+|---|---|---|
+| Method | A background process notices that an app was stopped and clears its “stopped” state | Genuine notifications from Google may start stopped apps directly |
+| Autostart list of the system | Must allow the app. Dejima sets this on HyperOS; other systems require a manual change | Not relevant |
+| Immediately after the app is stopped | Notifications that arrive within about two seconds are lost. If the app was not running when it was stopped, recovery can take more than 10 minutes | Nothing is lost |
+| What can start the app | Notifications, other apps and system jobs | Google notifications only |
+| Force stopped by the user | Remains stopped until it is opened again, provided the app was running | Still starts when a notification arrives |
+
+| System | Shizuku | Root | LSPosed | Notes |
+|---|:-:|:-:|:-:|---|
+| HyperOS | ✓ | ✓ | ✓ | Compared using real notifications |
+| ColorOS | ✓ | ✓ | ✓ | Compared using real notifications. Without “Auto launch”, the Shizuku method has no effect |
+| MagicOS | ○ | ○ | ✓ | The system stops apps that notifications wake frequently. Set them to manual in “App launch” |
+| Other | ○ | ○ | ○ | |
+
+### Protect the Google connection
+
+Prevents the system from freezing Google Play services or closing its connection.
+
+| System | Shizuku | Root | LSPosed | Method |
+|---|:-:|:-:|:-:|---|
+| HyperOS | ✓ | ✓ | ◐ | Adds the services to the system’s “no restrictions” list. LSPosed restores entries that the system removes |
+| ColorOS | ✕ | ✕ | ◐ | Blocks freezing and connection limits for Google services (triggered artificially) |
+| MagicOS | ✕ | ✕ | ✓ | Blocks freezing and connection limits for Google services (triggered artificially) |
+| Other | ✕ | ✕ | ✕ | |
+
+### Keep Wi-Fi connected overnight
+
+| System | Shizuku | Root | System setting changed | Result |
+|---|:-:|:-:|---|---|
+| MagicOS | ✓ | ✓ | “Stay connected while asleep” | No disconnection during an 11-hour night |
+| HyperOS | ✓ | ✓ | “Overnight battery saver” | No disconnection during an 11-hour night |
+| ColorOS | ✓ | ✓ | “Sleep standby optimisation” | No disconnection during an 11-hour night (realme); already off on the OnePlus as delivered |
+| Other | — | — | | The problem has not been observed |
+
+### Check the notification connection regularly
+
+| System | Shizuku | Root | Additional standby consumption |
+|---|:-:|:-:|---|
+| MagicOS | ◐ | ◐ | About 1 mA |
+| HyperOS | ◐ | ◐ | About 1–3 mA |
+| ColorOS | ◐ | ◐ | About 0–4 mA |
+
+The checks run on time, but their benefit varies: one check restored a lost connection immediately, another made no difference. Consumption was measured once per phone.
+
+---
+
+## Google
+
+### Google services and their system exemptions
+
+| Item | Shizuku | Root | Notes |
+|---|:-:|:-:|---|
+| Check Google Play services, Services Framework and Play Store | ✓ | ✓ | Dejima cannot install them if they are missing |
+| Check battery and data exemptions and special permissions | ✓ | ✓ | Complete on all four test phones |
+| Add missing exemptions | ✕ | ○ | Applied by the root module at startup. No phone with missing entries was available for testing |
+
+### Remove the mainland marker
+
+| System | Shizuku | Root module | LSPosed | Notes |
+|---|:-:|:-:|:-:|---|
+| MagicOS | ✕ | ✓ | ✓ | |
+| HyperOS | ✕ | ✓ | ✓ | |
+| ColorOS | ✕ | ✓ | ✓ | Quick Share reappears (OnePlus, realme). Transferring a file has not been tested |
+
+The marker is part of the system files, which Shizuku cannot change. Neither method modifies the original files. Applying and undoing both require a restart.
+
+### Set Google as the assistant
+
+| System | Shizuku | Root | LSPosed | Notes |
+|---|:-:|:-:|:-:|---|
+| MagicOS | ✓ | ✓ | ✓ | YOYO reverts the setting immediately. Shizuku and root have to disable YOYO; LSPosed can keep it |
+| HyperOS | ✓ | ✓ | — | |
+| ColorOS | ✓ | ✓ | — | |
+| Other | ○ | ○ | — | |
+
+### Hold the power button for the assistant
+
+| System | Shizuku | Root | LSPosed | Method with Shizuku and root |
+|---|:-:|:-:|:-:|---|
+| MagicOS | ✓ | ✓ | — | Standard Android setting |
+| HyperOS | ✓ | ✓ | ✓ | Xiaomi’s own setting; the standard one has no effect |
+| ColorOS | ✓ | ✓ | ✓ | Listens for the power button in the background, closes Breeno and starts Google. Breeno may appear briefly |
+| OriginOS | ✕ | ✕ | ○ | |
+| Other | ○ | ○ | — | Standard Android setting |
+
+On ColorOS, the method for Shizuku and root is a background feature. All other methods stay in effect after a restart.
+
+### Circle to Search
+
+Can be started from Dejima, a quick settings tile, or any button or gesture app. Confirmed on all three systems with Shizuku and root. Google must be set as the assistant first.
+
+### Hold the navigation bar for Circle to Search
+
+| System | Shizuku | Root | LSPosed | Method with Shizuku and root |
+|---|:-:|:-:|:-:|---|
+| MagicOS | ✓ | ✓ | ✓ | Reads the system log with gesture navigation and the touch position with three buttons. YOYO must be disabled first |
+| HyperOS | ✓ | ✓ | — | Reads the touch position and turns off the system’s own long-press action |
+| ColorOS | ✓ | ✓ | — | Reads the touch position and turns off the system’s own long-press action |
+| Other | ✕ | ✕ | ✕ | |
+
+### Replace the built-in assistant
+
+| System | Shizuku | Root | Notes |
+|---|:-:|:-:|---|
+| HyperOS | ✓ | ✓ | Closes XiaoAi when it starts to record audio and starts the selected assistant instead |
+| MagicOS | ◐ | ◐ | YOYO did not record audio during the test, so no effect could be observed |
+| ColorOS | ◐ | ◐ | Breeno had no microphone permission during the test, so no effect could be observed |
+| OriginOS | ○ | ○ | |
+
+Google, Gemini, ChatGPT, Claude, Copilot and Perplexity are available.
+
+### Disable the built-in assistant
+
+| System | Shizuku | Root | Notes |
+|---|:-:|:-:|---|
+| MagicOS | ○ | ✓ | Both modes use the same command |
+| HyperOS | ✕ | ✓ | The system does not let Shizuku disable it. A suspended assistant still appears, so this alternative is not offered |
+| ColorOS | ✓ | ✓ | The Shizuku result was reported by a realme GT7 Pro user |
+| OriginOS | ○ | ○ | |
+
+### Use Google text-to-speech
+
+Uses the standard Android setting on all systems and requires Google’s Speech Recognition & Synthesis app. Confirmed with Shizuku on MagicOS, HyperOS and ColorOS.
+
+### Fix passkey sign-in
+
+Required only on mainland HyperOS. Other systems show the feature as unavailable, and international HyperOS shows that no action is needed.
+
+| | Shizuku or root | LSPosed |
+|---|---|---|
+| Method | Registers a helper service that holds no keys, which makes Xiaomi’s window show its regular selection screen | Opens Google’s window instead |
+| Sign-in screen | Xiaomi | Google, as on international systems |
+| Restart after applying | Not required | Required once after the LSPosed module is first enabled |
+| No matching passkey | The app may report “cancelled” | The app reports that no passkey was found |
+| Result | ✓ Signed in to Discord | ✓ Signed in to Discord |
+
+---
+
+## System
+
+### Start Shizuku automatically
+
+| System | Shizuku | Root | Notes |
+|---|:-:|:-:|---|
+| MagicOS, HyperOS, ColorOS | ✕ | ✓ | Ready about 30–54 seconds after startup |
+
+Shizuku started this way runs as root. Any app that is granted access in Shizuku effectively obtains root access.
+
+Without root, Dejima cannot start Shizuku. Shizuku has its own option to start with the phone, which needs Android 13 or later, completed wireless debugging pairing and a trusted Wi-Fi network at startup. This project has not tested it.
+
+### Hide developer options and accessibility services
+
+| | Shizuku | Root | LSPosed |
+|---|---|---|---|
+| Method | Turns the setting off while a selected app is open and restores it once the screen is off | Same | Reports the setting as off to the selected apps only; the setting itself does not change |
+| Scope | Entire phone | Entire phone | Selected apps only |
+| Hides USB debugging | No, turning it off would stop Shizuku | Yes | Yes |
+| Screen readers and other accessibility services | Unavailable in the meantime | Unavailable in the meantime | Not affected |
+
+| System | Shizuku | Root | LSPosed |
+|---|:-:|:-:|:-:|
+| MagicOS, HyperOS, ColorOS | ✓ | ✓ | ✓ |
+| Other | ○ | ○ | ○ |
+
+### Disable preinstalled apps
+
+| System | Shizuku | Root | Notes |
+|---|:-:|:-:|---|
+| MagicOS | ✓ | ✓ | |
+| HyperOS | ✓ suspends | ✓ | The system does not let Shizuku disable apps, so they are suspended: the icon turns grey, and the app can neither be opened nor run in the background |
+| ColorOS | ✓ | ✓ | |
+| Other | ○ | ○ | |
+
+No data is deleted. Apps that the phone needs to operate cannot be selected.
+
+---
+
+## Tools
+
+### Hide developer notices
+
+Confirmed on MagicOS, HyperOS and ColorOS with Shizuku and root. Dejima needs notification access and only handles notifications from the system.
+
+### General settings
+
+These features use standard Android settings and work the same way with Shizuku and root.
+
+| Feature | MagicOS | HyperOS | ColorOS | Notes |
+|---|:-:|:-:|:-:|---|
+| Private DNS | ◐ | ✓ | ✓ | |
+| Internet check | ✕ | ✕ | ✕ | The address is fixed on all three systems. For other systems only |
+| Time server | — | — | ✓ | MagicOS uses Google as delivered; HyperOS always uses `pool.ntp.org` |
+| Use Gboard | — | — | — | All test phones already used Gboard |
+| Hide keyboards | ◐ | ✓ | ✓ | |
+| Language per app | ◐ | ✓ | ✓ | Requires Android 13 or later |
+| Temporary tablet layout | ◐ | ✓ | ✓ | |
+
+### Install an APK
+
+| System | Shizuku | Root | Notes |
+|---|---|---|---|
+| MagicOS | Direct installation | Direct installation | |
+| HyperOS, ColorOS | The system’s installer asks for confirmation the first time | Direct installation | Updates to installed apps are not affected |
+
+“Show Play Store as the installer” and “Allow an older version” do not apply when the system’s installer is used.

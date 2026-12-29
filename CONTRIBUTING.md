@@ -46,6 +46,7 @@ Add the output of `getprop` that your rule is based on to the pull request, with
 - Mark a feature as verified only for a system where someone has confirmed it on a real phone.
 - All text goes into `values`, `values-zh-rTW` and `values-zh-rCN`.
 - `README.md` is in Traditional Chinese. Change `README.en.md` and `README.zh-CN.md` along with it.
+- `docs/` holds the feature comparison and the notes on each system in the same three languages. When a method, a result or a tested phone changes, update both files in all of them. Only write ✓ for what someone has seen on a real phone.
 - Name the source and its license when you use what another project found out. Do not copy code from projects without a license or with one that does not fit GPL-3.0.
 
 ## Releases
