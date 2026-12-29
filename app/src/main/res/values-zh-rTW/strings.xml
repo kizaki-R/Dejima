@@ -11,6 +11,7 @@
     <string name="action_review">檢視變更</string>
     <string name="action_undo">還原</string>
     <string name="action_pick">選擇 App</string>
+    <string name="action_get_app">前往 Play 商店</string>
     <string name="action_done">完成</string>
     <string name="action_try">試用</string>
     <string name="action_check">檢測</string>
@@ -48,6 +49,7 @@
     <string name="region_global">國際版</string>
     <string name="region_unknown">無法判斷</string>
     <string name="state_pick_first">請先選擇 App</string>
+    <string name="state_app_missing">需要先安裝 App</string>
     <string name="state_applied">已由 Dejima 套用</string>
     <string name="state_inactive">未開啟</string>
     <string name="state_temporary">暫時</string>

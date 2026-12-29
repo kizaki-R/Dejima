@@ -81,6 +81,10 @@ data class Health(
     val detailRes: Int? = null,
     /** Settings in place and settings in total. */
     val progress: Pair<Int, Int>? = null,
+    /** The package of an app that is needed and can be had from the Play Store. */
+    val getApp: String? = null,
+    /** Applying would do nothing useful, or harm, before this is solved. */
+    val blocks: Boolean = false,
 )
 
 enum class AppFilter { USER, SYSTEM, KEYBOARD }

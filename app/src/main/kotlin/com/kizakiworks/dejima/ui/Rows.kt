@@ -33,11 +33,14 @@ fun placeOf(feature: Feature, state: FeatureState): Place = when {
     else -> Place.OFF
 }
 
+/** The app to install first, where nothing can be applied without it. */
+val FeatureState.appNeeded: String? get() = health.getApp.takeIf { health.blocks }
+
 /** There is something to apply, and it can be applied right now. */
 fun canApply(state: FeatureState): Boolean {
     val way = state.strategy ?: return false
     val done = state.health.state == HealthState.HEALTHY || state.health.state == HealthState.NOT_NEEDED
-    return way.support.canApply && way.missing.isEmpty() && !state.needsSelection && (state.leftOver || !done && !state.rebootPending)
+    return !state.health.blocks && way.support.canApply && way.missing.isEmpty() && !state.needsSelection && (state.leftOver || !done && !state.rebootPending)
 }
 
 /** One way of grouping the features of a tab. */

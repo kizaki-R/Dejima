@@ -36,9 +36,10 @@
     <string name="google_region_warning">請先開啟手機內建的 Google 服務開關，因為之後該選項可能從設定中消失。有使用者回報之後付款或相簿備份異常，也不保證 Play 商店能更新。可隨時還原，套用與還原都需要重新開機。會偵測 ROOT 的 App 可能察覺 ROOT 模組。</string>
     <string name="way_without_yoyo">停用 YOYO</string>
     <string name="google_assistant_yoyo_warning">榮耀的 YOYO 會立刻把這項設定改回去，因此必須先停用它。還原之前，YOYO 與相關功能（例如 AI 通話）將無法使用。</string>
+    <string name="google_app_missing">缺少 Google App。從 Play 商店安裝後即可使用。</string>
     <string name="google_assistant_title">將 Google 設為助理</string>
     <string name="google_assistant_text">一次設定好 Android 儲存助理的所有位置，不只是看得到的那一個。使用圈選搜尋也需要這項。</string>
-    <string name="google_assistant_restart">缺少 Google 的「語音辨識與語音合成」App，所以每次重新開機手機都會清掉這項設定。Shizuku 或 Root 就緒後，Dejima 會自動補回。想一勞永逸，請從 Play 商店安裝，再重新套用：</string>
+    <string name="google_assistant_restart">缺少 Google 的「語音辨識及合成」App，所以每次重新開機手機都會清掉這項設定。Shizuku 或 Root 就緒後，Dejima 會自動補回。想一勞永逸，請從 Play 商店安裝，再重新套用。</string>
     <string name="google_power_title">長按電源鍵開啟助理</string>
     <string name="google_power_text">開啟預設助理，而不是品牌自家助理。關機與緊急手勢維持原樣。</string>
     <string name="google_power_watch">Dejima 會在背景讀取系統紀錄、電源鍵與音量鍵。當你單獨長按電源鍵時，會關閉品牌自家助理並開啟 Google。品牌自家助理可能會短暫出現。</string>
@@ -46,7 +47,7 @@
     <string name="google_handover_title">取代品牌自家助理</string>
     <string name="google_handover_text">以喚醒詞等方式叫出品牌自家助理時，將它關閉並改為開啟你選擇的助理。喚醒詞本身不會改變。</string>
     <string name="google_handover_warning">啟用期間無法以語音使用品牌自家助理。此功能會在背景持續執行，重新開機後需等 Shizuku 或 ROOT 可用才會恢復運作。</string>
-    <string name="google_handover_missing">尚未安裝所選的助理：</string>
+    <string name="google_handover_missing">尚未安裝所選的助理。</string>
     <string name="google_brand_off_title">停用品牌自家助理</string>
     <string name="google_brand_off_text">停用手機內建的助理，例如小愛、小布或 YOYO，避免它和 Google 搶著回應。資料會保留，隨時可以恢復。</string>
     <string name="google_brand_off_warning">還原之前，它的喚醒詞與相關功能（例如 AI 通話）將無法使用。還原「將 Google 設為助理」時，也會一併恢復它。</string>
@@ -60,7 +61,7 @@
     <string name="google_navigation_hidden">導航條目前隱藏，無法長按。請在手機的系統導航設定中開啟顯示。</string>
     <string name="google_tts_title">使用 Google 語音輸出</string>
     <string name="google_tts_text">將 Google 設為朗讀文字的語音引擎。</string>
-    <string name="google_tts_missing">缺少 Google 的「語音辨識與語音合成」App，它和 Google App 是分開的。從 Play 商店安裝後即可使用：</string>
+    <string name="google_tts_missing">缺少 Google 的「語音辨識及合成」App，它和 Google App 是分開的。從 Play 商店安裝後即可使用。</string>
     <string name="system_shizuku_title">開機自動啟動 Shizuku</string>
     <string name="system_shizuku_text">每次開機後自動啟動 Shizuku，所有使用它的 App 都能受惠。</string>
     <string name="system_shizuku_warning">Shizuku 會以 ROOT 身分執行，因此你在 Shizuku 中授權的每個 App 都等於取得 ROOT。更新 Shizuku 後請開啟一次 Dejima。</string>
@@ -87,6 +88,7 @@
     <string name="tool_time_fixed">這個系統固定使用 pool.ntp.org，各地都能連線。</string>
     <string name="tool_keyboard_title">使用 Gboard</string>
     <string name="tool_keyboard_text">啟用 Gboard 並設為預設鍵盤，即使系統把它藏起來也能設定。</string>
+    <string name="tool_keyboard_missing">缺少 Gboard。從 Play 商店安裝後即可使用。</string>
     <string name="tool_keyboard_hide_title">隱藏輸入法</string>
     <string name="tool_keyboard_hide_text">將你挑選的輸入法從切換清單中移除。目前使用中的輸入法一定會保留。</string>
     <string name="tool_language_title">個別 App 語言</string>

@@ -26,10 +26,7 @@ import com.kizakiworks.dejima.rootmodule.ModuleLayout
 internal fun systemFeatures(): List<Feature> = listOf(
     Definition(
         "system_shizuku", SYSTEM, R.string.system_shizuku_title, R.string.system_shizuku_text, warningRes = R.string.system_shizuku_warning,
-        diagnose = { ctx ->
-            if (ctx.isInstalled(ShizukuConnection.MANAGER_PACKAGE)) null
-            else Health(HealthState.UNSUPPORTED, detailRes = R.string.system_shizuku_missing)
-        },
+        diagnose = { it.missing(ShizukuConnection.MANAGER_PACKAGE, R.string.system_shizuku_missing) },
         strategies = listOf(
             Way(
                 "module", R.string.way_module, setOf(Capability.ROOT, Capability.BOOT_MODULE), Risk.HIGH, needsReboot = true,

@@ -85,7 +85,7 @@ internal fun googleFeatures(): List<Feature> = listOf(
     ),
     Definition(
         "google_assistant", GOOGLE, R.string.google_assistant_title, R.string.google_assistant_text,
-        diagnose = ::lostOnRestart,
+        diagnose = { it.missing(Google.APP, R.string.google_app_missing) ?: lostOnRestart(it) },
         strategies = listOf(
             Way("shell", R.string.way_shell, setOf(Capability.SHELL), support = ::assistantSupport, changes = ::assistant),
             Way(
@@ -101,6 +101,8 @@ internal fun googleFeatures(): List<Feature> = listOf(
     ),
     Definition(
         "google_power_key", GOOGLE, R.string.google_power_title, R.string.google_power_text,
+        // The others open whatever assistant the user has picked.
+        diagnose = { if (it.device.romId in setOf("hyperos", "coloros", "originos")) it.missing(Google.APP, R.string.google_app_missing) else null },
         strategies = listOf(
             Way("shell", R.string.way_shell, setOf(Capability.SHELL), support = ::powerSettingSupport) { ctx ->
                 // HyperOS has a setting of its own, ignores the one of Android and clears that one on every start.
@@ -135,7 +137,9 @@ internal fun googleFeatures(): List<Feature> = listOf(
         "google_navigation", GOOGLE, R.string.google_navigation_title, R.string.google_navigation_text,
         diagnose = { ctx ->
             val on = (ctx.read(AppFlagCell(AppFlags.NAVIGATION_SEARCH)) as? CellRead.Known)?.value == "1"
+            val missing = if (ctx.device.romId in setOf("hyperos", "coloros", "magicos")) ctx.missing(Google.APP, R.string.google_app_missing) else null
             when {
+                missing != null -> missing
                 !on -> null
                 ctx.device.romId in setOf("hyperos", "coloros") -> when {
                     // Circle to Search belongs to the Google app, and whoever is the assistant is asked for it.
@@ -194,7 +198,8 @@ internal fun googleFeatures(): List<Feature> = listOf(
                 ctx.device.romId == "generic" -> Health(HealthState.UNSUPPORTED)
                 // Already switched off, for example by the way that turns off YOYO.
                 ctx.brandAssistants.isEmpty() -> Health(HealthState.NOT_NEEDED)
-                !ctx.isInstalled(target) -> Health(HealthState.WARNING, target, R.string.google_handover_missing)
+                !ctx.isInstalled(target) ->
+                    Health(HealthState.WARNING, target, R.string.google_handover_missing, getApp = target.takeIf { it != COPILOT }, blocks = true)
                 else -> null
             }
         },
@@ -256,7 +261,7 @@ internal fun googleFeatures(): List<Feature> = listOf(
     Definition(
         "google_tts", GOOGLE, R.string.google_tts_title, R.string.google_tts_text,
         // Not the Google app, which many take it for because that one speaks too.
-        diagnose = { if (it.isInstalled(Google.TTS)) null else Health(HealthState.UNSUPPORTED, Google.TTS, R.string.google_tts_missing) },
+        diagnose = { it.missing(Google.TTS, R.string.google_tts_missing) },
         strategies = settingWays(
             support = {
                 when {
@@ -271,11 +276,14 @@ internal fun googleFeatures(): List<Feature> = listOf(
 
 private fun brandOff(ctx: FeatureContext) = ctx.installedAssistants.sorted().map { Change(PackageStateCell(it), "disabled") }
 
+/** Still works where it is installed, but the Play Store no longer has a page for it. */
+private const val COPILOT = "com.microsoft.copilot"
+
 private val HANDOVER_TARGET = OptionSpec(
     "target", R.string.option_target,
     listOf(
         OptionChoice(Google.APP, "Google / Gemini"), OptionChoice("com.openai.chatgpt", "ChatGPT"), OptionChoice("com.anthropic.claude", "Claude"),
-        OptionChoice("com.microsoft.copilot", "Copilot"), OptionChoice("ai.perplexity.app.android", "Perplexity"),
+        OptionChoice(COPILOT, "Copilot"), OptionChoice("ai.perplexity.app.android", "Perplexity"),
     ),
 )
 
@@ -362,7 +370,7 @@ private suspend fun lostOnRestart(ctx: FeatureContext): Health? {
     if (ctx.brandAssistants.isEmpty() || !ctx.hasService(Google.VOICE) || googleRecognizer(ctx) != null) return null
     val current = (ctx.read(secure(RECOGNIZER_KEY)) as? CellRead.Known ?: return null).value
     if (!current.isNullOrEmpty() && ctx.hasService(current)) return null
-    return Health(HealthState.WARNING, Google.TTS, R.string.google_assistant_restart)
+    return Health(HealthState.WARNING, Google.TTS, R.string.google_assistant_restart, getApp = Google.TTS)
 }
 
 /** Even the current assistant gets frozen, and then it answers nobody. */

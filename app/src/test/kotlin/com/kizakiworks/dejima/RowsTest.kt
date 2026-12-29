@@ -14,6 +14,7 @@ import com.kizakiworks.dejima.privilege.StrategyInfo
 import com.kizakiworks.dejima.ui.Place
 import com.kizakiworks.dejima.ui.ThemeChoice
 import com.kizakiworks.dejima.ui.UiStyle
+import com.kizakiworks.dejima.ui.appNeeded
 import com.kizakiworks.dejima.ui.canApply
 import com.kizakiworks.dejima.ui.needsFull
 import com.kizakiworks.dejima.ui.pending
@@ -38,6 +39,18 @@ class RowsTest {
 
     private fun way(vararg missing: Capability, support: SupportLevel = SupportLevel.VERIFIED) = StrategyInfo("w", 0, support, Risk.LOW, false, missing.toSet())
     private fun state(health: HealthState, way: StrategyInfo? = way(), applied: Boolean = false) = FeatureState(Health(health), way, applied = applied)
+
+    @Test fun aMissingAppIsAskedForOnlyWhereNothingWorksWithoutIt() {
+        val missing = FeatureState(Health(HealthState.WARNING, getApp = "app", blocks = true), way())
+        assertFalse(canApply(missing))
+        assertEquals("app", missing.appNeeded)
+        assertEquals(Place.OFF, placeOf(extra, missing))
+        assertEquals(Place.ATTENTION, placeOf(extra, missing.copy(applied = true)))
+        // It would only last longer with the app, so applying comes first.
+        val shortLived = FeatureState(Health(HealthState.WARNING, getApp = "app"), way())
+        assertEquals(null, shortLived.appNeeded)
+        assertTrue(canApply(shortLived))
+    }
 
     @Test fun onlyTheCheckupTurnsAnOpenItemIntoAProblem() {
         assertEquals(Place.ATTENTION, placeOf(basic, state(HealthState.CRITICAL)))

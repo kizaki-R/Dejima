@@ -74,6 +74,7 @@ internal fun toolboxFeatures(): List<Feature> = listOf(
     ),
     Definition(
         "tool_keyboard", TOOLBOX, R.string.tool_keyboard_title, R.string.tool_keyboard_text,
+        diagnose = { it.missing(Google.KEYBOARD.substringBefore('/'), R.string.tool_keyboard_missing) },
         strategies = listOf(
             Way(
                 "shell", R.string.way_shell, setOf(Capability.SHELL),

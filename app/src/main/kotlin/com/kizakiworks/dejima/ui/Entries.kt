@@ -3,6 +3,7 @@ package com.kizakiworks.dejima.ui
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -43,7 +44,7 @@ internal fun statusOf(feature: Feature, state: FeatureState, picked: Int, mode: 
     val parts = buildList {
         when (place) {
             Place.ATTENTION -> {
-                add(if (state.leftOver) stringResource(R.string.state_left_over) else health)
+                add(stringResource(R.string.state_app_missing).takeIf { state.appNeeded != null } ?: if (state.leftOver) stringResource(R.string.state_left_over) else health)
                 state.health.progress?.let { (done, all) -> add(stringResource(R.string.state_progress, done, all)) }
                 if (state.locked) add(lockText(state.strategy!!.missing, mode))
             }
@@ -56,7 +57,15 @@ internal fun statusOf(feature: Feature, state: FeatureState, picked: Int, mode: 
             )
             Place.GOOD, Place.UNSUPPORTED -> add(health)
             Place.LOCKED -> add(lockText(state.strategy!!.missing, mode))
-            Place.OFF -> add(stringResource(if (state.needsSelection) R.string.state_pick_first else R.string.state_inactive))
+            Place.OFF -> add(
+                stringResource(
+                    when {
+                        state.appNeeded != null -> R.string.state_app_missing
+                        state.needsSelection -> R.string.state_pick_first
+                        else -> R.string.state_inactive
+                    },
+                ),
+            )
         }
         if (feature.temporary && place != Place.UNSUPPORTED) add(stringResource(R.string.state_temporary))
         if (picked > 0 && place != Place.UNSUPPORTED) add(pluralStringResource(R.plurals.apps_picked, picked, picked))
@@ -76,7 +85,9 @@ internal fun entryOf(model: MainViewModel, feature: Feature, state: FeatureState
     val open = { model.detail(feature) }
     val forward = { if (pick) model.show(Overlay.Picker(feature)) else open() }
     val steps = { model.showSteps(state.strategy?.missing.orEmpty()) }
-    val switchable = !state.locked && !state.pending && place in setOf(Place.ATTENTION, Place.APPLIED, Place.OFF)
+    val context = LocalContext.current
+    val app = state.appNeeded
+    val switchable = app == null && !state.locked && !state.pending && place in setOf(Place.ATTENTION, Place.APPLIED, Place.OFF)
     return Entry(
         key = feature.id, title = stringResource(feature.titleRes),
         status = statusOf(feature, state, picked, mode, busy),
@@ -84,6 +95,7 @@ internal fun entryOf(model: MainViewModel, feature: Feature, state: FeatureState
         flip = if (!switchable) null else Flip(place == Place.APPLIED, !busy) { if (place == Place.APPLIED) model.undo(feature.id) else forward() },
         act = when {
             state.pending || place == Place.GOOD || place == Place.UNSUPPORTED -> null
+            app != null -> Act(stringResource(R.string.action_get_app)) { context.openPlayStore(app) }
             place == Place.APPLIED -> Act(stringResource(R.string.action_undo), !busy) { model.undo(feature.id) }
             state.locked -> Act(stringResource(R.string.action_steps), run = steps)
             else -> Act(stringResource(if (pick) R.string.action_pick else R.string.action_review), !busy) { forward() }

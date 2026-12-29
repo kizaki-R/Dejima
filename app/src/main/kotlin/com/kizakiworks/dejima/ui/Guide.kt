@@ -60,6 +60,12 @@ internal fun basicStep(shizuku: ShizukuState, debugging: Debugging, byPhone: Boo
 
 internal fun Context.show(address: String) = runCatching { startActivity(Intent(Intent.ACTION_VIEW, address.toUri())) }
 
+/** Names the Play Store, because on mainland phones a store link opens the brand's own store. */
+internal fun Context.openPlayStore(pkg: String) {
+    runCatching { startActivity(Intent(Intent.ACTION_VIEW, "market://details?id=$pkg".toUri()).setPackage("com.android.vending")) }
+        .onFailure { show("https://play.google.com/store/apps/details?id=$pkg") }
+}
+
 private fun Context.openShizuku() = runCatching { startActivity(packageManager.getLaunchIntentForPackage(ShizukuConnection.MANAGER_PACKAGE)) }
 
 /** Scrolls to [row] where the settings app of the brand allows it. */

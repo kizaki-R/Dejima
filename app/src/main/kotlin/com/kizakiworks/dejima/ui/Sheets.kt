@@ -133,11 +133,14 @@ private fun detailSheet(model: MainViewModel, feature: Feature, busy: Boolean, s
     val state = states.getValue(feature.id)
     val apply = applier(model)
     val ready = plan
+    val context = LocalContext.current
+    val app = state.appNeeded
     val picked = remember(choices, state) { if (feature.picksApps) model.picked(feature) else 0 }
     return SheetUi(
         feature.id, stringResource(feature.titleRes), shut, statusOf(feature, state, picked, mode, busy), placeOf(feature, state).tone, feature.id,
         cancel = Act(stringResource(if (canApply(state)) R.string.action_cancel else R.string.action_close), !busy, shut),
         confirm = when {
+            app != null -> Act(stringResource(R.string.action_get_app)) { context.openPlayStore(app) }
             canApply(state) -> Act(stringResource(if (state.applied) R.string.action_apply_again else R.string.action_apply), !busy && ready?.hasWork == true) { ready?.let(apply) }
             state.applied -> Act(stringResource(R.string.action_undo), !busy) { model.undo(feature.id) }
             state.locked -> Act(stringResource(R.string.action_steps)) { model.showSteps(state.strategy!!.missing) }
@@ -221,11 +224,16 @@ private fun stepText(step: PlannedStep): Pair<String, Boolean> = when (val cell 
 internal fun FeatureDetails(model: MainViewModel, feature: Feature, state: FeatureState, inline: Boolean) {
     val choices by model.choices.state.collectAsStateWithLifecycle()
     val busy by model.busy.collectAsStateWithLifecycle()
+    val context = LocalContext.current
     val way = state.strategy
     val available = way != null && way.support.canApply && way.missing.isEmpty()
     BodyText(stringResource(feature.descriptionRes))
     state.health.detailRes?.let { Notice(stringResource(it), serious = state.health.state == HealthState.WARNING || state.health.state == HealthState.CRITICAL) }
-    state.health.detail?.let { CodeText(it) }
+    val getApp = state.health.getApp
+    // The button says it better than the name of a package.
+    if (getApp == null) state.health.detail?.let { CodeText(it) }
+    // A sheet has it at its foot when nothing else can be done.
+    else if (inline || state.appNeeded == null) Actions { LookButton(stringResource(R.string.action_get_app), { context.openPlayStore(getApp) }) }
     if (!state.applied || canApply(state)) listOfNotNull(feature.warningRes, way?.warningRes).forEach { Notice(stringResource(it)) }
     if (available && state.alternatives.size > 1) {
         Options(stringResource(R.string.option_way), state.alternatives.map { a -> Option(stringResource(a.titleRes), a.id == way.id) { model.chooseWay(feature, a.id) } }, !busy)
@@ -252,7 +260,7 @@ internal fun FeatureDetails(model: MainViewModel, feature: Feature, state: Featu
     val picked = remember(choices, state) { if (feature.picksApps) model.picked(feature) else 0 }
     val choose = feature.picksApps && available && (inline || !state.needsSelection)
     // An item that lost its setting can be put back in place or given up.
-    val undo = state.applied && (inline || canApply(state))
+    val undo = state.applied && (inline || canApply(state) || state.appNeeded != null)
     val look = inline && canApply(state)
     val steps = inline && state.locked && Capability.APP !in way!!.missing
     if (choose || undo || look || steps) Actions {

@@ -7,6 +7,7 @@ import com.kizakiworks.dejima.api.Feature
 import com.kizakiworks.dejima.api.FeatureCategory
 import com.kizakiworks.dejima.api.FeatureContext
 import com.kizakiworks.dejima.api.Health
+import com.kizakiworks.dejima.api.HealthState
 import com.kizakiworks.dejima.api.OptionSpec
 import com.kizakiworks.dejima.api.Risk
 import com.kizakiworks.dejima.api.RomRegion
@@ -89,6 +90,10 @@ internal fun FeatureContext.seenOnHyperOs4() =
 
 internal fun FeatureContext.seenOnColorOs16() =
     device.romId == "coloros" && device.region == RomRegion.CHINA && device.romVersion.orEmpty().startsWith("V16.")
+
+/** Not "unsupported": the phone can do it as soon as the app is there. */
+internal fun FeatureContext.missing(pkg: String, text: Int): Health? =
+    if (isInstalled(pkg)) null else Health(HealthState.WARNING, pkg, text, getApp = pkg, blocks = true)
 
 internal object Google {
     const val GMS = "com.google.android.gms"

@@ -415,6 +415,24 @@ class FeatureCatalogTest {
         assertEquals(R.string.google_handover_missing, feature.diagnose(without)?.detailRes)
     }
 
+    @Test fun aMissingAppIsNamedWithItsPageInThePlayStore() = runTest {
+        suspend fun asked(id: String, rom: String, pkg: String) = feature(id).diagnose(Phone(rom, installed = { it != pkg }))
+        for (rom in listOf("hyperos", "coloros", "magicos")) for (id in listOf("google_assistant", "google_navigation")) {
+            assertEquals(Google.APP, asked(id, rom, Google.APP)?.getApp)
+        }
+        assertEquals(Google.APP, asked("google_power_key", "coloros", Google.APP)?.getApp)
+        // Here the key opens the assistant of the user's choice, which need not be Google.
+        assertNull(asked("google_power_key", "magicos", Google.APP))
+        assertEquals(Google.TTS, asked("google_tts", "generic", Google.TTS)?.getApp)
+        assertEquals("com.google.android.inputmethod.latin", asked("tool_keyboard", "generic", "com.google.android.inputmethod.latin")?.getApp)
+        assertEquals("moe.shizuku.privileged.api", asked("system_shizuku", "generic", "moe.shizuku.privileged.api")?.getApp)
+        val copilot = Phone("coloros", installed = { it != "com.microsoft.copilot" }, options = mapOf("google_handover/target" to "com.microsoft.copilot"))
+        assertEquals(R.string.google_handover_missing, feature("google_handover").diagnose(copilot)?.detailRes)
+        assertNull(feature("google_handover").diagnose(copilot)?.getApp)
+        // The brand's assistant would be closed and nothing opened instead.
+        assertEquals(true, feature("google_handover").diagnose(copilot)?.blocks)
+    }
+
     @Test fun theBrandsAssistantIsSwitchedOffOnlyWhereTheSystemAllowsIt() = runTest {
         val feature = feature("google_brand_off")
         assertEquals(HealthState.UNSUPPORTED, feature.diagnose(Phone(present = emptyList()))?.state)
