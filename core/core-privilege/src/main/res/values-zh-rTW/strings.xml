@@ -5,4 +5,5 @@
     <string name="remind_channel">啟動 Shizuku</string>
     <string name="remind_notice_title">Shizuku 尚未啟動</string>
     <string name="remind_notice_text">Dejima 的背景功能已暫停，啟動 Shizuku 後會繼續。</string>
+    <string name="passkey_helper">Dejima（不含金鑰）</string>
 </resources>

@@ -16,6 +16,7 @@ import com.kizakiworks.dejima.api.ModuleComponentCell
 import com.kizakiworks.dejima.api.OptionChoice
 import com.kizakiworks.dejima.api.OptionSpec
 import com.kizakiworks.dejima.api.PackageStateCell
+import com.kizakiworks.dejima.api.PasskeyHelperCell
 import com.kizakiworks.dejima.api.Risk
 import com.kizakiworks.dejima.api.RoleCell
 import com.kizakiworks.dejima.api.RomRegion
@@ -275,10 +276,24 @@ internal fun googleFeatures(): List<Feature> = listOf(
     ),
     Definition(
         "google_passkey", GOOGLE, R.string.google_passkey_title, R.string.google_passkey_text,
+        diagnose = { ctx ->
+            when {
+                // Said in words, because "not available" sounds as if the phone had no passkeys.
+                !ctx.hasService(Google.PASSKEYS) || ctx.device.sdk < 34 -> null
+                ctx.device.romId != "hyperos" -> Health(HealthState.UNSUPPORTED, detailRes = R.string.google_passkey_fine)
+                ctx.namesPasskeyWindow() -> Health(HealthState.NOT_NEEDED, detailRes = R.string.google_passkey_fine)
+                else -> null
+            }
+        },
         strategies = listOf(
+            // Both carry the same risk, so the first one is used where LSPosed is there.
             Way("hook", R.string.way_hook, setOf(Capability.HOOK_SYSTEM), Risk.MEDIUM, support = ::passkeySupport) {
                 listOf(Change(HookFlagCell(HookFlags.GOOGLE_PASSKEY), "1"))
             },
+            Way(
+                "helper", R.string.way_passkey_helper, setOf(Capability.SHELL), Risk.MEDIUM,
+                warningRes = R.string.google_passkey_helper_warning, support = ::passkeySupport,
+            ) { listOf(Change(PasskeyHelperCell, "1")) },
         ),
     ),
 )
@@ -287,10 +302,13 @@ internal fun googleFeatures(): List<Feature> = listOf(
 private fun passkeySupport(ctx: FeatureContext) = when {
     // A phone maker can name the window since Android 15.
     ctx.device.romId != "hyperos" || ctx.device.sdk < 35 || !ctx.hasService(Google.PASSKEYS) -> SupportLevel.UNSUPPORTED
-    ctx.device.region == RomRegion.GLOBAL -> SupportLevel.NOT_NEEDED
+    ctx.namesPasskeyWindow() -> SupportLevel.NOT_NEEDED
     ctx.seenOnHyperOs4() -> SupportLevel.VERIFIED
     else -> SupportLevel.POSSIBLE
 }
+
+/** International HyperOS names the window of Google. Asked of the system itself, so a repaired version counts as well. */
+private fun FeatureContext.namesPasskeyWindow() = device.region == RomRegion.GLOBAL || !passkeyWindow.isNullOrBlank()
 
 private fun brandOff(ctx: FeatureContext) = ctx.installedAssistants.sorted().map { Change(PackageStateCell(it), "disabled") }
 

@@ -23,6 +23,7 @@ dependencies {
     implementation(libs.libsu.core)
     implementation(libs.libsu.service)
     implementation(libs.libxposed.service)
+    implementation(libs.androidx.credentials)
     implementation(libs.hiddenapibypass)
     implementation(libs.hilt.android)
     ksp(libs.hilt.compiler)

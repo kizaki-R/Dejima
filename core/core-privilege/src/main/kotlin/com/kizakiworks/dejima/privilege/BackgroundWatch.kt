@@ -94,7 +94,8 @@ class BackgroundWatch @Inject constructor(
                 service?.run {
                     val refused = configure(
                         tasks.navigation, tasks.powerKey, tasks.connection, tasks.apps(WatchList.DEVELOPER).toList(), tasks.apps(WatchList.ACCESSIBILITY).toList(),
-                        tasks.apps(WatchList.ASSISTANT).toList(), tasks.apps(WatchList.ASSISTANT_TARGET).firstOrNull().orEmpty(), flags.watchFile, flags.finishedWatch,
+                        tasks.apps(WatchList.ASSISTANT).toList(), tasks.apps(WatchList.ASSISTANT_TARGET).firstOrNull().orEmpty(),
+                        tasks.apps(WatchList.WAKE).toList(), flags.watchFile, flags.finishedWatch,
                     )
                     refused to (refused != null || isWatching)
                 }

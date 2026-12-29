@@ -15,6 +15,7 @@ import com.kizakiworks.dejima.api.HealthState
 import com.kizakiworks.dejima.api.HookFlagCell
 import com.kizakiworks.dejima.api.ModuleComponentCell
 import com.kizakiworks.dejima.api.PackageStateCell
+import com.kizakiworks.dejima.api.PasskeyHelperCell
 import com.kizakiworks.dejima.api.Risk
 import com.kizakiworks.dejima.api.SettingCell
 import com.kizakiworks.dejima.api.SettingListItemCell
@@ -72,6 +73,13 @@ class DejimaContext @Inject constructor(
                 !one.isNullOrBlank() || !list.isNullOrEmpty()
             }.getOrDefault(false)
         }
+    }
+    override val passkeyWindow by lazy {
+        val res = app.resources
+        // Android 14 has another name for it.
+        listOf("config_oemCredentialManagerDialogComponent", "config_credentialManagerDialogComponent")
+            .map { res.getIdentifier(it, "string", "android") }.firstOrNull { it != 0 }
+            ?.let { id -> runCatching { res.getString(id) }.getOrNull() }
     }
     override fun keyboards(pkg: String) = packages.keyboards(pkg)
     override val brandAssistants get() = devices.assistantPackages.filter { pkg ->
@@ -161,24 +169,28 @@ class FeatureRuntime @Inject constructor(
         refreshFeatures()
     }
 
-    /** With the access found by the last refresh. */
-    suspend fun refreshFeatures() = features.forEach { refresh(it) }
+    /** With the access found by the last refresh. All at once, or every row and number would move several times. */
+    suspend fun refreshFeatures() = refresh(features)
 
-    suspend fun refresh(id: String) = refresh(feature(id))
+    suspend fun refresh(id: String) = refresh(listOf(feature(id)))
 
-    private suspend fun refresh(feature: Feature) = lock.withLock {
-        val state = try {
-            evaluate(feature)
-        } catch (e: CancellationException) {
-            throw e
-        } catch (e: Exception) {
-            FeatureState(Health(HealthState.UNKNOWN, e.message))
-        }
+    private suspend fun refresh(which: List<Feature>) = lock.withLock {
+        val found = which.associate { it.id to stateOf(it) }
         // Something may have been applied while this was being worked out.
         _states.update {
-            val old = it.getValue(feature.id)
-            it + (feature.id to state.copy(busy = old.busy, rebootPending = state.rebootPending || old.rebootPending && (state.applied || old.busy)))
+            it + found.mapValues { (id, state) ->
+                val old = it.getValue(id)
+                state.copy(busy = old.busy, rebootPending = state.rebootPending || old.rebootPending && (state.applied || old.busy))
+            }
         }
+    }
+
+    private suspend fun stateOf(feature: Feature): FeatureState = try {
+        evaluate(feature)
+    } catch (e: CancellationException) {
+        throw e
+    } catch (e: Exception) {
+        FeatureState(Health(HealthState.UNKNOWN, e.message))
     }
 
     private suspend fun evaluate(feature: Feature): FeatureState {
@@ -260,6 +272,7 @@ class FeatureRuntime @Inject constructor(
                 is SettingCell -> Capability.SHELL !in access && !direct.handles(cell)
                 is CommandCell -> Capability.SHELL !in access && !cell.leftToSystem
                 is SettingListItemCell -> Capability.SHELL !in access
+                is PasskeyHelperCell -> Capability.SHELL !in access && !direct.handles(cell.list)
                 else -> false
             }
         }.map { it.owner }.distinct().mapNotNull { id -> features.firstOrNull { it.id == id } }

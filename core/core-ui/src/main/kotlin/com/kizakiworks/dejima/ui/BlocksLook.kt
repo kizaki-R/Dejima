@@ -69,7 +69,7 @@ internal object BlocksLook : Look {
     @Composable
     private fun BoxScope.Top(top: TopUi) {
         val p = LocalPalette.current
-        StatusShade(if (tabbed(top)) p.head else p.back, 8.dp)
+        StatusShade(if (tabbed(top)) p.head else p.back, 14.dp, title = true)
         Row(
             Modifier.align(Alignment.TopCenter).padding(top = WindowInsets.safeDrawing.asPaddingValues().calculateTopPadding() + 8.dp).widthIn(max = barWidth(top)).fillMaxWidth().padding(horizontal = 16.dp),
             Arrangement.spacedBy(8.dp), Alignment.CenterVertically,
@@ -88,7 +88,7 @@ internal object BlocksLook : Look {
             }
             if (top.refresh != null || top.settings != null) Row(Modifier.glass(Pill)) {
                 top.refresh?.let { BusyButton(top.busy, it) }
-                top.settings?.let { RoundButton("look", stringResource(R.string.open_settings), it) }
+                top.settings?.let { RoundButton("settings", stringResource(R.string.open_settings), it) }
             }
             top.action?.let { LookButton(it.label, it.run, kind = ButtonKind.MAIN, enabled = it.enabled) }
         }
@@ -145,9 +145,9 @@ internal object BlocksLook : Look {
                 }
                 Row(Modifier.padding(top = 10.dp), Arrangement.spacedBy(12.dp), Alignment.CenterVertically) {
                     Box(Modifier.weight(1f).height(8.dp).clip(Pill).background(p().fill)) {
-                        Box(Modifier.fillMaxWidth(mode.usable / mode.total.coerceAtLeast(1).toFloat()).height(8.dp).background(p().goodMark, Pill))
+                        Box(Modifier.fillMaxWidth((mode.usable ?: 0) / mode.total.coerceAtLeast(1).toFloat()).height(8.dp).background(p().goodMark, Pill))
                     }
-                    Label(stringResource(R.string.mode_usable, mode.usable, mode.total), size = 13.sp, color = p().sub)
+                    Label(mode.usable?.let { stringResource(R.string.mode_usable, it, mode.total) } ?: "—", size = 13.sp, color = p().sub)
                 }
             }
         }
@@ -162,6 +162,7 @@ internal object BlocksLook : Look {
     private fun Ring(checks: List<Entry>) {
         val p = LocalPalette.current
         val good = checks.count { it.tone == Tone.GOOD || it.tone == Tone.DONE }
+        val known = checks.any { it.tone != Tone.OFF }
         Box(Modifier.size(100.dp).background(if (p.dark) p.back.copy(alpha = .5f) else p.card, CircleShape), Alignment.Center) {
             Canvas(Modifier.fillMaxSize().padding(9.dp)) {
                 val part = 360f / checks.size.coerceAtLeast(1)
@@ -175,8 +176,8 @@ internal object BlocksLook : Look {
                 }
             }
             Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                Label("$good/${checks.size}", size = 21.sp, weight = FontWeight.ExtraBold, line = 24.sp)
-                Label(stringResource(R.string.health_healthy), size = 13.sp, color = p.headSub, line = 16.sp)
+                Label(if (known) "$good/${checks.size}" else "—", size = 21.sp, weight = FontWeight.ExtraBold, line = 24.sp)
+                if (known) Label(stringResource(R.string.health_healthy), size = 13.sp, color = p.headSub, line = 16.sp)
             }
         }
     }
@@ -186,7 +187,7 @@ internal object BlocksLook : Look {
             val p = LocalPalette.current
             Head {
                 Box(Modifier.height(46.dp), Alignment.CenterStart) { Heading(ui.title, size = 27.sp, weight = FontWeight.ExtraBold) }
-                Label(Counts(ui.entries).filter { it.first != Tone.LOCKED }.joinToString(stringResource(R.string.comma)) { it.second }, color = p.headSub)
+                Label(Counts(ui.entries).joinToString(stringResource(R.string.comma)) { it.second }, color = p.headSub)
                 Row(Modifier.fillMaxWidth().padding(top = 12.dp), Arrangement.spacedBy(4.dp)) {
                     ui.entries.sortedBy { ORDER.indexOf(it.tone) }.forEach { e ->
                         val color = when (e.tone) {

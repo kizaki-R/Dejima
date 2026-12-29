@@ -81,6 +81,7 @@ class ShellFeaturesTest {
         override fun holdsPermission(pkg: String, permission: String) = app.packageManager.checkPermission(permission, pkg) == PackageManager.PERMISSION_GRANTED
         override val missingGoogleConfig: List<String> = emptyList()
         override val fixedConnectivityCheck = false
+        override val passkeyWindow: String? = null
         override val brandAssistants: List<String> = emptyList()
         override val installedAssistants: List<String> = emptyList()
         // Every keyboard, no matter which app was picked. The one in use has to survive this.

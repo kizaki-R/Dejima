@@ -422,6 +422,19 @@ enum class WatchList {
 
     /** What opens instead of them. Holds one app at most. */
     ASSISTANT_TARGET,
+
+    /** May be started by a notification even after the system has stopped them. */
+    WAKE,
+}
+
+/** Dejima's own part among the services that the system asks for passkeys. Values: "1" or null. */
+@Serializable
+@SerialName("passkey_helper")
+data object PasskeyHelperCell : Cell {
+    /** Shared with the password managers of the user, whose entries are never touched. */
+    val list = SettingCell(SettingsNamespace.SECURE, "credential_service")
+
+    override val id get() = "${list.id}[dejima]"
 }
 
 /** An app the background part looks out for. Values: "1" or null. */

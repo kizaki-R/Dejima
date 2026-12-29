@@ -25,6 +25,29 @@
             android:name=".ListGuardJob"
             android:exported="false"
             android:permission="android.permission.BIND_JOB_SERVICE" />
+        <!-- Only switched on while the fix for the passkey window is in use. -->
+        <service
+            android:name=".PasskeyHelper"
+            android:enabled="false"
+            android:exported="true"
+            android:label="@string/passkey_helper"
+            android:permission="android.permission.BIND_CREDENTIAL_PROVIDER_SERVICE"
+            tools:targetApi="34">
+            <intent-filter>
+                <action android:name="android.service.credentials.CredentialProviderService" />
+            </intent-filter>
+            <meta-data
+                android:name="android.credentials.provider"
+                android:resource="@xml/passkey_helper" />
+        </service>
+
+        <activity
+            android:name=".PasskeyHelperActivity"
+            android:excludeFromRecents="true"
+            android:exported="false"
+            android:theme="@android:style/Theme.Translucent.NoTitleBar"
+            tools:targetApi="34" />
+
         <!-- LSPosed hands over its connection as soon as the app runs, which is before the first unlock after a start. -->
         <provider
             android:name="io.github.libxposed.service.XposedProvider"

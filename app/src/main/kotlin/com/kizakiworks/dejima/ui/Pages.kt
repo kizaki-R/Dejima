@@ -55,10 +55,10 @@ internal fun CheckupPage(model: MainViewModel, rows: List<Item>, padding: Paddin
             applied = Section(
                 "applied", Zone.APPLIED, stringResource(R.string.state_applied),
                 applied.map { r -> r.entry.with(value = stringResource(r.feature.category.titleRes)) },
-                note = stringResource(if (applied.isEmpty()) R.string.applied_none else R.string.applied_hint).takeIf { applied.isEmpty() || LocalStyle.current == UiStyle.GLASS },
+                note = stringResource(if (applied.isNotEmpty()) R.string.applied_hint else if (rows.all { it.state.pending }) R.string.health_unknown_short else R.string.applied_none).takeIf { applied.isEmpty() || LocalStyle.current == UiStyle.GLASS },
                 act = if (applied.isEmpty()) null else Act(stringResource(R.string.undo_all_action), !busy) { model.show(Overlay.UndoAll) },
             ),
-            areas = FeatureCategory.entries.map { c -> AreaUi(c, stringResource(c.titleRes), rows.filter { it.feature.category == c }.map { it.entry }) },
+            areas = FeatureCategory.entries.map { c -> AreaUi(c, stringResource(c.titleRes), rows.filter { it.feature.category == c && it.place != Place.UNSUPPORTED }.map { it.entry }) },
             sections = listOf(
                 Section(
                     "device", Zone.OTHER, stringResource(R.string.device_title),

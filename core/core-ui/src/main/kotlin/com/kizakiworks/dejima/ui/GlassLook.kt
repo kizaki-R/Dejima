@@ -79,7 +79,7 @@ internal object GlassLook : Look {
     @Composable
     private fun BoxScope.Capsules(top: TopUi) {
         val p = LocalPalette.current
-        StatusShade(p.head, 40.dp)
+        StatusShade(p.head, 64.dp)
         Row(
             Modifier.align(Alignment.TopCenter).padding(top = WindowInsets.safeDrawing.asPaddingValues().calculateTopPadding() + 8.dp).widthIn(max = barWidth(top)).fillMaxWidth().padding(horizontal = 16.dp),
             Arrangement.SpaceBetween, Alignment.CenterVertically,
@@ -111,7 +111,7 @@ internal object GlassLook : Look {
                     )
                 }
                 top.refresh?.let { BusyButton(top.busy, it) }
-                top.settings?.let { RoundButton("look", stringResource(R.string.open_settings), it) }
+                top.settings?.let { RoundButton("settings", stringResource(R.string.open_settings), it) }
             }
             top.action?.let { act ->
                 Box(Modifier.glass(Pill, p.accent.copy(alpha = .86f)).clip(Pill).clickable(enabled = act.enabled, role = Role.Button, onClick = act.run).heightIn(min = 46.dp).padding(horizontal = 20.dp), Alignment.Center) {

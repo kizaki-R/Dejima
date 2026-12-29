@@ -4,12 +4,12 @@
     <string name="health_critical">Problem</string>
     <string name="health_unknown">Could not check</string>
     <string name="health_unsupported">Not available here</string>
-    <string name="health_not_needed">Nothing to do</string>
+    <string name="health_not_needed">No action needed</string>
     <string name="support_verified">Tested on this system</string>
     <string name="support_standard">Standard Android feature</string>
     <string name="support_possible">May work, not tested here</string>
     <string name="support_unsupported">Not available here</string>
-    <string name="support_not_needed">Nothing to do</string>
+    <string name="support_not_needed">No action needed</string>
     <string name="risk_low">Low risk</string>
     <string name="risk_medium">Medium risk</string>
     <string name="risk_high">High risk</string>
@@ -41,7 +41,7 @@
     <string name="unfolded">Expanded</string>
     <string name="folded">Collapsed</string>
     <string name="tone_done">In use</string>
-    <string name="tone_warn">To do</string>
+    <string name="tone_warn">To fix</string>
     <string name="tone_off">Off</string>
     <string name="tone_locked">Locked</string>
     <string name="zone_checks">Basics</string>

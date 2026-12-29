@@ -56,6 +56,7 @@ class FeatureCatalogTest {
         val present: List<String> = listOf("com.brand.voice"),
         val fixedCheck: Boolean = false,
         val undone: Set<String> = emptySet(),
+        override val passkeyWindow: String? = "",
     ) : FeatureContext {
         override val device = DeviceInfo("m", "b", "x", sdk, "f", rom, rom, version, region, 1200)
         override fun selection(key: String) = picks
@@ -304,13 +305,38 @@ class FeatureCatalogTest {
         assertNull(speech.diagnose(Phone("hyperos")))
     }
 
-    @Test fun theGooglePasskeyWindowIsOnlyForMainlandHyperOs() {
-        val way = feature("google_passkey").strategies.single()
-        assertTrue(way.support(Phone("hyperos", RomRegion.CHINA, sdk = 37)).canApply)
-        assertEquals(SupportLevel.NOT_NEEDED, way.support(Phone("hyperos", RomRegion.GLOBAL, sdk = 37)))
-        assertEquals(SupportLevel.UNSUPPORTED, way.support(Phone("hyperos", RomRegion.CHINA, sdk = 34)))
-        assertEquals(SupportLevel.UNSUPPORTED, way.support(Phone("hyperos", RomRegion.CHINA, sdk = 37, installed = { it != Google.GMS })))
-        assertEquals(SupportLevel.UNSUPPORTED, way.support(Phone("coloros", RomRegion.CHINA, sdk = 37)))
+    @Test fun thePasskeyFixIsOnlyForTheWindowOfXiaomi() = runTest {
+        val fix = feature("google_passkey")
+        for (way in fix.strategies) {
+            assertTrue(way.support(Phone("hyperos", RomRegion.CHINA, sdk = 37)).canApply)
+            assertEquals(SupportLevel.NOT_NEEDED, way.support(Phone("hyperos", RomRegion.GLOBAL, sdk = 37)))
+            // Whatever the region says, the system does not use its own window.
+            assertEquals(SupportLevel.NOT_NEEDED, way.support(Phone("hyperos", RomRegion.CHINA, sdk = 37, passkeyWindow = "${Google.GMS}/.Window")))
+            assertEquals(SupportLevel.UNSUPPORTED, way.support(Phone("hyperos", RomRegion.CHINA, sdk = 34)))
+            assertEquals(SupportLevel.UNSUPPORTED, way.support(Phone("hyperos", RomRegion.CHINA, sdk = 37, installed = { it != Google.GMS })))
+            assertEquals(SupportLevel.UNSUPPORTED, way.support(Phone("coloros", RomRegion.CHINA, sdk = 37)))
+        }
+        assertNull(fix.diagnose(Phone("hyperos", RomRegion.CHINA, sdk = 37)))
+        assertEquals(HealthState.UNSUPPORTED, fix.diagnose(Phone("magicos", RomRegion.CHINA, sdk = 36))?.state)
+        assertEquals(R.string.google_passkey_fine, fix.diagnose(Phone("magicos", RomRegion.CHINA, sdk = 36))?.detailRes)
+        assertNull(fix.diagnose(Phone("magicos", RomRegion.CHINA, sdk = 33)))
+        assertEquals(HealthState.NOT_NEEDED, fix.diagnose(Phone("hyperos", RomRegion.GLOBAL, sdk = 37))?.state)
+    }
+
+    @Test fun thePasskeyFixWorksWithoutLsposed() {
+        val fix = feature("google_passkey")
+        assertEquals("hook", StrategySelector.select(fix, Phone("hyperos", RomRegion.CHINA, sdk = 37))?.id)
+        val shizuku = EnvironmentStatus(mode = WorkingMode.BASIC, shizuku = ShizukuState.READY)
+        assertEquals("helper", StrategySelector.select(fix, Phone("hyperos", RomRegion.CHINA, sdk = 37, env = shizuku))?.id)
+    }
+
+    @Test fun stoppedAppsHearNotificationsWithoutLsposedToo() = runTest {
+        val wake = feature("push_wake")
+        assertEquals("hook", StrategySelector.select(wake, Phone("coloros", RomRegion.CHINA, version = "V16.0.0"))?.id)
+        val phone = Phone("hyperos", RomRegion.CHINA, env = EnvironmentStatus(mode = WorkingMode.BASIC, shizuku = ShizukuState.READY))
+        val way = StrategySelector.select(wake, phone)!!
+        assertEquals("watch", way.id)
+        assertTrue(Change(WatchAppCell(WatchList.WAKE, "jp.naver.line.android"), "1") in way.changes(phone))
     }
 
     @Test fun settingsThatTheSystemIgnoresAreNotOffered() = runTest {

@@ -62,7 +62,8 @@ class ModeUi(
     val full: Boolean,
     /** Root, module, LSPosed and everything, in this order. */
     val path: List<Boolean>,
-    val usable: Int,
+    /** Null until the first check has ended. */
+    val usable: Int?,
     val total: Int,
     val change: () -> Unit,
     val changeLabel: String,

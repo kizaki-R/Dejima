@@ -242,6 +242,6 @@ internal fun BoxScope.StatusShade(color: Color, extra: Dp = 14.dp, title: Boolea
     val top = WindowInsets.safeDrawing.asPaddingValues().calculateTopPadding()
     Box(
         Modifier.align(Alignment.TopCenter).fillMaxWidth().height(top + extra)
-            .background(Brush.verticalGradient(0f to color.copy(alpha = .97f), (if (title) .86f else .6f) to color.copy(alpha = if (title) .97f else .8f), 1f to color.copy(alpha = 0f))),
+            .background(Brush.verticalGradient(0f to color, (if (title) .86f else .5f) to if (title) color else color.copy(alpha = .9f), 1f to color.copy(alpha = 0f))),
     )
 }

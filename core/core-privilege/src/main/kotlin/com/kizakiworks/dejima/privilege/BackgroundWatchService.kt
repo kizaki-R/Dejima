@@ -34,11 +34,13 @@ open class BackgroundWatchImpl internal constructor(private val context: Context
     private var openedApps: OpenedApps? = null
     private var traces: DeveloperTraces? = null
     private var handover: AssistantHandover? = null
+    private var stopped: StoppedApps? = null
     private var restorer: Thread? = null
     @Volatile private var developerApps = emptySet<String>()
     @Volatile private var accessibilityApps = emptySet<String>()
     @Volatile private var claim: WatchClaim? = null
     @Volatile private var systemGone = false
+    private var isWakeRefused = false
 
     /** Kept, because nothing is reported for an object that was cleaned up. */
     private val system = runCatching { service("activity").apply { linkToDeath({ onSystemGone() }, 0) } }
@@ -55,6 +57,8 @@ open class BackgroundWatchImpl internal constructor(private val context: Context
         systemGone = true
         log.add("watch", "Android restarted")
         opened?.stop()
+        // The new system knows nothing of it.
+        stopped?.stop()
         restorer?.interrupt()
         val traces = traces?.takeIf { it.isHiding }
         thread(name = "dejima-restart", isDaemon = true) {
@@ -93,14 +97,14 @@ open class BackgroundWatchImpl internal constructor(private val context: Context
     @Synchronized
     override fun configure(
         navigation: Boolean, powerKey: Boolean, connection: Boolean, developerApps: List<String>, accessibilityApps: List<String>,
-        assistants: List<String>, assistantTarget: String, stateFile: String, finished: Long,
+        assistants: List<String>, assistantTarget: String, wakeApps: List<String>, stateFile: String, finished: Long,
     ): String? {
         checkCaller()
         if (systemGone) leave()
         log.repeat(
             "watch",
             "uid ${Process.myUid()}, navigation $navigation, power key $powerKey, connection $connection, " +
-                "hidden from ${developerApps.size} and ${accessibilityApps.size} apps, assistants $assistants",
+                "hidden from ${developerApps.size} and ${accessibilityApps.size} apps, assistants $assistants, waking ${wakeApps.size} apps",
         )
         claim = (claim ?: WatchClaim(File("$stateFile.owner"), "${Process.myPid()}-${SystemClock.elapsedRealtime()}")).also { it.take() }
         if (assistants.isEmpty()) {
@@ -148,6 +152,20 @@ open class BackgroundWatchImpl internal constructor(private val context: Context
             this.connection?.stop()
             this.connection = null
         }
+        if (wakeApps.isEmpty()) {
+            stopped?.forget()
+            stopped = null
+            isWakeRefused = false
+        } else {
+            stopped = stopped ?: runCatching {
+                StoppedApps(context, service("activity"), { StoppedApps.clear(it, { service("package") }, ::run) }, File("$stateFile.stopped"), { isScreenOn() && !isLocked() }) { log.repeat("wake", it) }
+            }.onFailure {
+                Log.w(LogFollower.LOG_TAG, "stopped", it)
+                log.add("wake", "Android refused to tell when apps end: ${it.cause ?: it}")
+            }.getOrNull()
+            stopped?.configure(wakeApps.toSet())
+            isWakeRefused = stopped == null
+        }
         val wanted = developerApps.isNotEmpty() || accessibilityApps.isNotEmpty()
         val hiding = wanted && canPutBackAfterRestart()
         this.developerApps = if (hiding) developerApps.toSet() else emptySet()
@@ -187,7 +205,7 @@ open class BackgroundWatchImpl internal constructor(private val context: Context
     @Synchronized
     override fun isWatching(): Boolean {
         checkCaller()
-        return (listOfNotNull(navigation, homeButton, powerKey, heldKey, connection, opened).map { it.isAlive } + listOfNotNull(handover?.isAlive)).let { all -> all.isNotEmpty() && all.all { it } }
+        return (listOfNotNull(navigation, homeButton, powerKey, heldKey, connection, opened).map { it.isAlive } + listOfNotNull(handover?.isAlive, stopped?.isAlive, false.takeIf { isWakeRefused })).let { all -> all.isNotEmpty() && all.all { it } }
     }
 
     override fun events(): List<String> {
@@ -211,6 +229,7 @@ open class BackgroundWatchImpl internal constructor(private val context: Context
         opened?.stop()
         openedApps?.stop()
         handover?.stop()
+        stopped?.stop()
         restorer?.interrupt()
         pause.restore()
         traces?.restore()

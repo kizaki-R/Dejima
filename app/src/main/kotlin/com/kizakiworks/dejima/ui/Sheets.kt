@@ -28,6 +28,7 @@ import com.kizakiworks.dejima.api.HookAppCell
 import com.kizakiworks.dejima.api.HookFlagCell
 import com.kizakiworks.dejima.api.ModuleComponentCell
 import com.kizakiworks.dejima.api.Risk
+import com.kizakiworks.dejima.api.PasskeyHelperCell
 import com.kizakiworks.dejima.api.SettingListItemCell
 import com.kizakiworks.dejima.api.SupportLevel
 import com.kizakiworks.dejima.api.WatchAppCell
@@ -209,13 +210,15 @@ private fun stepText(step: PlannedStep): Pair<String, Boolean> = when (val cell 
     ) to false
     is HookFlagCell -> stringResource(R.string.step_hook) to false
     is AppFlagCell -> stringResource(R.string.step_app) to false
+    is PasskeyHelperCell -> stringResource(R.string.step_passkey_helper) to false
     is HookAppCell -> cell.pkg to true
     is WatchAppCell -> when (cell.list) {
         WatchList.ASSISTANT -> stringResource(R.string.step_replace, cell.pkg) to false
         WatchList.ASSISTANT_TARGET -> stringResource(R.string.step_open, cell.pkg) to false
-        WatchList.DEVELOPER, WatchList.ACCESSIBILITY -> cell.pkg to true
+        WatchList.DEVELOPER, WatchList.ACCESSIBILITY -> stringResource(R.string.step_watch, cell.pkg) to false
+        WatchList.WAKE -> stringResource(R.string.step_wake, cell.pkg) to false
     }
-    is SettingListItemCell -> "${cell.list.id} + ${cell.item}" to true
+    is SettingListItemCell -> stringResource(R.string.step_no_freeze, cell.item) to false
     else -> step.command.orEmpty() to true
 }
 

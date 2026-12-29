@@ -45,7 +45,7 @@ internal fun statusOf(feature: Feature, state: FeatureState, picked: Int, mode: 
         when (place) {
             Place.ATTENTION -> {
                 add(stringResource(R.string.state_app_missing).takeIf { state.appNeeded != null } ?: if (state.leftOver) stringResource(R.string.state_left_over) else health)
-                state.health.progress?.let { (done, all) -> add(stringResource(R.string.state_progress, done, all)) }
+                if (!state.leftOver) state.health.progress?.let { (done, all) -> add(stringResource(R.string.state_progress, done, all)) }
                 if (state.locked) add(lockText(state.strategy!!.missing, mode))
             }
             Place.APPLIED -> add(
@@ -149,7 +149,7 @@ internal fun modeUi(model: MainViewModel): ModeUi {
         },
         ready = gap == null, full = full,
         path = listOf(env.rootGranted, env.bootModuleActive, Capability.HOOK_SYSTEM in env.capabilities, gap == null && full),
-        usable = features.count { !states.getValue(it.id).let { s -> s.locked || s.pending } }, total = features.size,
+        usable = if (states.values.all { it.pending }) null else features.count { !states.getValue(it.id).let { s -> s.locked || s.pending } }, total = features.size,
         change = { if (gap == null) model.changeMode() else model.showSteps() }, changeLabel = stringResource(R.string.access_change),
     )
 }

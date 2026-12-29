@@ -22,7 +22,9 @@ import com.kizakiworks.dejima.api.PackageStateCell
 import com.kizakiworks.dejima.api.HookAppCell
 import com.kizakiworks.dejima.api.AppFlagCell
 import com.kizakiworks.dejima.api.ModuleComponentCell
+import com.kizakiworks.dejima.api.PasskeyHelperCell
 import com.kizakiworks.dejima.api.SettingListItemCell
+import com.kizakiworks.dejima.prefs.ComponentList
 import com.kizakiworks.dejima.prefs.ListSetting
 import com.kizakiworks.dejima.api.SettingCell
 import com.kizakiworks.dejima.api.SettingsNamespace
@@ -94,6 +96,10 @@ class SystemCellIo @Inject constructor(
         is WatchAppCell -> CellRead.Known("1".takeIf { cell.pkg in appFlags.tasks.apps(cell.list) })
         is SettingListItemCell -> when (val list = read(cell.list)) {
             is CellRead.Known -> CellRead.Known("1".takeIf { cell.item in ListSetting.parse(list.value) })
+            is CellRead.Unknown -> list
+        }
+        is PasskeyHelperCell -> when (val list = read(cell.list)) {
+            is CellRead.Known -> CellRead.Known("1".takeIf { PasskeyHelperSwitch.isOn(context) && ComponentList.contains(list.value, PasskeyHelperSwitch.name(context)) })
             is CellRead.Unknown -> list
         }
         // Another identity cannot look into the folder, and "not found" would pass for "switched off".
@@ -169,6 +175,19 @@ class SystemCellIo @Inject constructor(
             is CellRead.Known -> {
                 val next = if (value == "1") ListSetting.add(list.value, listOf(cell.item)) else ListSetting.remove(list.value, cell.item)
                 if (next == null) null else write(cell.list, next)
+            }
+            is CellRead.Unknown -> list.reason
+        }
+        is PasskeyHelperCell -> when (val list = read(cell.list)) {
+            is CellRead.Known -> {
+                val on = value == "1"
+                val name = PasskeyHelperSwitch.name(context)
+                // The system only accepts a service that is switched on, and drops one that is not.
+                if (on) PasskeyHelperSwitch.set(context, true)
+                val next = if (on) ComponentList.add(list.value, name) else ComponentList.remove(list.value, name)
+                val problem = if (next == list.value) null else write(cell.list, next)
+                PasskeyHelperSwitch.set(context, if (problem == null) on else !on)
+                problem
             }
             is CellRead.Unknown -> list.reason
         }

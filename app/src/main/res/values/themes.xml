@@ -1,11 +1,57 @@
 <resources>
+    <!-- What Android draws before the app does. It has to be the ground of the style that was picked, or the start flashes. -->
     <style name="Theme.Dejima" parent="android:Theme.Material.Light.NoActionBar">
-        <item name="android:windowBackground">@color/window_background</item>
+        <item name="android:windowBackground">@color/ground_glass_light</item>
     </style>
+    <style name="Theme.Dejima.Glass.Dark" parent="android:Theme.Material.NoActionBar">
+        <item name="android:windowBackground">@color/ground_glass_dark</item>
+    </style>
+    <style name="Theme.Dejima.Glass.System" parent="Theme.Dejima.Base">
+        <item name="android:windowBackground">@color/ground_glass</item>
+    </style>
+    <style name="Theme.Dejima.List.Light" parent="android:Theme.Material.Light.NoActionBar">
+        <item name="android:windowBackground">@color/ground_list_light</item>
+    </style>
+    <style name="Theme.Dejima.List.Dark" parent="android:Theme.Material.NoActionBar">
+        <item name="android:windowBackground">@color/ground_list_dark</item>
+    </style>
+    <style name="Theme.Dejima.List.System" parent="Theme.Dejima.Base">
+        <item name="android:windowBackground">@color/ground_list</item>
+    </style>
+    <style name="Theme.Dejima.Instrument.Light" parent="android:Theme.Material.Light.NoActionBar">
+        <item name="android:windowBackground">@color/ground_instrument_light</item>
+    </style>
+    <style name="Theme.Dejima.Instrument.Dark" parent="android:Theme.Material.NoActionBar">
+        <item name="android:windowBackground">@color/ground_instrument_dark</item>
+    </style>
+    <style name="Theme.Dejima.Instrument.System" parent="Theme.Dejima.Base">
+        <item name="android:windowBackground">@color/ground_instrument</item>
+    </style>
+    <style name="Theme.Dejima.Blocks.Light" parent="android:Theme.Material.Light.NoActionBar">
+        <item name="android:windowBackground">@color/ground_blocks_light</item>
+    </style>
+    <style name="Theme.Dejima.Blocks.Dark" parent="android:Theme.Material.NoActionBar">
+        <item name="android:windowBackground">@color/ground_blocks_dark</item>
+    </style>
+    <style name="Theme.Dejima.Blocks.System" parent="Theme.Dejima.Base">
+        <item name="android:windowBackground">@color/ground_blocks</item>
+    </style>
+    <style name="Theme.Dejima.Base" parent="android:Theme.Material.Light.NoActionBar" />
     <style name="Theme.Dejima.Invisible" parent="android:Theme.Translucent.NoTitleBar">
         <item name="android:windowAnimationStyle">@null</item>
         <item name="android:windowIsFloating">true</item>
         <item name="android:backgroundDimEnabled">false</item>
     </style>
-    <color name="window_background">#F4F7F9</color>
+    <color name="ground_glass_light">#A6DCE1</color>
+    <color name="ground_glass_dark">#0B3747</color>
+    <color name="ground_glass">@color/ground_glass_light</color>
+    <color name="ground_list_light">#EEF2F4</color>
+    <color name="ground_list_dark">#0B1216</color>
+    <color name="ground_list">@color/ground_list_light</color>
+    <color name="ground_instrument_light">#CDD2CF</color>
+    <color name="ground_instrument_dark">#1F221F</color>
+    <color name="ground_instrument">@color/ground_instrument_light</color>
+    <color name="ground_blocks_light">#F5F8F7</color>
+    <color name="ground_blocks_dark">#0F1718</color>
+    <color name="ground_blocks">@color/ground_blocks_light</color>
 </resources>

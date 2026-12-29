@@ -364,7 +364,7 @@ private fun Dot(on: Boolean) {
 
 /** A line that is ticked or not. */
 @Composable
-fun CheckLine(title: String, subtitle: String?, checked: Boolean, enabled: Boolean = true, trailing: String? = null, onChange: (Boolean) -> Unit) {
+fun CheckLine(title: String, subtitle: String?, checked: Boolean, enabled: Boolean = true, trailing: String? = null, careful: Boolean = false, onChange: (Boolean) -> Unit) {
     val p = LocalPalette.current
     Row(
         Modifier.fillMaxWidth().toggleable(checked, enabled = enabled, role = Role.Checkbox, onValueChange = onChange).alpha(if (enabled) 1f else .5f)
@@ -379,7 +379,7 @@ fun CheckLine(title: String, subtitle: String?, checked: Boolean, enabled: Boole
             Label(title, size = 16.sp, weight = FontWeight.Medium)
             subtitle?.let { Label(it, size = 13.sp, color = p.sub, mono = true) }
         }
-        trailing?.let { Label(it, size = 13.sp, color = p.warn, weight = FontWeight.SemiBold) }
+        trailing?.let { Label(it, size = 13.sp, color = if (careful) p.warn else p.sub, weight = FontWeight.SemiBold) }
     }
 }
 

@@ -3,7 +3,7 @@
     <string name="health_warning">需要注意</string>
     <string name="health_critical">有問題</string>
     <string name="health_unknown">無法檢查</string>
-    <string name="health_unsupported">此系統不支援</string>
+    <string name="health_unsupported">不適用於此系統</string>
     <string name="health_not_needed">不需要處理</string>
     <string name="support_verified">已在此系統實測</string>
     <string name="support_standard">Android 標準機制</string>
@@ -14,8 +14,8 @@
     <string name="risk_medium">中風險</string>
     <string name="risk_high">高風險</string>
     <string name="cap_shell">需 Shizuku</string>
-    <string name="cap_root">需 ROOT</string>
-    <string name="cap_boot_module">需 ROOT 模組</string>
+    <string name="cap_root">需 Root</string>
+    <string name="cap_boot_module">需 Root 模組</string>
     <string name="cap_hook">需 LSPosed</string>
     <string name="style_glass">海洋</string>
     <string name="style_list">簡約</string>
@@ -41,7 +41,7 @@
     <string name="unfolded">已展開</string>
     <string name="folded">已收合</string>
     <string name="tone_done">已套用</string>
-    <string name="tone_warn">注意</string>
+    <string name="tone_warn">待處理</string>
     <string name="tone_off">未開啟</string>
     <string name="tone_locked">未解鎖</string>
     <string name="zone_checks">基本項目</string>

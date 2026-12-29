@@ -11,6 +11,7 @@ import androidx.compose.foundation.layout.BoxScope
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.asPaddingValues
@@ -71,7 +72,7 @@ internal object ListLook : Look {
             Box(Modifier.weight(1f))
             InColor(p.link) {
                 top.refresh?.let { BusyButton(top.busy, it) }
-                top.settings?.let { RoundButton("look", stringResource(R.string.open_settings), it) }
+                top.settings?.let { RoundButton("settings", stringResource(R.string.open_settings), it) }
                 top.action?.let { LookButton(it.label, it.run, kind = ButtonKind.MAIN, enabled = it.enabled) }
             }
         }
@@ -120,7 +121,7 @@ internal object ListLook : Look {
             val p = LocalPalette.current
             Column(Modifier.padding(horizontal = 16.dp).padding(bottom = 2.dp), Arrangement.spacedBy(9.dp)) {
                 Row(Modifier.fillMaxWidth(), Arrangement.spacedBy(4.dp)) { ui.entries.sortedBy { order(it.tone) }.forEach { Bar(it.tone, Modifier.weight(1f)) } }
-                Row(horizontalArrangement = Arrangement.spacedBy(14.dp)) {
+                FlowRow(horizontalArrangement = Arrangement.spacedBy(14.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
                     Counts(ui.entries).forEach { (tone, text) ->
                         Row(horizontalArrangement = Arrangement.spacedBy(5.dp), verticalAlignment = Alignment.CenterVertically) {
                             Bar(tone, Modifier.size(8.dp))

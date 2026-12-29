@@ -62,6 +62,8 @@ interface FeatureContext {
 
     /** The system brings its own addresses for the connection check, and Android then ignores the ones in its settings. */
     val fixedConnectivityCheck: Boolean
+    /** The window for picking passkeys that the phone maker has named. Empty for none, null when that is not known. */
+    val passkeyWindow: String?
     /** The keyboards inside an app, in the form Android uses to name them. */
     fun keyboards(pkg: String): List<String>
     /** The brand's own assistants that are installed and switched on. */

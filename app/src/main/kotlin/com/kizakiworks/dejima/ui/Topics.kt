@@ -166,7 +166,7 @@ private fun Module(model: MainViewModel) {
     val status by model.rootModule.status.collectAsStateWithLifecycle()
     val busy by model.busy.collectAsStateWithLifecycle()
     BodyText(stringResource(R.string.module_text))
-    env.rootProvider?.let { Facts(listOf(Fact("ROOT", it.displayName))) }
+    env.rootProvider?.let { Facts(listOf(Fact("Root", it.displayName))) }
     if (Capability.ROOT in env.capabilities) {
         val fresh = (status?.state ?: ModuleState.NOT_INSTALLED) == ModuleState.NOT_INSTALLED
         LookButton(stringResource(if (fresh) R.string.module_install else R.string.module_reinstall), model::installModule, enabled = !busy)

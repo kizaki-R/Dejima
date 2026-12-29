@@ -289,6 +289,7 @@ internal fun PickerPage(model: MainViewModel, feature: Feature) {
                             app.usesPush -> stringResource(R.string.picker_push)
                             else -> null
                         },
+                        careful = app.level == DisableLevel.CAREFUL,
                     ) { picked = if (it) picked + app.pkg else picked - app.pkg }
                 }
             }

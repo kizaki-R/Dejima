@@ -16,6 +16,8 @@ import com.kizakiworks.dejima.api.Risk
 import com.kizakiworks.dejima.api.SettingListItemCell
 import com.kizakiworks.dejima.api.StandbyBucketCell
 import com.kizakiworks.dejima.api.SupportLevel
+import com.kizakiworks.dejima.api.WatchAppCell
+import com.kizakiworks.dejima.api.WatchList
 import com.kizakiworks.dejima.prefs.HookContract
 import com.kizakiworks.dejima.prefs.HookFlags
 import com.kizakiworks.dejima.prefs.ListSetting
@@ -70,6 +72,13 @@ internal fun pushFeatures(): List<Feature> = listOf(
                 "hook", R.string.way_hook, setOf(Capability.HOOK_SYSTEM), Risk.MEDIUM,
                 support = ::triedOnAll,
             ) { ctx -> hookApps(ctx) + Change(HookFlagCell(HookFlags.PUSH_WAKE), "1") },
+            Way(
+                // The hook comes first, because it also gets past the brand's own list of apps that may start.
+                "watch", R.string.way_watch, setOf(Capability.SHELL), Risk.MEDIUM, support = ::wakeSupport, warningRes = R.string.push_wake_watch,
+            ) { ctx ->
+                val apps = ctx.selection(PUSH_APPS).sorted()
+                apps.flatMap { autostart(ctx, it) } + apps.map { Change(WatchAppCell(WatchList.WAKE, it), "1") } + comesBack(ctx)
+            },
         ),
     ),
     Definition(
@@ -114,6 +123,12 @@ private fun nightSwitches(ctx: FeatureContext): List<Change> = when (ctx.device.
 private fun nightSupport(ctx: FeatureContext) =
     if (ctx.seenOnMagicOs11() || ctx.seenOnHyperOs4() || ctx.seenOnColorOs16()) SupportLevel.VERIFIED
     else ctx.brandSupport("coloros", "hyperos", "magicos")
+
+private fun wakeSupport(ctx: FeatureContext) = when {
+    !ctx.isInstalled(Google.GMS) -> SupportLevel.UNSUPPORTED
+    ctx.seenOnHyperOs4() || ctx.seenOnColorOs16() -> SupportLevel.VERIFIED
+    else -> SupportLevel.STANDARD
+}
 
 private fun googleInstalled(ctx: FeatureContext) =
     if (ctx.isInstalled(Google.GMS)) SupportLevel.STANDARD else SupportLevel.UNSUPPORTED

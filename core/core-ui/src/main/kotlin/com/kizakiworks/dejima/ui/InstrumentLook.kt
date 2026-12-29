@@ -13,6 +13,7 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.asPaddingValues
@@ -103,7 +104,7 @@ internal object InstrumentLook : Look {
                     }
                 }
                 top.refresh?.let { BusyButton(top.busy, it) }
-                top.settings?.let { RoundButton("look", stringResource(R.string.open_settings), it) }
+                top.settings?.let { RoundButton("settings", stringResource(R.string.open_settings), it) }
                 top.action?.let { LookButton(it.label, it.run, Modifier.padding(end = 12.dp), ButtonKind.MAIN, it.enabled) }
             }
             top.mode?.let { mode ->
@@ -125,7 +126,7 @@ internal object InstrumentLook : Look {
     @Composable
     private fun Way(mode: ModeUi, width: Dp) {
         val p = LocalPalette.current
-        val names = listOf(stringResource(R.string.mode_basic), "ROOT", stringResource(R.string.way_module), "LSPosed", stringResource(R.string.way_ready))
+        val names = listOf(stringResource(R.string.mode_basic), "Root", stringResource(R.string.way_module), "LSPosed", stringResource(R.string.way_ready))
         val lit = listOf(mode.ready || mode.path.any { it }) + mode.path
         val live = if (p.dark) p.goodMark else p.good
         Column(Modifier.widthIn(max = width).padding(horizontal = 16.dp).padding(bottom = 8.dp).clearAndSetSemantics {}) {
@@ -234,7 +235,7 @@ internal object InstrumentLook : Look {
 
     override fun LazyListScope.tab(ui: TabUi) {
         item("counts") {
-            Row(Modifier.padding(top = 13.dp), Arrangement.spacedBy(16.dp)) {
+            FlowRow(Modifier.padding(top = 13.dp), Arrangement.spacedBy(16.dp), Arrangement.spacedBy(4.dp)) {
                 Counts(ui.entries).forEach { (tone, text) ->
                     Row(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically) {
                         Lamp(tone)

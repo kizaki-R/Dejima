@@ -5,4 +5,5 @@
     <string name="remind_channel">Start Shizuku</string>
     <string name="remind_notice_title">Shizuku is not running</string>
     <string name="remind_notice_text">The background features of Dejima are paused. Start Shizuku to go on.</string>
+    <string name="passkey_helper">Dejima (no passkeys)</string>
 </resources>

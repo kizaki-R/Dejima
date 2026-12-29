@@ -1,6 +1,7 @@
 <resources>
-    <style name="Theme.Dejima" parent="android:Theme.Material.NoActionBar">
-        <item name="android:windowBackground">@color/window_background</item>
-    </style>
-    <color name="window_background">#0E1417</color>
+    <style name="Theme.Dejima.Base" parent="android:Theme.Material.NoActionBar" />
+    <color name="ground_glass">@color/ground_glass_dark</color>
+    <color name="ground_list">@color/ground_list_dark</color>
+    <color name="ground_instrument">@color/ground_instrument_dark</color>
+    <color name="ground_blocks">@color/ground_blocks_dark</color>
 </resources>
