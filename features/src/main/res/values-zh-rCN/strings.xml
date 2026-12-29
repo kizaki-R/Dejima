@@ -62,6 +62,8 @@
     <string name="google_tts_title">使用 Google 语音输出</string>
     <string name="google_tts_text">将 Google 设为朗读文字的语音引擎。</string>
     <string name="google_tts_missing">缺少 Google 的“语音识别和语音合成”App，它和 Google App 是分开的。从 Play 商店安装后即可使用。</string>
+    <string name="google_passkey_title">通行密钥改用 Google 窗口</string>
+    <string name="google_passkey_text">国行 HyperOS 用小米自己的窗口选择通行密钥（Passkey），有些 App 登录时会一闪就关。此功能改用 Google 的窗口，与国际版相同。</string>
     <string name="system_shizuku_title">开机自动启动 Shizuku</string>
     <string name="system_shizuku_text">每次开机后自动启动 Shizuku，所有使用它的 App 都能受益。</string>
     <string name="system_shizuku_warning">Shizuku 会以 ROOT 身份运行，因此你在 Shizuku 中授权的每个 App 都等于取得 ROOT。更新 Shizuku 后请打开一次 Dejima。</string>

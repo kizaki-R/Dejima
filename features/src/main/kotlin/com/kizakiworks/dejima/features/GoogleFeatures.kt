@@ -18,6 +18,7 @@ import com.kizakiworks.dejima.api.OptionSpec
 import com.kizakiworks.dejima.api.PackageStateCell
 import com.kizakiworks.dejima.api.Risk
 import com.kizakiworks.dejima.api.RoleCell
+import com.kizakiworks.dejima.api.RomRegion
 import com.kizakiworks.dejima.api.SupportLevel
 import com.kizakiworks.dejima.api.WatchAppCell
 import com.kizakiworks.dejima.api.WatchList
@@ -272,7 +273,24 @@ internal fun googleFeatures(): List<Feature> = listOf(
             },
         ) { listOf(Change(secure("tts_default_synth"), Google.TTS)) },
     ),
+    Definition(
+        "google_passkey", GOOGLE, R.string.google_passkey_title, R.string.google_passkey_text,
+        strategies = listOf(
+            Way("hook", R.string.way_hook, setOf(Capability.HOOK_SYSTEM), Risk.MEDIUM, support = ::passkeySupport) {
+                listOf(Change(HookFlagCell(HookFlags.GOOGLE_PASSKEY), "1"))
+            },
+        ),
+    ),
 )
+
+/** The other brands show a window of their own as well, but only the one of HyperOS is known to fail. */
+private fun passkeySupport(ctx: FeatureContext) = when {
+    // A phone maker can name the window since Android 15.
+    ctx.device.romId != "hyperos" || ctx.device.sdk < 35 || !ctx.hasService(Google.PASSKEYS) -> SupportLevel.UNSUPPORTED
+    ctx.device.region == RomRegion.GLOBAL -> SupportLevel.NOT_NEEDED
+    ctx.seenOnHyperOs4() -> SupportLevel.VERIFIED
+    else -> SupportLevel.POSSIBLE
+}
 
 private fun brandOff(ctx: FeatureContext) = ctx.installedAssistants.sorted().map { Change(PackageStateCell(it), "disabled") }
 

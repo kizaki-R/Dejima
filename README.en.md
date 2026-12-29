@@ -64,6 +64,7 @@ With Shizuku, some brands need one more switch in the developer options:
 | Open Gemini, ChatGPT or another assistant when the brand's own is called | ✓ | ✓ | |
 | Switch off the brand's own assistant (XiaoAi, Breeno, YOYO and others) | ✓⁵ | ✓ | |
 | Google text to speech | ✓ | ✓ | |
+| Google's window for picking passkeys (Xiaomi) | | | ✓ |
 | Switch off preinstalled apps | ✓³ | ✓ | |
 | Start Shizuku after every restart | | ✓ | |
 | Hide developer options or accessibility services from chosen apps | ✓⁴ | ✓⁴ | ✓ |
@@ -90,7 +91,7 @@ Each feature is marked “Tested on this system”, “Standard Android feature�
 | realme GT6 | realme UI 7.0 (ColorOS family, Android 16) |
 | OnePlus Ace 5 Ultra | ColorOS 16 (Android 16) |
 
-Google as the assistant, holding the power key or the navigation bar, and hiding developer options and developer notices worked on all four. Removing the mainland marker was confirmed on all four, and Quick Share came back on the OnePlus and realme phones; sending a file has not been tested yet. Letting notifications start apps was confirmed on the HONOR, REDMI and realme phones. Letting chosen apps run in the background and replacing the brand's assistant were only seen to work on the REDMI phone. Switching off the brand's assistant was confirmed in Root mode on the HONOR, REDMI and realme phones.
+Google as the assistant, holding the power key or the navigation bar, and hiding developer options and developer notices worked on all four. Removing the mainland marker was confirmed on all four, and Quick Share came back on the OnePlus and realme phones; sending a file has not been tested yet. Letting notifications start apps was confirmed on the HONOR, REDMI and realme phones. Letting chosen apps run in the background and replacing the brand's assistant were only seen to work on the REDMI phone. Switching off the brand's assistant was confirmed in Root mode on the HONOR, REDMI and realme phones. With Google's passkey window, signing in to Discord on the REDMI phone no longer closes at once, and the saved passkey is found.
 
 The HONOR, REDMI and realme phones used to turn Wi-Fi off at night. With “Stay online overnight” each stayed connected for 11 hours, in one night of testing. The OnePlus phone did not turn it off to begin with.
 
@@ -111,7 +112,7 @@ Most of these tests used development builds, and the release is built from the s
 
 | System | Recognised | Brand specific changes |
 |---|:-:|---|
-| Xiaomi HyperOS | ✓ | Autostart, protection from freezing, delivery of notifications, Wi-Fi overnight, power key, navigation bar |
+| Xiaomi HyperOS | ✓ | Autostart, protection from freezing, delivery of notifications, Wi-Fi overnight, power key, navigation bar, passkeys |
 | OPPO, OnePlus, realme (ColorOS and relatives) | ✓ | Protection from freezing, delivery of notifications, Wi-Fi overnight, power key, navigation bar |
 | HONOR MagicOS | ✓ | Protection from freezing, delivery of notifications, Wi-Fi overnight, assistant, power key, navigation bar |
 | vivo OriginOS | ✓ | Power key (not tested) |

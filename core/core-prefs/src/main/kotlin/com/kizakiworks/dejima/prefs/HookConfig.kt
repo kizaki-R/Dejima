@@ -25,8 +25,9 @@ object HookFlags {
     const val POWER_KEY_ASSISTANT = "power_key_assistant"
     const val KEEP_ASSISTANT = "keep_assistant"
     const val NAVIGATION_SEARCH = "navigation_search"
+    const val GOOGLE_PASSKEY = "google_passkey"
 
-    val ALL = setOf(PUSH_WAKE, PUSH_UNFREEZE, REMOVE_CN_MARKER, HIDE_DEVELOPER, POWER_KEY_ASSISTANT, KEEP_ASSISTANT, NAVIGATION_SEARCH)
+    val ALL = setOf(PUSH_WAKE, PUSH_UNFREEZE, REMOVE_CN_MARKER, HIDE_DEVELOPER, POWER_KEY_ASSISTANT, KEEP_ASSISTANT, NAVIGATION_SEARCH, GOOGLE_PASSKEY)
 }
 
 /** The full configuration, published as one JSON value so a hook never sees a half written state. */
@@ -91,6 +92,12 @@ data class HookStatus(
     val hits: Map<String, Long> = emptyMap(),
     val notes: List<String> = emptyList(),
 ) {
+    /**
+     * After an update the system runs the old module until the next restart, and that one has never heard of a new
+     * switch. The one for the navigation bar lives in another process and is not reported here.
+     */
+    fun isTooOldFor(flag: String) = flag != HookFlags.NAVIGATION_SEARCH && flag !in hooks
+
     companion object {
         private val json = Json { ignoreUnknownKeys = true }
         fun encode(status: HookStatus): String = json.encodeToString(serializer(), status)

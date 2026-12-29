@@ -109,5 +109,6 @@ internal object Google {
         "$APP/com.google.android.voicesearch.serviceapi.GoogleRecognitionService",
     )
     const val KEYBOARD = "com.google.android.inputmethod.latin/com.android.inputmethod.latin.LatinIME"
+    const val PASSKEYS = "$GMS/com.google.android.gms.auth.api.credentials.credman.service.PasswordAndPasskeyService"
     const val CN_MARKER = "cn.google.services"
 }

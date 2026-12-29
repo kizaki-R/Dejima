@@ -201,6 +201,7 @@ private fun hookName(flag: String): String = when (flag) {
     HookFlags.HIDE_DEVELOPER -> stringResource(FeatureR.string.system_developer_title)
     HookFlags.POWER_KEY_ASSISTANT -> stringResource(FeatureR.string.google_power_title)
     HookFlags.NAVIGATION_SEARCH -> stringResource(FeatureR.string.google_navigation_title)
+    HookFlags.GOOGLE_PASSKEY -> stringResource(FeatureR.string.google_passkey_title)
     else -> flag
 }
 

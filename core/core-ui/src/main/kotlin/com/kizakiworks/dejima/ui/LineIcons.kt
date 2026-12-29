@@ -46,6 +46,7 @@ object LineIcons {
         "google_handover" to "M5 9h13.5l-3.5-3.5 M19 15H5.5l3.5 3.5",
         "google_brand_off" to "M9.5 8V6a2.5 2.5 0 0 1 5 0v5.5 M9.5 11a2.5 2.5 0 0 0 3.5 2.3 M6.5 11a5.5 5.5 0 0 0 9 4.2 M12 16.5v4 M4 4l16 16",
         "google_tts" to "M4.5 10v4h3l4.5 4V6l-4.5 4z M15.5 9.5a3.5 3.5 0 0 1 0 5 M18 7a7 7 0 0 1 0 10",
+        "google_passkey" to "M8 8.5a3.5 3.5 0 1 0 0 7a3.5 3.5 0 1 0 0-7 M11.5 12H20v3 M16.5 12v2.5",
         "system_hide_developer" to "M8.5 7.5L4 12l4.5 4.5 M15.5 7.5L20 12l-4.5 4.5 M13.3 5.5l-2.6 13",
         "system_hide_accessibility" to "M12 3.5a1.7 1.7 0 1 0 0 3.4a1.7 1.7 0 1 0 0-3.4 M5 9.2c4.5 1 9.5 1 14 0 M12 10v4.5l-3 6 M12 14.5l3 6",
         "system_debloat" to "M5 5h5.5v5.5H5z M13.5 5H19v5.5h-5.5z M5 13.5h5.5V19H5z M13.5 16.3H19",

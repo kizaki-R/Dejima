@@ -70,6 +70,13 @@ class HookTargetsTest {
 
     @Test fun assistantGuardExists() = assertTrue(install(AssistantGuardHook(Callers())).isNotEmpty())
 
+    @Test fun passkeyWindowExists() {
+        assumeTrue("before Android 15", Build.VERSION.SDK_INT >= 35)
+        val found = install(PasskeyHook())
+        assertTrue("$found", found.any { "getOemOverrideComponentName" in it })
+        assertEquals("$found", 3, found.count { "initiateProviderSession" in it })
+    }
+
     /** Both ways to open the assistant look their method up by name, so there must be exactly one of each. */
     @Test fun voiceSessionsCanBeOpened() {
         val methods = Class.forName("com.android.internal.app.IVoiceInteractionManagerService").methods

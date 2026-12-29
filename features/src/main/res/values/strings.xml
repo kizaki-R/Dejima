@@ -62,6 +62,8 @@
     <string name="google_tts_title">Use Google speech output</string>
     <string name="google_tts_text">Sets Google as the voice for reading text aloud.</string>
     <string name="google_tts_missing">The app “Speech Recognition &amp; Synthesis” by Google is missing. It is not part of the Google app. Install it from the Play Store to use this.</string>
+    <string name="google_passkey_title">Use Google\'s passkey window</string>
+    <string name="google_passkey_text">Mainland HyperOS lets you pick passkeys in a window of its own, which closes by itself when some apps sign you in. This opens Google\'s window instead, as the international version does.</string>
     <string name="system_shizuku_title">Start Shizuku automatically</string>
     <string name="system_shizuku_text">Starts Shizuku after every restart, for all apps that use it.</string>
     <string name="system_shizuku_warning">Shizuku then runs with root, so every app you allow in Shizuku gets root as well. Open Dejima once after updating Shizuku.</string>

@@ -304,6 +304,15 @@ class FeatureCatalogTest {
         assertNull(speech.diagnose(Phone("hyperos")))
     }
 
+    @Test fun theGooglePasskeyWindowIsOnlyForMainlandHyperOs() {
+        val way = feature("google_passkey").strategies.single()
+        assertTrue(way.support(Phone("hyperos", RomRegion.CHINA, sdk = 37)).canApply)
+        assertEquals(SupportLevel.NOT_NEEDED, way.support(Phone("hyperos", RomRegion.GLOBAL, sdk = 37)))
+        assertEquals(SupportLevel.UNSUPPORTED, way.support(Phone("hyperos", RomRegion.CHINA, sdk = 34)))
+        assertEquals(SupportLevel.UNSUPPORTED, way.support(Phone("hyperos", RomRegion.CHINA, sdk = 37, installed = { it != Google.GMS })))
+        assertEquals(SupportLevel.UNSUPPORTED, way.support(Phone("coloros", RomRegion.CHINA, sdk = 37)))
+    }
+
     @Test fun settingsThatTheSystemIgnoresAreNotOffered() = runTest {
         val check = feature("tool_connectivity")
         val fixed = Phone("hyperos", fixedCheck = true)

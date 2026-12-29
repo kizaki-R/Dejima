@@ -12,6 +12,7 @@ import com.kizakiworks.dejima.api.Feature
 import com.kizakiworks.dejima.api.FeatureContext
 import com.kizakiworks.dejima.api.Health
 import com.kizakiworks.dejima.api.HealthState
+import com.kizakiworks.dejima.api.HookFlagCell
 import com.kizakiworks.dejima.api.ModuleComponentCell
 import com.kizakiworks.dejima.api.PackageStateCell
 import com.kizakiworks.dejima.api.Risk
@@ -20,6 +21,7 @@ import com.kizakiworks.dejima.api.SettingListItemCell
 import com.kizakiworks.dejima.api.Strategy
 import com.kizakiworks.dejima.api.StrategySelector
 import com.kizakiworks.dejima.api.SupportLevel
+import com.kizakiworks.dejima.prefs.HookStatus
 import com.kizakiworks.dejima.rootmodule.GoogleConfig
 import com.kizakiworks.dejima.safety.ApplyReport
 import com.kizakiworks.dejima.safety.ChangeEngine
@@ -132,6 +134,9 @@ data class Plan(val featureId: String, val strategy: StrategyInfo, val steps: Li
 /** Zero means that the number of starts is not known. */
 internal fun appliedSinceStart(entries: List<SnapshotEntry>, boot: Int) = boot > 0 && entries.any { it.boot == boot }
 
+internal fun awaitsNewModule(entries: List<SnapshotEntry>, loaded: HookStatus?) =
+    loaded != null && entries.any { (it.cell as? HookFlagCell)?.let { cell -> loaded.isTooOldFor(cell.flag) } == true }
+
 @Singleton
 class FeatureRuntime @Inject constructor(
     val features: List<@JvmSuppressWildcards Feature>,
@@ -194,7 +199,8 @@ class FeatureRuntime @Inject constructor(
             health = health, strategy = shown?.let(::describe),
             alternatives = StrategySelector.usable(feature, context).map(::describe), applied = applied, needsSelection = needsSelection,
             // Read from what was saved, because Android may end the app long before the user restarts the phone.
-            rebootPending = feature.strategies.any { it.needsReboot } && appliedSinceStart(entries, devices.bootCount),
+            rebootPending = feature.strategies.any { it.needsReboot } && appliedSinceStart(entries, devices.bootCount) ||
+                awaitsNewModule(entries, environment.hookStatus.value),
             leftOver = applied && usable != null && leftOver(feature.id, usable.changes(context)).isNotEmpty(),
         )
     }
