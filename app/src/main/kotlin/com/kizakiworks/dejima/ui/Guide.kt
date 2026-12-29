@@ -69,7 +69,7 @@ internal fun Context.openPlayStore(pkg: String) {
 private fun Context.openShizuku() = runCatching { startActivity(packageManager.getLaunchIntentForPackage(ShizukuConnection.MANAGER_PACKAGE)) }
 
 /** Scrolls to [row] where the settings app of the brand allows it. */
-private fun Context.openDeveloperOptions(row: String) = runCatching {
+internal fun Context.openDeveloperOptions(row: String) = runCatching {
     startActivity(
         Intent(Settings.ACTION_APPLICATION_DEVELOPMENT_SETTINGS).putExtra(":settings:fragment_args_key", row)
             .putExtra(":settings:show_fragment_args", Bundle().apply { putString(":settings:fragment_args_key", row) }),
@@ -112,6 +112,7 @@ internal fun SetupPage(model: MainViewModel, padding: PaddingValues) {
                         "later", Zone.OTHER, stringResource(R.string.guide_later),
                         listOf(
                             Entry("start", stringResource(R.string.guide_later_start), stringResource(R.string.guide_later_start_text), Tone.OFF, "refresh"),
+                            Entry("wireless", stringResource(R.string.guide_later_wireless), stringResource(R.string.guide_later_wireless_text), Tone.OFF, "refresh"),
                             Entry("stay", stringResource(R.string.guide_later_stay), stringResource(R.string.guide_later_stay_text), Tone.OFF, "check"),
                         ),
                     ),

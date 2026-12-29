@@ -1,6 +1,8 @@
 package com.kizakiworks.dejima.api
 
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertTrue
+import org.junit.Assert.assertFalse
 import org.junit.Test
 
 class EnvironmentTest {
@@ -27,5 +29,15 @@ class EnvironmentTest {
     @Test fun connectedManagerAloneIsNotAWorkingHook() {
         val env = all.copy(mode = WorkingMode.FULL, systemHookLoaded = false)
         assertEquals(false, Capability.HOOK_SYSTEM in env.capabilities)
+    }
+
+    @Test fun shizukuNeedsUsbDebuggingToOutliveWirelessDebugging() {
+        val phone = EnvironmentStatus(mode = WorkingMode.BASIC, shizuku = ShizukuState.READY, shizukuUid = 2000, usbDebugging = false)
+        assertTrue(phone.shizukuEndsWithWireless)
+        assertFalse(phone.copy(usbDebugging = true).shizukuEndsWithWireless)
+        // Better silent than wrong.
+        assertFalse(phone.copy(usbDebugging = null).shizukuEndsWithWireless)
+        assertFalse(phone.copy(shizukuUid = 0).shizukuEndsWithWireless)
+        assertFalse(phone.copy(shizuku = ShizukuState.NOT_RUNNING).shizukuEndsWithWireless)
     }
 }

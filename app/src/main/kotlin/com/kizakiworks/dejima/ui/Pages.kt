@@ -3,6 +3,7 @@ package com.kizakiworks.dejima.ui
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -18,6 +19,8 @@ import com.kizakiworks.dejima.features.SafeFix
 @Composable
 internal fun CheckupPage(model: MainViewModel, rows: List<Item>, padding: PaddingValues) {
     val busy by model.busy.collectAsStateWithLifecycle()
+    val ends by model.shizukuEnds.collectAsStateWithLifecycle()
+    val context = LocalContext.current
     val checks = rows.filter { it.feature.partOfCheckup }
     val issues = checks.count { it.place == Place.ATTENTION }
     val fixable = rows.count { SafeFix.includes(it.feature, it.state) }
@@ -36,6 +39,7 @@ internal fun CheckupPage(model: MainViewModel, rows: List<Item>, padding: Paddin
                 else -> stringResource(R.string.checkup_good)
             },
             notes = buildList {
+                if (ends) add(stringResource(R.string.checkup_usb))
                 if (fixable > 0) add(stringResource(R.string.checkup_fixable, fixable))
                 if (stuck > 0) add(stringResource(if (mode.full) R.string.checkup_locked else R.string.checkup_needs_full, stuck))
             },
@@ -43,6 +47,7 @@ internal fun CheckupPage(model: MainViewModel, rows: List<Item>, padding: Paddin
             checks = checks.map { it.entry },
             main = when {
                 fixable > 0 -> Act(stringResource(R.string.fix_action), !busy, model::previewFix)
+                ends -> Act(stringResource(R.string.checkup_usb_open), !busy) { context.openDeveloperOptions("enable_adb") }
                 !mode.ready && !busy -> Act(stringResource(R.string.access_finish), run = mode.change)
                 else -> null
             },

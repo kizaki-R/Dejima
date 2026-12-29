@@ -75,7 +75,7 @@ With Shizuku, some brands need one more switch in the developer options:
 ² HONOR only.<br>
 ³ HyperOS 4 refuses to disable preinstalled apps through Shizuku, so they are frozen instead.<br>
 ⁴ Without LSPosed they are switched off for the whole phone while such an app is in use, and come back once the screen is off.<br>
-⁵ Xiaomi phones need the Root mode. On other brands the Shizuku mode has not been fully tested yet.
+⁵ Xiaomi phones need the Root mode. In Shizuku mode, only a realme GT7 Pro user has reported it working so far; HONOR and other brands are untested.
 
 Each feature is marked “Tested on this system”, “Standard Android feature”, “May work, not tested here” or “Not available here”.
 
@@ -105,6 +105,7 @@ Most of these tests used development builds, and the release is built from the s
 | OPPO Find X6 Pro | ColorOS 17 (Android 17) | Assistant, power key, Circle to Search with the home button, hiding accessibility services |
 | HONOR WIN | MagicOS 11 (Android 17) | Circle to Search with the home button |
 | realme GT5 | realme UI 4.0 (Android 13) | Assistant, power key, Circle to Search with the navigation bar and the home button |
+| realme GT7 Pro | realme UI 6.0 (Android 15) | Assistant, switching Breeno off, Circle to Search with the navigation bar |
 
 **vivo OriginOS, international systems and all other phones have not been tested.** What Dejima does there comes from the work of others. If you try it, please tell us how it went.
 
@@ -124,6 +125,7 @@ Most of these tests used development builds, and the release is built from the s
 - HONOR's system may stop apps that notifications wake often. Set important apps to manual in its app launch settings and allow all three items.
 - Some mainland systems have the address for the connection check or the time server built in. Those cannot be changed.
 - In Shizuku mode, start Shizuku again after a restart. Background features wait for it.
+- In Shizuku mode, leave “USB debugging” on. With only wireless debugging, Shizuku stops once you turn that off or leave the Wi-Fi, and so do background features such as Circle to Search.
 - Shizuku usually needs developer options on, and some banking apps refuse to work then.
 
 ## Safety

@@ -218,6 +218,8 @@
     <string name="lock_second_user">Only for the main user</string>
     <string name="applied_none">Nothing has been changed yet</string>
     <string name="checkup_fixable">Can be fixed right away: %1$d</string>
+    <string name="checkup_usb">“USB debugging” is off. Shizuku and the background features stop when wireless debugging is turned off or the phone leaves this Wi-Fi.</string>
+    <string name="checkup_usb_open">Turn on USB debugging</string>
     <string name="checkup_locked">Not ready yet: %1$d</string>
     <string name="checkup_needs_full">Need more access: %1$d</string>
     <string name="health_unknown_short">Not checked</string>
@@ -257,6 +259,8 @@
     <string name="guide_later">Good to know</string>
     <string name="guide_later_start">Shizuku stops when the phone restarts</string>
     <string name="guide_later_start_text">Start it again in the Shizuku app. There is no need to pair again.</string>
+    <string name="guide_later_wireless">You can turn wireless debugging off</string>
+    <string name="guide_later_wireless_text">Leave “USB debugging” on, though, or Shizuku stops as well.</string>
     <string name="guide_later_stay">Most changes stay</string>
     <string name="guide_later_stay_text">Only background features pause until Shizuku runs</string>
     <string name="guide_keep">Recommended permission</string>
@@ -282,7 +286,7 @@
     <string name="guide_pair_enter">Pull down the notifications and type the code into the one from Shizuku.</string>
     <string name="guide_pair_start">Go back to Shizuku and tap “Start”.</string>
     <string name="guide_pair_help">No notification from Shizuku? Allow notifications for it. If pairing keeps searching, let Shizuku run in the background or use a computer.</string>
-    <string name="guide_again_text">Shizuku stops whenever the phone restarts. This phone has worked with it before, so it only needs to be started again.</string>
+    <string name="guide_again_text">Shizuku stops whenever the phone restarts, and also when wireless debugging is turned off while “USB debugging” is off. This phone has worked with it before, so it only needs to be started again.</string>
     <string name="guide_again_start">In Shizuku, tap “Start” under “Start via Wireless debugging”.</string>
     <string name="guide_again_pair">Show the pairing steps</string>
     <string name="guide_pc_tools">On the computer, download “SDK Platform Tools” from Google and unpack it.</string>

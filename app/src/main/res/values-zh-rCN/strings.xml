@@ -213,6 +213,8 @@
     <string name="lock_second_user">仅限主用户</string>
     <string name="applied_none">尚未应用任何功能</string>
     <string name="checkup_fixable">%1$d 项可以立即修复</string>
+    <string name="checkup_usb">“USB 调试”未打开。关闭无线调试或离开当前的 Wi-Fi 后，Shizuku 与后台功能会停止。</string>
+    <string name="checkup_usb_open">前往打开 USB 调试</string>
     <string name="checkup_locked">%1$d 项需先完成准备步骤</string>
     <string name="checkup_needs_full">%1$d 项需要更多权限</string>
     <string name="health_unknown_short">尚未检查</string>
@@ -252,6 +254,8 @@
     <string name="guide_later">之后需要知道的事</string>
     <string name="guide_later_start">手机重启后，Shizuku 会停止</string>
     <string name="guide_later_start_text">在 Shizuku App 中再启动一次即可，不必重新配对。</string>
+    <string name="guide_later_wireless">只关闭无线调试没关系</string>
+    <string name="guide_later_wireless_text">前提是“USB 调试”要保持打开，否则 Shizuku 会跟着停止。</string>
     <string name="guide_later_stay">大部分更改会保留</string>
     <string name="guide_later_stay_text">只有后台功能会暂停，直到 Shizuku 启动</string>
     <string name="guide_keep">建议授予的权限</string>
@@ -277,7 +281,7 @@
     <string name="guide_pair_enter">下拉通知栏，在 Shizuku 的通知中输入配对码。</string>
     <string name="guide_pair_start">回到 Shizuku，点击“启动”。</string>
     <string name="guide_pair_help">看不到 Shizuku 的通知时，请允许它发送通知。若一直停在搜索配对服务，请允许 Shizuku 在后台运行，或改用电脑。</string>
-    <string name="guide_again_text">手机重启后，Shizuku 就会停止。这部手机之前已经使用过，只要再启动一次。</string>
+    <string name="guide_again_text">手机重启后，Shizuku 就会停止。若“USB 调试”没打开，关闭无线调试时也会。这部手机之前已经使用过，只要再启动一次。</string>
     <string name="guide_again_start">在 Shizuku 的“通过无线调试启动”点击“启动”。</string>
     <string name="guide_again_pair">显示配对步骤</string>
     <string name="guide_pc_tools">在电脑下载 Google 的“SDK Platform Tools”并解压缩。</string>

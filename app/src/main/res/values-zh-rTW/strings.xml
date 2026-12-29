@@ -213,6 +213,8 @@
     <string name="lock_second_user">僅限主要使用者</string>
     <string name="applied_none">尚未套用任何功能</string>
     <string name="checkup_fixable">%1$d 項可以立即修復</string>
+    <string name="checkup_usb">「USB 偵錯」未開啟。關閉無線偵錯或離開目前的 Wi-Fi 後，Shizuku 與背景功能會停止。</string>
+    <string name="checkup_usb_open">前往開啟 USB 偵錯</string>
     <string name="checkup_locked">%1$d 項需先完成準備步驟</string>
     <string name="checkup_needs_full">%1$d 項需要更多權限</string>
     <string name="health_unknown_short">尚未檢查</string>
@@ -252,6 +254,8 @@
     <string name="guide_later">之後需要知道的事</string>
     <string name="guide_later_start">手機重新開機後，Shizuku 會停止</string>
     <string name="guide_later_start_text">在 Shizuku App 中再啟動一次即可，不必重新配對。</string>
+    <string name="guide_later_wireless">只關閉無線偵錯沒關係</string>
+    <string name="guide_later_wireless_text">前提是「USB 偵錯」要保持開啟，否則 Shizuku 會跟著停止。</string>
     <string name="guide_later_stay">大部分變更會保留</string>
     <string name="guide_later_stay_text">只有背景功能會暫停，直到 Shizuku 啟動</string>
     <string name="guide_keep">建議授予的權限</string>
@@ -277,7 +281,7 @@
     <string name="guide_pair_enter">下拉通知欄，在 Shizuku 的通知中輸入配對碼。</string>
     <string name="guide_pair_start">回到 Shizuku，點選「啟動」。</string>
     <string name="guide_pair_help">看不到 Shizuku 的通知時，請允許它傳送通知。若一直停在搜尋配對服務，請允許 Shizuku 在背景執行，或改用電腦。</string>
-    <string name="guide_again_text">手機重新開機後，Shizuku 就會停止。這支手機之前已經使用過，只要再啟動一次。</string>
+    <string name="guide_again_text">手機重新開機後，Shizuku 就會停止。若「USB 偵錯」沒開，關閉無線偵錯時也會。這支手機之前已經使用過，只要再啟動一次。</string>
     <string name="guide_again_start">在 Shizuku 的「透過無線偵錯啟動」點選「啟動」。</string>
     <string name="guide_again_pair">顯示配對步驟</string>
     <string name="guide_pc_tools">在電腦下載 Google 的「SDK Platform Tools」並解壓縮。</string>

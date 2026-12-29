@@ -41,6 +41,8 @@ data class EnvironmentStatus(
     val shizuku: ShizukuState = ShizukuState.NOT_INSTALLED,
     /** UID the Shizuku server runs as; 0 when it was started with root. */
     val shizukuUid: Int? = null,
+    /** Null when nobody could say. */
+    val usbDebugging: Boolean? = null,
     val rootGranted: Boolean = false,
     val rootProvider: RootProvider? = null,
     val hasSecureSettings: Boolean = false,
@@ -50,6 +52,13 @@ data class EnvironmentStatus(
     /** The hook reported from inside system_server during this boot. */
     val systemHookLoaded: Boolean = false,
 ) {
+    /**
+     * Without USB debugging, the part of Android that started Shizuku ends together with wireless debugging, which also
+     * switches itself off when the phone leaves the Wi-Fi. It takes Shizuku with it. One that runs as root stays.
+     */
+    val shizukuEndsWithWireless: Boolean
+        get() = mode == WorkingMode.BASIC && shizuku == ShizukuState.READY && shizukuUid != 0 && usbDebugging == false
+
     val capabilities: Set<Capability> = buildSet {
         add(Capability.APP)
         if (hasSecureSettings) add(Capability.SECURE_SETTINGS)

@@ -8,6 +8,7 @@ import android.content.pm.ApplicationInfo
 import android.content.pm.PackageManager
 import android.net.Uri
 import android.os.Process
+import android.provider.Settings
 import android.widget.Toast
 import androidx.core.content.FileProvider
 import androidx.core.content.edit
@@ -15,10 +16,13 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.kizakiworks.dejima.api.AppFilter
 import com.kizakiworks.dejima.api.Capability
+import com.kizakiworks.dejima.api.CellRead
 import com.kizakiworks.dejima.api.Command
 import com.kizakiworks.dejima.api.Feature
 import com.kizakiworks.dejima.api.FeatureCategory
 import com.kizakiworks.dejima.api.Identifiers
+import com.kizakiworks.dejima.api.SettingCell
+import com.kizakiworks.dejima.api.SettingsNamespace
 import com.kizakiworks.dejima.api.StrategySelector
 import com.kizakiworks.dejima.api.WorkingMode
 import com.kizakiworks.dejima.features.ApkInstaller
@@ -235,6 +239,17 @@ class MainViewModel @Inject constructor(
 
     fun shizukuLimited() = shizuku.limited
 
+    private val _shizukuEnds = MutableStateFlow(false)
+
+    /** Whether Shizuku stops as soon as wireless debugging does. */
+    val shizukuEnds: StateFlow<Boolean> = _shizukuEnds.asStateFlow()
+
+    /** Asked through Shizuku, because Android may hide the switch from apps. */
+    private suspend fun lookAtDebugging() {
+        val switch = runtime.context.read(SettingCell(SettingsNamespace.GLOBAL, Settings.Global.ADB_ENABLED)) as? CellRead.Known
+        _shizukuEnds.value = environment.status.value.copy(usbDebugging = switch?.let { it.value == "1" }).shizukuEndsWithWireless
+    }
+
     /** Goes on to the steps that get the mode going. */
     fun chooseMode(mode: WorkingMode) {
         open(Page.SETUP)
@@ -272,6 +287,7 @@ class MainViewModel @Inject constructor(
                         // Many brands do not tell apps about a restart, so opening Dejima has to catch up.
                         runCatching { maintenance.tidy() }
                         runtime.refreshFeatures()
+                        lookAtDebugging()
                     }
                 } while (refreshAgain)
             } finally {

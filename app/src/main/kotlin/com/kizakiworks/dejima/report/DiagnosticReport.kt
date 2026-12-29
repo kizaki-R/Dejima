@@ -4,6 +4,7 @@ import android.content.Context
 import android.content.pm.ApplicationInfo
 import android.os.PowerManager
 import android.os.SystemClock
+import android.provider.Settings
 import androidx.core.content.pm.PackageInfoCompat
 import com.kizakiworks.dejima.BuildConfig
 import com.kizakiworks.dejima.api.AppLocaleCell
@@ -85,7 +86,7 @@ class DiagnosticReport @Inject constructor(
             appendLine()
             appendLine("[assistant and navigation]")
             facts("dumpsys", "voiceinteraction") { listOf(SystemFacts.assistant(it)) }
-            SETTINGS.forEach { (space, key) -> facts("settings", "--user", "0", "get", space, key, label = key) { listOf(it.trim()) } }
+            SETTINGS.forEach { (space, key) -> setting(space, key) }
             appendLine()
             appendLine("[notification connection]")
             appendLine(push.read() ?: "no answer")
@@ -114,6 +115,16 @@ class DiagnosticReport @Inject constructor(
             append(commands)
         }
         return redact(text, apps.values)
+    }
+
+    /** Without Shizuku or root the app looks itself, though Android keeps some of these from it. */
+    private suspend fun StringBuilder.setting(space: String, key: String) {
+        val answer = executor.exec(Command("settings", "--user", "0", "get", space, key))
+        val value = if (answer.exitCode == 0) answer.stdout.trim() else runCatching {
+            val own = if (space == "global") Settings.Global.getString(context.contentResolver, key) else Settings.Secure.getString(context.contentResolver, key)
+            "$own (seen by the app)"
+        }.getOrDefault("no answer (${answer.exitCode})")
+        appendLine("$key: $value")
     }
 
     /** Adds only what was picked, never the whole answer. */
@@ -201,6 +212,8 @@ class DiagnosticReport @Inject constructor(
         val SETTINGS = listOf(
             "secure" to "voice_interaction_service", "secure" to "assistant", "secure" to "assist_structure_enabled", "secure" to "assist_screenshot_enabled",
             "secure" to "navigation_mode", "secure" to "assist_long_press_home_enabled", "global" to "hide_gesture_line", "global" to "power_button_long_press",
+            // Shizuku ends with the last of these two.
+            "global" to "adb_enabled", "global" to "adb_wifi_enabled",
         )
         val PLAIN = Regex("[a-z0-9_]{0,16}")
     }
