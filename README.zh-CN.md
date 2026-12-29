@@ -31,6 +31,10 @@
 3. 先看“体检”页，确认品牌与系统是否正确。
 4. 一次只应用一项，确认没问题再应用下一项。
 
+助理、长按电源键与圈定即搜需要 [Google](https://play.google.com/store/apps/details?id=com.google.android.googlequicksearchbox) App，文字转语音需要 Google 的[语音识别和语音合成](https://play.google.com/store/apps/details?id=com.google.android.tts)。要使用 Gemini，请再安装 [Gemini](https://play.google.com/store/apps/details?id=com.google.android.apps.bard)。
+
+ColorOS 系列安装 Dejima 时可能显示“开发者身份未验证”。请点击说明文字里的“继续安装”，不是推荐 App 旁边的“安装”。
+
 **卸载之前，请先到“设置”点击“全部还原”。** 原始值保存在 App 内，先卸载就无法自动恢复。
 
 使用 Shizuku 时，部分品牌需要在开发者选项中多开一个开关：
@@ -71,7 +75,7 @@
 ² 仅荣耀。<br>
 ³ HyperOS 4 不允许通过 Shizuku 停用预装 App，因此改为冻结。<br>
 ⁴ 未使用 LSPosed 时，使用这些 App 期间整部手机都会关闭对应设置，屏幕关闭后恢复。<br>
-⁵ 小米需使用 Root 模式。
+⁵ 小米需使用 Root 模式。其他品牌的 Shizuku 模式还没有完整测过。
 
 每项功能都会标示“已在此系统实测”、“Android 标准机制”、“可能可用，尚未实测”或“此系统不支持”。
 
@@ -86,13 +90,21 @@
 | realme GT6 | realme UI 7.0（ColorOS 系列，Android 16） |
 | 一加 Ace 5 至尊版 | ColorOS 16（Android 16） |
 
-将 Google 设为助理、长按电源键与导航条、隐藏开发者选项与开发者通知，四部都看到效果。移除国行标记四部都确认过，并在一加上看到快速分享重新出现；实际传文件还没测。让推送唤醒 App，在荣耀、红米和 realme 上确认过。允许所选 App 在后台运行、取代品牌自家助理，目前只有红米确认过效果。停用品牌自家助理，在荣耀、红米和 realme 上确认过。
+将 Google 设为助理、长按电源键与导航条、隐藏开发者选项与开发者通知，四部都看到效果。移除国行标记四部都确认过，并在一加和 realme 上看到快速分享重新出现；实际传文件还没测。让推送唤醒 App，在荣耀、红米和 realme 上确认过。允许所选 App 在后台运行、取代品牌自家助理，目前只有红米确认过效果。停用品牌自家助理，在荣耀、红米和 realme 的 Root 模式下确认过。
 
 荣耀、红米和 realme 原本会在夜间关闭 Wi-Fi，应用“夜间不断网”后各测一晚，11 小时都没有断线。一加测试时本来就不会关。
 
 “定时检查推送连接”在四部上都会执行，平均多耗电约 0～4 mA，各只测过一次。我们看过一次检查让中断的连接马上恢复，也看过一次没帮上忙，所以 App 里仍标示“可能可用”。
 
-以上实测用的是开发版。正式安装包出自同一份代码，Root 模式会再用它复测一轮。
+以上实测大多用开发版，正式安装包出自同一份代码。realme GT6 已用正式版复测过 Root 模式，其他三部还没有完整复测。
+
+**用户在 Shizuku 模式下反馈：**
+
+| 手机 | 系统 | 反馈可用 |
+|---|---|---|
+| OPPO Find X6 Pro | ColorOS 17（Android 17） | 助理、长按电源键、长按主屏幕键启动圈定即搜、隐藏无障碍服务 |
+| 荣耀 WIN | MagicOS 11（Android 17） | 长按主屏幕键启动圈定即搜 |
+| realme GT5 | realme UI 4.0（Android 13） | 助理、长按电源键、长按导航条与主屏幕键启动圈定即搜 |
 
 **vivo OriginOS、国际版系统与其他机型都还没有真机测过**，做法整理自他人的研究。有试过的话，欢迎反馈结果。
 

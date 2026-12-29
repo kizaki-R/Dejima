@@ -31,6 +31,10 @@ Requires Android 10 or newer. The app speaks English, Traditional Chinese and Si
 3. Look at the check-up page first, to see whether the brand and system were recognised correctly.
 4. Apply one feature at a time, and go on once it works.
 
+The assistant, the power key and Circle to Search need the [Google](https://play.google.com/store/apps/details?id=com.google.android.googlequicksearchbox) app, and text to speech needs Google’s [Speech Recognition & Synthesis](https://play.google.com/store/apps/details?id=com.google.android.tts). For Gemini, install [Gemini](https://play.google.com/store/apps/details?id=com.google.android.apps.bard) as well.
+
+ColorOS and its relatives may say that the developer is not verified when you install Dejima. Use the “continue” link inside that text, not the “install” button beside a recommended app.
+
 **Undo everything (in the settings) before you uninstall.** The original values are stored in the app and are lost with it.
 
 With Shizuku, some brands need one more switch in the developer options:
@@ -71,7 +75,7 @@ With Shizuku, some brands need one more switch in the developer options:
 ² HONOR only.<br>
 ³ HyperOS 4 refuses to disable preinstalled apps through Shizuku, so they are frozen instead.<br>
 ⁴ Without LSPosed they are switched off for the whole phone while such an app is in use, and come back once the screen is off.<br>
-⁵ Xiaomi phones need the Root mode.
+⁵ Xiaomi phones need the Root mode. On other brands the Shizuku mode has not been fully tested yet.
 
 Each feature is marked “Tested on this system”, “Standard Android feature”, “May work, not tested here” or “Not available here”.
 
@@ -86,13 +90,21 @@ Each feature is marked “Tested on this system”, “Standard Android feature�
 | realme GT6 | realme UI 7.0 (ColorOS family, Android 16) |
 | OnePlus Ace 5 Ultra | ColorOS 16 (Android 16) |
 
-Google as the assistant, holding the power key or the navigation bar, and hiding developer options and developer notices worked on all four. Removing the mainland marker was confirmed on all four, and Quick Share came back on the OnePlus; sending a file has not been tested yet. Letting notifications start apps was confirmed on the HONOR, REDMI and realme phones. Letting chosen apps run in the background and replacing the brand's assistant were only seen to work on the REDMI phone. Switching off the brand's assistant was confirmed on the HONOR, REDMI and realme phones.
+Google as the assistant, holding the power key or the navigation bar, and hiding developer options and developer notices worked on all four. Removing the mainland marker was confirmed on all four, and Quick Share came back on the OnePlus and realme phones; sending a file has not been tested yet. Letting notifications start apps was confirmed on the HONOR, REDMI and realme phones. Letting chosen apps run in the background and replacing the brand's assistant were only seen to work on the REDMI phone. Switching off the brand's assistant was confirmed in Root mode on the HONOR, REDMI and realme phones.
 
 The HONOR, REDMI and realme phones used to turn Wi-Fi off at night. With “Stay online overnight” each stayed connected for 11 hours, in one night of testing. The OnePlus phone did not turn it off to begin with.
 
 “Check the notification connection more often” runs on all four and costs about 0 to 4 mA on average, measured once each. We saw one check bring a broken connection back at once and another one not help, so the app still marks it “May work”.
 
-These tests used development builds. The release is built from the same code, and Root mode will get another round with it.
+Most of these tests used development builds, and the release is built from the same code. Root mode was tested again with a release on the realme GT6, but not yet in full on the other three.
+
+**Reported by users in Shizuku mode:**
+
+| Phone | System | Reported to work |
+|---|---|---|
+| OPPO Find X6 Pro | ColorOS 17 (Android 17) | Assistant, power key, Circle to Search with the home button, hiding accessibility services |
+| HONOR WIN | MagicOS 11 (Android 17) | Circle to Search with the home button |
+| realme GT5 | realme UI 4.0 (Android 13) | Assistant, power key, Circle to Search with the navigation bar and the home button |
 
 **vivo OriginOS, international systems and all other phones have not been tested.** What Dejima does there comes from the work of others. If you try it, please tell us how it went.
 
@@ -107,6 +119,7 @@ These tests used development builds. The release is built from the same code, an
 ## Known limits
 
 - On the mainland OPPO Pad Mini (ColorOS 17), holding the navigation bar did nothing. We do not know why yet.
+- Changing the power key switch in the settings of XiaoAi overrides the power key feature of Dejima. Apply that feature again if this happens.
 - A feature whose settings were written but have no effect may still say “Applied by Dejima”. Go by what the phone really does.
 - HONOR's system may stop apps that notifications wake often. Set important apps to manual in its app launch settings and allow all three items.
 - Some mainland systems have the address for the connection check or the time server built in. Those cannot be changed.
