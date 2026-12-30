@@ -136,9 +136,9 @@ private fun detailSheet(model: MainViewModel, feature: Feature, busy: Boolean, s
     val ready = plan
     val context = LocalContext.current
     val app = state.appNeeded
-    val picked = remember(choices, state) { if (feature.picksApps) model.picked(feature) else 0 }
     return SheetUi(
-        feature.id, stringResource(feature.titleRes), shut, statusOf(feature, state, picked, mode, busy), placeOf(feature, state).tone, feature.id,
+        // The number of apps is on the button below.
+        feature.id, stringResource(feature.titleRes), shut, statusOf(feature, state, 0, mode, busy), placeOf(feature, state).tone, feature.id,
         cancel = Act(stringResource(if (canApply(state)) R.string.action_cancel else R.string.action_close), !busy, shut),
         confirm = when {
             app != null -> Act(stringResource(R.string.action_get_app)) { context.openPlayStore(app) }
@@ -230,6 +230,10 @@ internal fun FeatureDetails(model: MainViewModel, feature: Feature, state: Featu
     val context = LocalContext.current
     val way = state.strategy
     val available = way != null && way.support.canApply && way.missing.isEmpty()
+    if (inline) {
+        val mode by model.mode.collectAsStateWithLifecycle()
+        StatusBand(statusOf(feature, state, 0, mode, busy), placeOf(feature, state).tone)
+    }
     BodyText(stringResource(feature.descriptionRes))
     state.health.detailRes?.let { Notice(stringResource(it), serious = state.health.state == HealthState.WARNING || state.health.state == HealthState.CRITICAL) }
     val getApp = state.health.getApp

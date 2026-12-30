@@ -211,7 +211,8 @@ internal object ListLook : Look {
                     Tile(e.icon, p.areas[e.area] ?: p.other)
                     Column(Modifier.weight(1f)) {
                         Label(e.title, size = 16.sp, line = 23.sp)
-                        if (e.status.isNotEmpty()) Label(e.status, color = p.text(e.tone))
+                        // The details say it again, and larger.
+                        AnimatedVisibility(e.status.isNotEmpty() && !unfolded) { Label(e.status, color = p.text(e.tone)) }
                     }
                     e.value?.let { Label(it, color = p.sub) }
                     if (e.flip == null) {

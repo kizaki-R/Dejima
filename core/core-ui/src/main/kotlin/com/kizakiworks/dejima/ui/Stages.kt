@@ -219,21 +219,10 @@ private fun SheetHead(ui: SheetUi) {
                 Modifier.size(42.dp).background(p.soft, if (style == UiStyle.LIST) RoundedCornerShape(12.dp) else CircleShape), Alignment.Center,
             ) { LineIcon(ui.icon, size = 22.dp, tint = p.link, weight = 2f) }
         }
-        Column(Modifier.weight(1f)) {
-            val status = ui.status?.let<String, @Composable () -> Unit> {
-                {
-                    Row(horizontalArrangement = Arrangement.spacedBy(7.dp), verticalAlignment = Alignment.CenterVertically) {
-                        if (style == UiStyle.INSTRUMENT) Lamp(ui.tone) else if (style == UiStyle.GLASS) Disc(ui.tone, 20.dp)
-                        Label(it, size = 14.sp, weight = FontWeight.Medium, color = p.text(ui.tone))
-                    }
-                }
-            }
-            if (style == UiStyle.INSTRUMENT) status?.invoke()
-            Heading(ui.title, size = if (style == UiStyle.GLASS) 22.sp else 19.sp, weight = FontWeight.ExtraBold)
-            if (style != UiStyle.INSTRUMENT) status?.invoke()
-        }
+        Heading(ui.title, Modifier.weight(1f), if (style == UiStyle.GLASS) 22.sp else 19.sp, weight = FontWeight.ExtraBold)
         RoundButton("close", stringResource(R.string.sheet_close), ui.close, if (style == UiStyle.GLASS) Modifier.background(p.fill, CircleShape) else Modifier)
     }
+    ui.status?.let { StatusBand(it, ui.tone, Modifier.padding(horizontal = 20.dp).padding(top = 4.dp, bottom = 8.dp)) }
 }
 
 /** Keeps the clock readable when content scrolls under it. A [title] without glass of its own needs a firm ground. */

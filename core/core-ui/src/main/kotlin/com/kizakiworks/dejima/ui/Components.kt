@@ -402,8 +402,26 @@ internal fun Toggle(flip: Flip, title: String, modifier: Modifier = Modifier) {
 }
 
 /** The status mark of the glass look: a filled circle with a sign in it. */
+/** How the opened item is doing, on a band of its own so that no title can crowd it. */
 @Composable
-internal fun Disc(tone: Tone, size: Dp = 26.dp) {
+fun StatusBand(text: String, tone: Tone, modifier: Modifier = Modifier) {
+    val p = LocalPalette.current
+    val back = when (tone) {
+        Tone.GOOD, Tone.DONE -> p.goodMark.copy(alpha = .2f)
+        Tone.WARN -> if (instrument) p.warnMark.copy(alpha = .2f) else p.attention.back
+        Tone.OFF, Tone.LOCKED -> p.fill
+    }
+    Row(
+        modifier.fillMaxWidth().background(back, RoundedCornerShape(if (instrument) 4.dp else 14.dp)).padding(horizontal = 14.dp, vertical = 11.dp),
+        Arrangement.spacedBy(11.dp), Alignment.CenterVertically,
+    ) {
+        Disc(tone, shape = if (instrument) RoundedCornerShape(4.dp) else CircleShape)
+        Label(text, Modifier.weight(1f), 16.sp, FontWeight.Bold, if (tone == Tone.WARN && !instrument) p.attention.text else p.text(tone), line = 23.sp)
+    }
+}
+
+@Composable
+internal fun Disc(tone: Tone, size: Dp = 26.dp, shape: Shape = CircleShape) {
     val p = LocalPalette.current
     val (back, front, icon) = when (tone) {
         Tone.GOOD, Tone.DONE -> Triple(p.goodMark, p.onGood, "check")
@@ -412,7 +430,7 @@ internal fun Disc(tone: Tone, size: Dp = 26.dp) {
         Tone.OFF -> Triple(Color.Transparent, Color.Transparent, null)
     }
     Box(
-        Modifier.size(size).then(if (icon == null) Modifier.border(2.dp, p.off, CircleShape) else Modifier.background(back, CircleShape)), Alignment.Center,
+        Modifier.size(size).then(if (icon == null) Modifier.border(2.dp, p.off, shape) else Modifier.background(back, shape)), Alignment.Center,
     ) { icon?.let { LineIcon(it, size = size * .6f, tint = front, weight = if (tone == Tone.LOCKED) 2.2f else 3f) } }
 }
 

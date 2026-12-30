@@ -35,7 +35,10 @@ internal fun topicEntry(model: MainViewModel, topic: Topic): Entry {
     val text = topicText(model, topic)
     return Entry(
         "topic_${topic.name}", text.title, text.status, text.tone, text.icon, open = { model.show(Overlay.More(topic)) },
-        details = { TopicBody(model, topic) },
+        details = {
+            if (text.status.isNotEmpty()) StatusBand(text.status, text.tone)
+            TopicBody(model, topic)
+        },
     )
 }
 

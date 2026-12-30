@@ -282,7 +282,8 @@ internal object InstrumentLook : Look {
                                 if (e.code.isNotEmpty()) Label(e.code, Modifier.padding(end = 7.dp), 12.sp, color = p.off, line = 20.sp, mono = true)
                                 Label(e.title, size = 15.sp, weight = FontWeight.Medium, line = 20.sp)
                             }
-                            if (e.status.isNotEmpty()) Label(e.status, size = 13.sp, color = p.text(e.tone), line = 18.sp)
+                            // The details say it again, and larger.
+                            AnimatedVisibility(e.status.isNotEmpty() && !unfolded) { Label(e.status, size = 13.sp, color = p.text(e.tone), line = 18.sp) }
                         }
                         e.value?.let { Label(it, Modifier.padding(horizontal = 8.dp), 13.sp, color = p.sub) }
                         if (e.flip == null && !e.locked) Box(Modifier.size(52.dp), Alignment.Center) {
