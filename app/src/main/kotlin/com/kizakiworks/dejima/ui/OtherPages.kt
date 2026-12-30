@@ -219,6 +219,7 @@ internal fun ReportPage(model: MainViewModel, padding: PaddingValues) {
     val save = rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("text/plain")) { it?.let(model::saveReport) }
     val title = stringResource(R.string.report_title)
     val feedback = model.feedback
+    val context = LocalContext.current
     val parts = remember(text, feedback) { text?.let(feedback::addTo).orEmpty().trim().split("\n\n").filter { it.isNotBlank() } }
     // The keyboard would cover the note.
     Box(Modifier.imePadding()) { PageList(padding) {
@@ -251,7 +252,7 @@ internal fun ReportPage(model: MainViewModel, padding: PaddingValues) {
                 }
                 if (feedback.outcome == null) BodyText(stringResource(R.string.feedback_missing))
                 Actions {
-                    LookButton(stringResource(R.string.action_mail), model::mailReport, kind = ButtonKind.MAIN, enabled = text != null && feedback.outcome != null)
+                    LookButton(stringResource(R.string.action_mail), { model.mailReport(context) }, kind = ButtonKind.MAIN, enabled = text != null && feedback.outcome != null)
                     LookButton(stringResource(R.string.action_share), { model.shareReport(title) }, enabled = text != null)
                     LookButton(stringResource(R.string.action_save), { save.launch(model.reportName()) }, enabled = text != null)
                     LookButton(stringResource(R.string.report_again), model::makeReport, enabled = text != null)

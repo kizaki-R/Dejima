@@ -516,7 +516,7 @@ class MainViewModel @Inject constructor(
     var feedback by mutableStateOf(Feedback())
 
     /** The copy in the download folder, so that trying two mail apps does not leave two files. */
-    private var exported: String? = null
+    private var exported: Pair<String, Uri>? = null
     fun reportName() = ReportNames.file(BuildConfig.VERSION_NAME, devices.info, reportMade)
 
     fun makeReport() = work {
@@ -545,38 +545,44 @@ class MainViewModel @Inject constructor(
             .apply { clipData = ClipData.newRawUri(null, uri) }
     }
 
-    /** Gmail takes both the address and the file. Only without it the user is asked for another app. */
-    fun mailReport() = work {
+    /**
+     * Gmail takes both the address and the file. Only without it the user is asked for another app.
+     * @param from the screen itself. Started from the app as a new task, a mail app that is still open
+     * from the last time only comes to the front, without a new letter.
+     */
+    fun mailReport(from: Context) = work {
         val text = fullReport()?.takeIf { feedback.outcome != null } ?: return@work
-        if (start(letter(attachment(text)).setPackage(GMAIL))) return@work
+        if (start(from, letter(attachment(text)).setPackage(GMAIL))) return@work
         val apps = withContext(Dispatchers.IO) { mailApps() }
         when (apps.size) {
             0 -> _overlay.value = Overlay.Message(R.string.mail_none, null)
-            1 -> mail(apps.single(), text)
+            1 -> mail(from, apps.single(), text)
             else -> _overlay.value = Overlay.MailApps(apps)
         }
     }
 
-    fun mailWith(app: MailApp) = work {
+    fun mailWith(from: Context, app: MailApp) = work {
         close()
-        mail(app, fullReport() ?: return@work)
+        mail(from, app, fullReport() ?: return@work)
     }
 
-    private suspend fun mail(app: MailApp, text: String) {
+    private suspend fun mail(from: Context, app: MailApp, text: String) {
         val name = reportName()
         // Xiaomi's app takes over either the address or the file, never both. A file can be added by hand,
         // while a wrong address goes nowhere, so all of them get the address.
-        val saved = exported == name + text || withContext(Dispatchers.IO) { download(name, text) }
-        if (saved) exported = name + text
+        val saved = withContext(Dispatchers.IO) {
+            exported?.takeIf { it.first == name + text && stillThere(it.second) } ?: download(name, text)?.let { name + text to it }
+        }
+        exported = saved
         val intent = letter(Intent(Intent.ACTION_SENDTO, "mailto:$REPORT_ADDRESS?subject=${Uri.encode(subject())}&body=${Uri.encode(body())}".toUri()))
-        if (start(intent.setPackage(app.pkg))) {
-            Toast.makeText(context, if (saved) R.string.mail_attach else R.string.mail_attach_unsaved, Toast.LENGTH_LONG).show()
+        if (start(from, intent.setPackage(app.pkg))) {
+            Toast.makeText(context, if (saved != null) R.string.mail_attach else R.string.mail_attach_unsaved, Toast.LENGTH_LONG).show()
         } else {
             _overlay.value = Overlay.Message(R.string.mail_failed, null)
         }
     }
 
-    private fun start(intent: Intent) = runCatching { context.startActivity(intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)) }.isSuccess
+    private fun start(from: Context, intent: Intent) = runCatching { from.startActivity(intent) }.isSuccess
 
     private fun letter(intent: Intent) = intent.putExtra(Intent.EXTRA_EMAIL, arrayOf(REPORT_ADDRESS)).putExtra(Intent.EXTRA_SUBJECT, subject()).putExtra(Intent.EXTRA_TEXT, body())
 
@@ -614,7 +620,10 @@ class MainViewModel @Inject constructor(
         }
         val uri = context.contentResolver.insert(MediaStore.Downloads.EXTERNAL_CONTENT_URI, values)!!
         context.contentResolver.openOutputStream(uri)!!.use { it.write(text.toByteArray()) }
-    }.isSuccess
+        uri
+    }.getOrNull()
+
+    private fun stillThere(uri: Uri) = runCatching { context.contentResolver.openInputStream(uri)!!.close() }.isSuccess
 
     fun saveCommands(uri: Uri) = work { write(uri, report.commands()) }
     fun saveBackup(uri: Uri) = work { write(uri, Choices.encode(choices.state.value)) }
