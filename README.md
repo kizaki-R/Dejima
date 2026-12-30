@@ -9,7 +9,7 @@
 
 **繁體中文**｜[English](README.en.md)｜[简体中文](README.zh-CN.md)
 
-Dejima 讓陸版 Android 手機在海外能正常作為主力機使用。陸版系統常見的問題包括通知延遲或遺失、Google 功能不完整，以及長按電源鍵只能啟動品牌內建的助理。Dejima 會檢查這些限制，並逐項提供解決方法。
+Dejima 讓陸版 Android 手機在海外能正常作為主力機使用。陸版系統常見的問題包括 FCM 推播通知延遲或遺失、無法使用圈選搜尋（Circle to Search），以及長按電源鍵只能啟動品牌內建的助理。Dejima 會檢查這些限制，並逐項提供解決方法，已在 HyperOS、MagicOS、ColorOS 與 realme UI 上測試。
 
 每次變更前都會列出將執行的步驟，並保留原始值以供還原。
 

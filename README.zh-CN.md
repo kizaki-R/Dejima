@@ -9,7 +9,7 @@
 
 [繁體中文](README.md)｜[English](README.en.md)｜**简体中文**
 
-Dejima 让国行 Android 手机在海外能正常作为主力机使用。国行系统常见的问题包括通知延迟或丢失、Google 功能不完整，以及长按电源键只能启动品牌内置的助理。Dejima 会检查这些限制，并逐项提供解决方法。
+Dejima 让国行 Android 手机在海外能正常作为主力机使用。国行系统常见的问题包括 FCM 推送通知延迟或丢失、无法使用圈定即搜（Circle to Search），以及长按电源键只能启动品牌内置的助理。Dejima 会检查这些限制，并逐项提供解决方法，已在 HyperOS、MagicOS、ColorOS 与 realme UI 上测试。
 
 每次更改前都会列出将运行的步骤，并保留原始值以供还原。
 

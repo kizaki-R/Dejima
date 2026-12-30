@@ -9,7 +9,7 @@
 
 [繁體中文](README.md) | **English** | [简体中文](README.zh-CN.md)
 
-Dejima makes Android phones from mainland China suitable as a main phone abroad. Typical problems of these systems include delayed or missing notifications, incomplete Google features, and a power button that only starts the brand’s own assistant. Dejima checks for these limits and offers a solution for each of them.
+Dejima makes Android phones from mainland China suitable as a main phone abroad. Typical problems of these systems include delayed or missing FCM push notifications, no Circle to Search, and a power button that only starts the brand’s own assistant. Dejima checks for these limits and offers a solution for each of them. It has been tested on HyperOS, MagicOS, ColorOS and realme UI.
 
 Every change is listed before it is made, and the original value is kept so that it can be undone.
 
