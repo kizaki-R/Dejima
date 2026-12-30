@@ -3,5 +3,6 @@
     <color name="ground_glass">@color/ground_glass_dark</color>
     <color name="ground_list">@color/ground_list_dark</color>
     <color name="ground_instrument">@color/ground_instrument_dark</color>
+    <color name="ground_instrument_glass">@color/ground_instrument_glass_dark</color>
     <color name="ground_blocks">@color/ground_blocks_dark</color>
 </resources>

@@ -15,12 +15,17 @@ enum class UiStyle(val titleRes: Int, val brightness: ThemeChoice = ThemeChoice.
     GLASS(R.string.style_glass),
     LIST(R.string.style_list),
     INSTRUMENT(R.string.style_instrument, ThemeChoice.DARK),
+    INSTRUMENT_GLASS(R.string.style_instrument_glass, ThemeChoice.DARK),
     BLOCKS(R.string.style_blocks);
+
+    /** Racks, lamps and square corners, with or without glass over them. */
+    val geek: Boolean get() = this == INSTRUMENT || this == INSTRUMENT_GLASS
 
     fun palette(dark: Boolean): Palette = when (this) {
         GLASS -> if (dark) GlassDark else GlassLight
         LIST -> if (dark) ListDark else ListLight
         INSTRUMENT -> if (dark) InstrumentDark else InstrumentLight
+        INSTRUMENT_GLASS -> if (dark) InstrumentGlassDark else InstrumentGlassLight
         BLOCKS -> if (dark) BlocksDark else BlocksLight
     }
 
@@ -29,6 +34,7 @@ enum class UiStyle(val titleRes: Int, val brightness: ThemeChoice = ThemeChoice.
             GLASS -> GlassLook
             LIST -> ListLook
             INSTRUMENT -> InstrumentLook
+            INSTRUMENT_GLASS -> InstrumentGlassLook
             BLOCKS -> BlocksLook
         }
 
@@ -59,11 +65,11 @@ fun ThemeChoice.isDark(): Boolean = when (this) {
 @Composable
 fun DejimaTheme(style: UiStyle, dark: Boolean, content: @Composable () -> Unit) {
     val palette = style.palette(dark)
-    val corner = if (style == UiStyle.INSTRUMENT) 4.dp else 18.dp
+    val corner = if (style.geek) 4.dp else 18.dp
     MaterialTheme(
         colorScheme = palette.scheme(),
         shapes = Shapes(
-            extraSmall = RoundedCornerShape(if (style == UiStyle.INSTRUMENT) 4.dp else 14.dp), small = RoundedCornerShape(corner),
+            extraSmall = RoundedCornerShape(if (style.geek) 4.dp else 14.dp), small = RoundedCornerShape(corner),
             medium = RoundedCornerShape(corner), large = RoundedCornerShape(corner), extraLarge = RoundedCornerShape(corner),
         ),
     ) {

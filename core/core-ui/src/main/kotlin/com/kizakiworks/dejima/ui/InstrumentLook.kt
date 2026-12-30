@@ -85,7 +85,7 @@ internal object InstrumentLook : Look {
     }
 
     @Composable
-    private fun Head(top: TopUi, inset: Dp) {
+    fun Head(top: TopUi, inset: Dp) {
         val p = LocalPalette.current
         val width = barWidth(top)
         Column(Modifier.fillMaxWidth().padding(top = inset), horizontalAlignment = Alignment.CenterHorizontally) {

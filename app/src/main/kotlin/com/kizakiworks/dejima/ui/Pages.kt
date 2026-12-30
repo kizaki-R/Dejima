@@ -100,7 +100,7 @@ internal fun FeaturePage(model: MainViewModel, category: FeatureCategory, all: L
     val shelves = shelves(style).flatMap { shelf ->
         val items = shown.filter { r ->
             // On the instrument a line without power is dead, whatever else is wrong with it.
-            val place = if (style == UiStyle.INSTRUMENT && r.place == Place.ATTENTION && r.entry.locked) Place.LOCKED else r.place
+            val place = if (style.geek && r.place == Place.ATTENTION && r.entry.locked) Place.LOCKED else r.place
             place in shelf.places
         }
         if (shelf.zone == Zone.LOCKED) {

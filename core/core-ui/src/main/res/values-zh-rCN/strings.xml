@@ -20,6 +20,7 @@
     <string name="style_glass">海洋</string>
     <string name="style_list">简约</string>
     <string name="style_instrument">极客</string>
+    <string name="style_instrument_glass">极客・玻璃</string>
     <string name="style_blocks">柔彩</string>
     <string name="theme_system">跟随手机</string>
     <string name="theme_light">浅色</string>

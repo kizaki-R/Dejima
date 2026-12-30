@@ -59,7 +59,7 @@ class StepUi(val title: String, val note: String, val done: Boolean, val body: @
 @Composable
 fun StepList(steps: List<StepUi>) {
     val p = LocalPalette.current
-    val flat = LocalStyle.current == UiStyle.INSTRUMENT
+    val flat = LocalStyle.current.geek
     val now = steps.indexOfFirst { !it.done }
     Row(Modifier.fillMaxWidth().padding(start = 4.dp, end = 4.dp, bottom = 10.dp), Arrangement.spacedBy(5.dp), Alignment.CenterVertically) {
         Label(stringResource(R.string.guide_progress, now + 1, steps.size), Modifier.padding(end = 8.dp), 14.sp, FontWeight.Bold)
@@ -86,7 +86,7 @@ fun StepList(steps: List<StepUi>) {
 @Composable
 private fun Number(n: Int, now: Boolean) {
     val p = LocalPalette.current
-    val shape = if (LocalStyle.current == UiStyle.INSTRUMENT) RoundedCornerShape(3.dp) else Pill
+    val shape = if (LocalStyle.current.geek) RoundedCornerShape(3.dp) else Pill
     Box(Modifier.size(26.dp).then(if (now) Modifier.background(p.accent, shape) else Modifier.border(1.5.dp, p.off, shape)), Alignment.Center) {
         Capped(1.2f) { Label("$n", size = 14.sp, weight = FontWeight.Bold, color = if (now) p.onAccent else p.sub, line = 16.sp) }
     }

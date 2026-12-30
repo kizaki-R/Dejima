@@ -54,7 +54,7 @@ fun shelves(style: UiStyle): List<Shelf> = when (style) {
         Shelf("off", Zone.READY, setOf(Place.OFF)),
         Shelf("locked", Zone.LOCKED, setOf(Place.LOCKED)),
     )
-    UiStyle.INSTRUMENT -> listOf(
+    UiStyle.INSTRUMENT, UiStyle.INSTRUMENT_GLASS -> listOf(
         Shelf("live", Zone.READY, setOf(Place.ATTENTION, Place.APPLIED, Place.GOOD, Place.OFF)),
         Shelf("locked", Zone.LOCKED, setOf(Place.LOCKED)),
     )
