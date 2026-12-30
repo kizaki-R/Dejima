@@ -9,7 +9,7 @@
 
 **繁體中文**｜[English](README.en.md)｜[简体中文](README.zh-CN.md)
 
-Dejima 讓陸版 Android 手機在海外能正常作為主力機使用。陸版系統常見的問題包括 FCM 推播通知延遲或遺失、無法使用圈選搜尋（Circle to Search），以及長按電源鍵只能啟動品牌內建的助理。Dejima 會檢查這些限制，並逐項提供解決方法，已在 HyperOS、MagicOS、ColorOS 與 realme UI 上測試。
+Dejima 讓陸版 Android 手機在海外能正常作為主力機使用。陸版系統常見的問題包括 FCM 推播通知延遲或遺失、無法使用畫圈搜尋（Circle to Search），以及長按電源鍵只能啟動品牌內建的助理。Dejima 會檢查這些限制，並逐項提供解決方法，已在 HyperOS、MagicOS、ColorOS 與 realme UI 上測試。
 
 每次變更前都會列出將執行的步驟，並保留原始值以供還原。
 
@@ -30,7 +30,7 @@ Dejima 讓陸版 Android 手機在海外能正常作為主力機使用。陸版�
 | | Shizuku | Root |
 |---|---|---|
 | 需要 | [Shizuku](https://shizuku.rikka.app/) | Magisk、KernelSU 或 APatch；部分功能需要 LSPosed（API 101 以上） |
-| 可用範圍 | 背景與通知、助理、圈選搜尋、密碼金鑰與大部分工具 | Shizuku 模式的全部功能，以及移除陸版標記、開機自動啟動 Shizuku 等 |
+| 可用範圍 | 背景與通知、助理、畫圈搜尋、密碼金鑰與大部分工具 | Shizuku 模式的全部功能，以及移除陸版標記、開機自動啟動 Shizuku 等 |
 | 重新開機後 | 須重新啟動 Shizuku，背景功能才會恢復 | 自動恢復 |
 
 兩者皆未設定時，仍可檢查手機受到哪些限制。
@@ -48,7 +48,7 @@ Dejima 讓陸版 Android 手機在海外能正常作為主力機使用。陸版�
 
 | 功能 | 需要的 App |
 |---|---|
-| 助理、長按電源鍵、圈選搜尋 | [Google](https://play.google.com/store/apps/details?id=com.google.android.googlequicksearchbox) |
+| 助理、長按電源鍵、畫圈搜尋 | [Google](https://play.google.com/store/apps/details?id=com.google.android.googlequicksearchbox) |
 | 使用 Gemini | [Gemini](https://play.google.com/store/apps/details?id=com.google.android.apps.bard) |
 | Google 語音輸出 | [語音辨識及合成](https://play.google.com/store/apps/details?id=com.google.android.tts) |
 
@@ -73,8 +73,8 @@ Dejima 讓陸版 Android 手機在海外能正常作為主力機使用。陸版�
 | 移除陸版標記 | ✕ | ✓ | 不需要 Root 模組 |
 | 將 Google 設為助理 | ✓ | ✓ | MagicOS 可保留 YOYO |
 | 長按電源鍵啟動助理 | ✓ | ✓ | ColorOS 不再短暫顯示小布 |
-| 圈選搜尋 | ✓ | ✓ | |
-| 長按導航條啟動圈選搜尋 | ✓ | ✓ | MagicOS 可直接調整系統介面 |
+| 畫圈搜尋 | ✓ | ✓ | |
+| 長按導航條啟動畫圈搜尋 | ✓ | ✓ | MagicOS 可直接調整系統介面 |
 | 取代內建助理 | ✓ | ✓ | |
 | 停用內建助理 | △ HyperOS 除外 | ✓ | |
 | 使用 Google 語音輸出 | ✓ | ✓ | |

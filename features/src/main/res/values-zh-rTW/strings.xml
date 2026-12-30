@@ -39,7 +39,7 @@
     <string name="google_assistant_yoyo_warning">榮耀的 YOYO 會立即改回這項設定，因此必須先將它停用。還原之前，YOYO 與相關功能（例如 AI 通話）將無法使用。</string>
     <string name="google_app_missing">需要 Google App，可從 Play 商店安裝。</string>
     <string name="google_assistant_title">將 Google 設為助理</string>
-    <string name="google_assistant_text">一次更新 Android 儲存預設助理的所有位置，包含設定畫面未顯示的部分。圈選搜尋也需要此設定。</string>
+    <string name="google_assistant_text">一次更新 Android 儲存預設助理的所有位置，包含設定畫面未顯示的部分。畫圈搜尋也需要此設定。</string>
     <string name="google_assistant_restart">未安裝 Google 的「語音辨識及合成」App，因此系統會在每次重新開機時清除這項設定。Shizuku 或 Root 就緒後，Dejima 會自動重新套用。若要永久保留，請從 Play 商店安裝該 App，再重新套用此功能。</string>
     <string name="google_power_title">長按電源鍵啟動助理</string>
     <string name="google_power_text">啟動預設助理，而非手機內建助理。關機與緊急求助手勢不受影響。</string>
@@ -54,10 +54,10 @@
     <string name="google_brand_off_warning">還原之前，其喚醒詞與相關功能（例如 AI 通話）將無法使用。還原「將 Google 設為助理」時，也會一併恢復內建助理。</string>
     <string name="google_brand_off_current">目前的預設助理仍是內建助理，請先將 Google 設為助理。</string>
     <string name="option_target">改為開啟</string>
-    <string name="google_navigation_title">長按導航條啟動圈選搜尋</string>
-    <string name="google_navigation_text">長按底部導航條時啟動圈選搜尋，取代手機內建助理。請先將 Google 設為助理。未使用 LSPosed 時由背景程式執行，重新開機後待 Shizuku 或 Root 可用時恢復運作。</string>
+    <string name="google_navigation_title">長按導航條啟動畫圈搜尋</string>
+    <string name="google_navigation_text">長按底部導航條時啟動畫圈搜尋，取代手機內建助理。請先將 Google 設為助理。未使用 LSPosed 時由背景程式執行，重新開機後待 Shizuku 或 Root 可用時恢復運作。</string>
     <string name="google_navigation_yoyo">YOYO 仍在啟用中，會優先回應。請先以「停用 YOYO」的方式將 Google 設為助理。</string>
-    <string name="google_navigation_assistant">目前的預設助理不是 Google，無法啟動圈選搜尋。請先將 Google 設為助理。</string>
+    <string name="google_navigation_assistant">目前的預設助理不是 Google，無法啟動畫圈搜尋。請先將 Google 設為助理。</string>
     <string name="google_navigation_touch">為判斷導航條是否被長按，Dejima 會在背景讀取螢幕的觸控位置。該資訊僅用於此判斷，不會儲存或傳送。</string>
     <string name="google_navigation_hidden">導航條目前為隱藏狀態，無法長按。請在手機的系統導航設定中開啟顯示。</string>
     <string name="google_tts_title">使用 Google 語音輸出</string>

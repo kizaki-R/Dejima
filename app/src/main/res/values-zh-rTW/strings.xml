@@ -75,9 +75,9 @@
     <string name="limits_settings">開啟設定</string>
     <string name="limits_battery">電池最佳化</string>
     <string name="limits_failed">這支手機無法開啟這個頁面</string>
-    <string name="search_title">圈選搜尋</string>
+    <string name="search_title">畫圈搜尋</string>
     <string name="search_text">需要先將 Google 設為助理。也可以新增快速設定方塊，或透過按鍵、手勢類 App 啟動。</string>
-    <string name="search_failed">無法啟動圈選搜尋，請先將 Google 設為助理。</string>
+    <string name="search_failed">無法啟動畫圈搜尋，請先將 Google 設為助理。</string>
     <string name="notices_listener">Dejima：隱藏開發者通知</string>
     <string name="module_title">Root 模組</string>
     <string name="module_text">用於必須在開機過程中生效的變更。若開機失敗，會自動停用。</string>
