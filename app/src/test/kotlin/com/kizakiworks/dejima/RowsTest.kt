@@ -19,6 +19,7 @@ import com.kizakiworks.dejima.ui.ThemeChoice
 import com.kizakiworks.dejima.ui.UiStyle
 import com.kizakiworks.dejima.ui.appNeeded
 import com.kizakiworks.dejima.ui.canApply
+import com.kizakiworks.dejima.ui.checkupOrder
 import com.kizakiworks.dejima.ui.needsFull
 import com.kizakiworks.dejima.ui.pending
 import com.kizakiworks.dejima.ui.placeOf
@@ -92,6 +93,14 @@ class RowsTest {
         assertTrue(canApply(state(HealthState.HEALTHY, applied = true).copy(leftOver = true)))
         assertFalse(canApply(FeatureState()))
         assertTrue(FeatureState().pending)
+    }
+
+    @Test fun theCheckupLosesItsLastItemAndNoOther() {
+        val all = listOf("google_region", "push_google", "push_night", "google_core")
+        val full = checkupOrder(all) { it }
+        assertEquals("push_night", full.first())
+        assertEquals(full.dropLast(1), checkupOrder(all - "google_region") { it })
+        assertEquals("new", checkupOrder(all + "new") { it }.last())
     }
 
     @Test fun everyLookShowsEveryFeatureOnce() = UiStyle.entries.forEach { style ->

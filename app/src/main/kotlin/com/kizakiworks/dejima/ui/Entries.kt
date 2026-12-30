@@ -67,6 +67,7 @@ internal fun statusOf(feature: Feature, state: FeatureState, picked: Int, mode: 
                     when {
                         state.appNeeded != null -> R.string.state_app_missing
                         state.needsSelection -> R.string.state_pick_first
+                        state.health.blocks -> R.string.state_blocked
                         else -> R.string.state_inactive
                     },
                 ),

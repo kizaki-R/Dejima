@@ -43,37 +43,18 @@ private const val TABLET_DP = 640
 
 internal fun toolboxFeatures(): List<Feature> = listOf(
     Definition(
-        "tool_dns", TOOLBOX, R.string.tool_dns_title, R.string.tool_dns_text, options = listOf(DNS),
-        warningRes = R.string.tool_dns_warning,
-        strategies = settingWays { ctx ->
-            listOf(Change(global("private_dns_specifier"), ctx.choice("tool_dns", DNS)), Change(global("private_dns_mode"), "hostname"))
-        },
-    ),
-    Definition(
-        "tool_connectivity", TOOLBOX, R.string.tool_connectivity_title, R.string.tool_connectivity_text,
-        diagnose = { if (it.fixedConnectivityCheck) Health(HealthState.UNSUPPORTED, detailRes = R.string.tool_connectivity_fixed) else null },
-        strategies = settingWays(
-            support = {
-                when {
-                    it.fixedConnectivityCheck -> SupportLevel.UNSUPPORTED
-                    it.device.romId == "generic" -> SupportLevel.STANDARD
-                    else -> SupportLevel.POSSIBLE
-                }
+        "tool_developer_notices", TOOLBOX, R.string.tool_notices_title, R.string.tool_notices_text,
+        strategies = listOf(
+            Way("shell", R.string.way_shell, setOf(Capability.SHELL), support = {
+                if (it.seenOnHyperOs4() || it.seenOnColorOs16()) SupportLevel.VERIFIED else SupportLevel.POSSIBLE
+            }) { ctx ->
+                comesBack(ctx) + listOf(
+                    // Undone the other way round, so the notices can be brought back while there is still access.
+                    Change(NotificationListenerCell("${HookContract.APPLICATION_ID}/.notices.NoticeListener"), "1"),
+                    Change(AppFlagCell(AppFlags.DEVELOPER_NOTICES), "1"),
+                )
             },
-        ) {
-            listOf(
-                Change(global("captive_portal_https_url"), "https://www.google.com/generate_204"),
-                Change(global("captive_portal_http_url"), "http://connectivitycheck.gstatic.com/generate_204"),
-            )
-        },
-    ),
-    Definition(
-        "tool_time", TOOLBOX, R.string.tool_time_title, R.string.tool_time_text, options = listOf(NTP),
-        // Mainland HyperOS puts its own server back each time it sets the clock. That one can be reached from anywhere.
-        diagnose = { if (it.seenOnHyperOs4()) Health(HealthState.NOT_NEEDED, detailRes = R.string.tool_time_fixed) else null },
-        strategies = settingWays(support = { if (it.seenOnHyperOs4()) SupportLevel.NOT_NEEDED else SupportLevel.STANDARD }) { ctx ->
-            listOf(Change(global("ntp_server"), ctx.choice("tool_time", NTP)))
-        },
+        ),
     ),
     Definition(
         "tool_keyboard", TOOLBOX, R.string.tool_keyboard_title, R.string.tool_keyboard_text,
@@ -113,6 +94,13 @@ internal fun toolboxFeatures(): List<Feature> = listOf(
         ),
     ),
     Definition(
+        "tool_dns", TOOLBOX, R.string.tool_dns_title, R.string.tool_dns_text, options = listOf(DNS),
+        warningRes = R.string.tool_dns_warning,
+        strategies = settingWays { ctx ->
+            listOf(Change(global("private_dns_specifier"), ctx.choice("tool_dns", DNS)), Change(global("private_dns_mode"), "hostname"))
+        },
+    ),
+    Definition(
         "tool_tablet_view", TOOLBOX, R.string.tool_tablet_title, R.string.tool_tablet_text,
         warningRes = R.string.tool_tablet_warning, temporary = true,
         strategies = listOf(
@@ -123,18 +111,30 @@ internal fun toolboxFeatures(): List<Feature> = listOf(
         ),
     ),
     Definition(
-        "tool_developer_notices", TOOLBOX, R.string.tool_notices_title, R.string.tool_notices_text,
-        strategies = listOf(
-            Way("shell", R.string.way_shell, setOf(Capability.SHELL), support = {
-                if (it.seenOnHyperOs4() || it.seenOnColorOs16()) SupportLevel.VERIFIED else SupportLevel.POSSIBLE
-            }) { ctx ->
-                comesBack(ctx) + listOf(
-                    // Undone the other way round, so the notices can be brought back while there is still access.
-                    Change(NotificationListenerCell("${HookContract.APPLICATION_ID}/.notices.NoticeListener"), "1"),
-                    Change(AppFlagCell(AppFlags.DEVELOPER_NOTICES), "1"),
-                )
+        "tool_time", TOOLBOX, R.string.tool_time_title, R.string.tool_time_text, options = listOf(NTP),
+        // Mainland HyperOS puts its own server back each time it sets the clock. That one can be reached from anywhere.
+        diagnose = { if (it.seenOnHyperOs4()) Health(HealthState.NOT_NEEDED, detailRes = R.string.tool_time_fixed) else null },
+        strategies = settingWays(support = { if (it.seenOnHyperOs4()) SupportLevel.NOT_NEEDED else SupportLevel.STANDARD }) { ctx ->
+            listOf(Change(global("ntp_server"), ctx.choice("tool_time", NTP)))
+        },
+    ),
+    Definition(
+        "tool_connectivity", TOOLBOX, R.string.tool_connectivity_title, R.string.tool_connectivity_text,
+        diagnose = { if (it.fixedConnectivityCheck) Health(HealthState.UNSUPPORTED, detailRes = R.string.tool_connectivity_fixed) else null },
+        strategies = settingWays(
+            support = {
+                when {
+                    it.fixedConnectivityCheck -> SupportLevel.UNSUPPORTED
+                    it.device.romId == "generic" -> SupportLevel.STANDARD
+                    else -> SupportLevel.POSSIBLE
+                }
             },
-        ),
+        ) {
+            listOf(
+                Change(global("captive_portal_https_url"), "https://www.google.com/generate_204"),
+                Change(global("captive_portal_http_url"), "http://connectivitycheck.gstatic.com/generate_204"),
+            )
+        },
     ),
 )
 

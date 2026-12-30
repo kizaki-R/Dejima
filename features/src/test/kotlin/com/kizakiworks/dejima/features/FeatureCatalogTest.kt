@@ -15,6 +15,7 @@ import com.kizakiworks.dejima.api.DeviceInfo
 import com.kizakiworks.dejima.api.DozeWhitelistCell
 import com.kizakiworks.dejima.api.EnvironmentStatus
 import com.kizakiworks.dejima.api.Feature
+import com.kizakiworks.dejima.api.FeatureCategory
 import com.kizakiworks.dejima.api.FeatureContext
 import com.kizakiworks.dejima.api.HealthState
 import com.kizakiworks.dejima.api.HookFlagCell
@@ -153,6 +154,40 @@ class FeatureCatalogTest {
         val buttons = on + mapOf(secure("display_indicator") to "0", secure("navigation_mode") to "100")
         assertEquals(null, feature.diagnose(phone(buttons, yoyo = false)))
         assertEquals(null, StrategySelector.select(feature, Phone("originos")))
+    }
+
+    @Test fun whatNeedsGoogleAsTheAssistantSaysSoBeforeItIsApplied() = runTest {
+        val key = secure("voice_interaction_service")
+        fun phone(rom: String, assistant: String?) = Phone(rom, values = mapOf(key to assistant))
+        val bar = feature("google_navigation")
+        for (rom in listOf("hyperos", "coloros", "magicos")) {
+            val told = bar.diagnose(phone(rom, "com.brand.voice/.Service"))!!
+            assertEquals(R.string.google_navigation_assistant, told.detailRes)
+            assertTrue(told.blocks)
+            assertNull(bar.diagnose(phone(rom, Google.VOICE)))
+            // Forgotten with a restart, and Dejima is about to put it back.
+            assertNull(bar.diagnose(phone(rom, "")))
+        }
+        // There is no way to do it here, which must not turn into a request.
+        assertNull(bar.diagnose(phone("originos", "com.brand.voice/.Service")))
+
+        val power = feature("google_power_key")
+        for (rom in listOf("coloros", "originos", "magicos")) {
+            val told = power.diagnose(phone(rom, "com.brand.voice/.Service"))!!
+            assertEquals(R.string.google_brand_off_current, told.detailRes)
+            assertEquals(false, told.blocks)
+            assertNull(power.diagnose(phone(rom, Google.VOICE)))
+        }
+        // The key may open any assistant the user has picked, only not the brand's own.
+        assertNull(power.diagnose(phone("magicos", "com.openai.chatgpt/.Service")))
+        assertNull(power.diagnose(phone("generic", "com.brand.voice/.Service")))
+    }
+
+    @Test fun whatOthersNeedComesFirst() {
+        val google = allFeatures().filter { it.category == FeatureCategory.GOOGLE }.map { it.id }
+        assertEquals("google_assistant", google.first())
+        val tools = allFeatures().map { it.id }
+        assertTrue(tools.indexOf("tool_keyboard") < tools.indexOf("tool_keyboard_hide"))
     }
 
     @Test fun colorOsNeedsNoRootForThePowerKeyAndTheNavigationBar() = runTest {
@@ -502,6 +537,7 @@ class FeatureCatalogTest {
         val off = Phone("magicos", assistants = emptyList())
         assertEquals(null, StrategySelector.select(feature, off))
         assertEquals(HealthState.NOT_NEEDED, feature.diagnose(off)?.state)
+        assertEquals(R.string.google_handover_off, feature.diagnose(off)?.detailRes)
         val phone = Phone("originos", options = mapOf("google_handover/target" to "com.openai.chatgpt"))
         // The target comes first, so that nothing is closed before it is known what opens instead.
         assertEquals(

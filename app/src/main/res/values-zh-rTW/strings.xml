@@ -50,6 +50,7 @@
     <string name="region_unknown">無法判斷</string>
     <string name="state_pick_first">請先選擇 App</string>
     <string name="state_app_missing">需要先安裝 App</string>
+    <string name="state_blocked">需要先完成設定</string>
     <string name="state_applied">已由 Dejima 套用</string>
     <string name="state_inactive">未開啟</string>
     <string name="state_temporary">暫時</string>

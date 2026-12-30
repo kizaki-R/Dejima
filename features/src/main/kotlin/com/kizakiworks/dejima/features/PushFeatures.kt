@@ -30,24 +30,15 @@ internal const val PUSH_APPS = "push_apps"
 
 internal fun pushFeatures(): List<Feature> = listOf(
     Definition(
-        "push_google", PUSH, R.string.push_google_title, R.string.push_google_text, partOfCheckup = true,
+        "push_night", PUSH, R.string.push_night_title, R.string.push_night_text, partOfCheckup = true,
+        warningRes = R.string.push_night_warning,
         strategies = listOf(
-            Way("shell", R.string.way_shell, setOf(Capability.SHELL), support = ::googleInstalled) { ctx ->
-                // Play services holds the connection. The framework needs no battery exemption and has none on other phones.
-                // An exempt app is always in the best standby bucket, so there is nothing to set for that.
-                listOf(Change(DozeWhitelistCell(Google.GMS), "1")) +
-                    listOf(Google.GMS, Google.GSF).filter(ctx::isInstalled).flatMap(::allowBackground)
-            },
-        ),
-    ),
-    Definition(
-        "push_apps_background", PUSH, R.string.push_apps_title, R.string.push_apps_text,
-        picksApps = true, selectionKey = PUSH_APPS,
-        strategies = listOf(
-            Way("shell", R.string.way_shell, setOf(Capability.SHELL)) { ctx ->
-                ctx.selection(PUSH_APPS).sorted().flatMap { pkg -> background(pkg) + autostart(ctx, pkg) } +
-                    keepUnfrozen(ctx, ctx.selection(PUSH_APPS))
-            },
+            Way("shell", R.string.way_shell, setOf(Capability.SHELL), support = ::nightSupport) { nightSwitches(it) },
+            Way(
+                "permission", R.string.way_permission, setOf(Capability.SECURE_SETTINGS),
+                // One of the two on MagicOS is a system setting, which that permission does not cover.
+                support = { if (it.device.romId == "magicos") SupportLevel.UNSUPPORTED else nightSupport(it) },
+            ) { nightSwitches(it) },
         ),
     ),
     Definition(
@@ -69,6 +60,16 @@ internal fun pushFeatures(): List<Feature> = listOf(
         ),
     ),
     Definition(
+        "push_apps_background", PUSH, R.string.push_apps_title, R.string.push_apps_text,
+        picksApps = true, selectionKey = PUSH_APPS,
+        strategies = listOf(
+            Way("shell", R.string.way_shell, setOf(Capability.SHELL)) { ctx ->
+                ctx.selection(PUSH_APPS).sorted().flatMap { pkg -> background(pkg) + autostart(ctx, pkg) } +
+                    keepUnfrozen(ctx, ctx.selection(PUSH_APPS))
+            },
+        ),
+    ),
+    Definition(
         "push_wake", PUSH, R.string.push_wake_title, R.string.push_wake_text, picksApps = true, selectionKey = PUSH_APPS,
         strategies = listOf(
             Way(
@@ -85,15 +86,14 @@ internal fun pushFeatures(): List<Feature> = listOf(
         ),
     ),
     Definition(
-        "push_night", PUSH, R.string.push_night_title, R.string.push_night_text, partOfCheckup = true,
-        warningRes = R.string.push_night_warning,
+        "push_google", PUSH, R.string.push_google_title, R.string.push_google_text, partOfCheckup = true,
         strategies = listOf(
-            Way("shell", R.string.way_shell, setOf(Capability.SHELL), support = ::nightSupport) { nightSwitches(it) },
-            Way(
-                "permission", R.string.way_permission, setOf(Capability.SECURE_SETTINGS),
-                // One of the two on MagicOS is a system setting, which that permission does not cover.
-                support = { if (it.device.romId == "magicos") SupportLevel.UNSUPPORTED else nightSupport(it) },
-            ) { nightSwitches(it) },
+            Way("shell", R.string.way_shell, setOf(Capability.SHELL), support = ::googleInstalled) { ctx ->
+                // Play services holds the connection. The framework needs no battery exemption and has none on other phones.
+                // An exempt app is always in the best standby bucket, so there is nothing to set for that.
+                listOf(Change(DozeWhitelistCell(Google.GMS), "1")) +
+                    listOf(Google.GMS, Google.GSF).filter(ctx::isInstalled).flatMap(::allowBackground)
+            },
         ),
     ),
     Definition(

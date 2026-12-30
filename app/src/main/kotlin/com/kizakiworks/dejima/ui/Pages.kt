@@ -27,13 +27,13 @@ internal fun CheckupPage(model: MainViewModel, rows: List<Item>, padding: Paddin
     val offer by model.updates.offer.collectAsStateWithLifecycle()
     val context = LocalContext.current
     val working by model.mode.collectAsStateWithLifecycle()
-    val checks = rows.filter { it.feature.partOfCheckup && !(it.place == Place.LOCKED && it.state.outOfReach(working)) }
+    val checks = checkupOrder(rows.filter { it.feature.partOfCheckup && !(it.place == Place.LOCKED && it.state.outOfReach(working)) }) { it.feature.id }
     val issues = checks.count { it.place == Place.ATTENTION }
     val fixable = rows.count { SafeFix.includes(it.feature, it.state) }
     val stuck = checks.count { it.place == Place.ATTENTION && it.state.locked }
     val unknown = checks.any { it.place != Place.ATTENTION && it.entry.tone != Tone.GOOD && it.entry.tone != Tone.DONE }
     val mode = modeUi(model)
-    val applied = rows.filter { it.place == Place.APPLIED || it.place == Place.ATTENTION && it.state.applied }
+    val applied = rows.filter { it.place == Place.APPLIED || it.place == Place.ATTENTION && it.state.applied }.sortedBy { it.place != Place.ATTENTION }
     val device = model.devices.info
     CheckupList(
         CheckupUi(

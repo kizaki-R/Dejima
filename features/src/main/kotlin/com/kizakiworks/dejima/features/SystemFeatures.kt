@@ -27,18 +27,6 @@ import com.kizakiworks.dejima.privilege.ShizukuConnection
 import com.kizakiworks.dejima.rootmodule.ModuleLayout
 
 internal fun systemFeatures(): List<Feature> = listOf(
-    Definition(
-        "system_shizuku", SYSTEM, R.string.system_shizuku_title, R.string.system_shizuku_text, warningRes = R.string.system_shizuku_warning,
-        diagnose = { it.missing(ShizukuConnection.MANAGER_PACKAGE, R.string.system_shizuku_missing) },
-        strategies = listOf(
-            Way(
-                "module", R.string.way_module, setOf(Capability.ROOT, Capability.BOOT_MODULE), Risk.HIGH, needsReboot = true,
-                support = {
-                    if (it.isInstalled(ShizukuConnection.MANAGER_PACKAGE)) triedOnAll(it) else SupportLevel.UNSUPPORTED
-                },
-            ) { listOf(Change(ModuleComponentCell(ModuleLayout.START_SHIZUKU), "1")) },
-        ),
-    ),
     hiding(
         "system_hide_developer", R.string.system_developer_title, R.string.system_developer_text, null, Risk.MEDIUM,
         HookList.STEALTH, WatchList.DEVELOPER, R.string.system_developer_watch,
@@ -71,6 +59,18 @@ internal fun systemFeatures(): List<Feature> = listOf(
                     BACKGROUND_OPS.map { Change(AppOpCell(pkg, it), "ignore") } + Change(PackageSuspendCell(pkg), "1")
                 }
             },
+        ),
+    ),
+    Definition(
+        "system_shizuku", SYSTEM, R.string.system_shizuku_title, R.string.system_shizuku_text, warningRes = R.string.system_shizuku_warning,
+        diagnose = { it.missing(ShizukuConnection.MANAGER_PACKAGE, R.string.system_shizuku_missing) },
+        strategies = listOf(
+            Way(
+                "module", R.string.way_module, setOf(Capability.ROOT, Capability.BOOT_MODULE), Risk.HIGH, needsReboot = true,
+                support = {
+                    if (it.isInstalled(ShizukuConnection.MANAGER_PACKAGE)) triedOnAll(it) else SupportLevel.UNSUPPORTED
+                },
+            ) { listOf(Change(ModuleComponentCell(ModuleLayout.START_SHIZUKU), "1")) },
         ),
     ),
 )

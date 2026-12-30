@@ -33,62 +33,6 @@ import com.kizakiworks.dejima.rootmodule.ModuleLayout
 
 internal fun googleFeatures(): List<Feature> = listOf(
     Definition(
-        "google_core", GOOGLE, R.string.google_core_title, R.string.google_core_text, partOfCheckup = true,
-        diagnose = { ctx ->
-            val missing = CORE.filterNot(ctx::isInstalled)
-            if (missing.isEmpty()) null
-            else Health(HealthState.CRITICAL, missing.joinToString("\n"), R.string.google_core_missing)
-        },
-        strategies = listOf(
-            Way("shell", R.string.way_shell, setOf(Capability.SHELL)) { ctx ->
-                CORE.filter(ctx::isInstalled).map { Change(PackageStateCell(it), "enabled") }
-            },
-        ),
-    ),
-    Definition(
-        "google_config", GOOGLE, R.string.google_config_title, R.string.google_config_text,
-        diagnose = { ctx ->
-            val config = ctx.missingGoogleConfig
-            val permissions = PRIVILEGES.filterNot { ctx.holdsPermission(Google.GMS, it) }
-            when {
-                !ctx.isInstalled(Google.GMS) -> Health(HealthState.UNSUPPORTED)
-                config == null && permissions.isEmpty() -> Health(HealthState.UNKNOWN)
-                config.orEmpty().isEmpty() && permissions.isEmpty() -> Health(HealthState.HEALTHY)
-                else -> Health(
-                    HealthState.WARNING, (config.orEmpty() + permissions).joinToString("\n"),
-                    if (permissions.isEmpty()) R.string.google_config_missing else R.string.google_config_privileges,
-                )
-            }
-        },
-        strategies = listOf(
-            Way(
-                "module", R.string.way_module, setOf(Capability.ROOT, Capability.BOOT_MODULE), Risk.MEDIUM, needsReboot = true,
-                support = { if (it.missingGoogleConfig.isNullOrEmpty()) SupportLevel.NOT_NEEDED else SupportLevel.POSSIBLE },
-            ) { listOf(Change(ModuleComponentCell(ModuleLayout.GOOGLE_CONFIG), "1")) },
-        ),
-    ),
-    Definition(
-        "google_region", GOOGLE, R.string.google_region_title, R.string.google_region_text, partOfCheckup = true,
-        warningRes = R.string.google_region_warning,
-        diagnose = { ctx ->
-            when {
-                ctx.hasSystemFeature(Google.CN_MARKER) -> Health(HealthState.WARNING, detailRes = R.string.google_region_present)
-                markerReturns(ctx) -> Health(HealthState.WARNING, detailRes = R.string.google_region_returns)
-                else -> Health(HealthState.HEALTHY)
-            }
-        },
-        strategies = listOf(
-            Way(
-                "module", R.string.way_module, setOf(Capability.ROOT, Capability.BOOT_MODULE), Risk.MEDIUM,
-                needsReboot = true, support = ::markerSupport,
-            ) { listOf(Change(ModuleComponentCell(ModuleLayout.CN_MARKER), "1")) },
-            Way(
-                "hook", R.string.way_hook, setOf(Capability.HOOK_SYSTEM), Risk.MEDIUM,
-                needsReboot = true, support = ::markerSupport,
-            ) { listOf(Change(HookFlagCell(HookFlags.REMOVE_CN_MARKER), "1")) },
-        ),
-    ),
-    Definition(
         "google_assistant", GOOGLE, R.string.google_assistant_title, R.string.google_assistant_text,
         diagnose = { it.missing(Google.APP, R.string.google_app_missing) ?: lostOnRestart(it) },
         strategies = listOf(
@@ -118,8 +62,8 @@ internal fun googleFeatures(): List<Feature> = listOf(
                         .takeIf { (ctx.read(secure("voice_interaction_service")) as? CellRead.Known)?.value != Google.VOICE }
                 target != Google.APP -> missingTarget(ctx, target)
                 // The others open whatever assistant the user has picked.
-                ctx.device.romId in setOf("hyperos", "coloros", "originos") -> ctx.missing(Google.APP, R.string.google_app_missing)
-                else -> null
+                ctx.device.romId in setOf("hyperos", "coloros", "originos") -> ctx.missing(Google.APP, R.string.google_app_missing) ?: brandAnswers(ctx)
+                else -> brandAnswers(ctx)
             }
         },
         strategies = listOf(
@@ -177,7 +121,7 @@ internal fun googleFeatures(): List<Feature> = listOf(
             val missing = if (ctx.device.romId in setOf("hyperos", "coloros", "magicos")) ctx.missing(Google.APP, R.string.google_app_missing) else null
             when {
                 missing != null -> missing
-                !on -> null
+                !on -> Health(HealthState.WARNING, detailRes = R.string.google_navigation_assistant, blocks = true).takeIf { isAnotherAssistant(ctx) }
                 ctx.device.romId in setOf("hyperos", "coloros") -> when {
                     // Circle to Search belongs to the Google app, and whoever is the assistant is asked for it.
                     (ctx.read(secure("voice_interaction_service")) as? CellRead.Known)?.value != Google.VOICE ->
@@ -234,7 +178,7 @@ internal fun googleFeatures(): List<Feature> = listOf(
             when {
                 ctx.device.romId == "generic" -> Health(HealthState.UNSUPPORTED)
                 // Already switched off, for example by the way that turns off YOYO.
-                ctx.brandAssistants.isEmpty() -> Health(HealthState.NOT_NEEDED)
+                ctx.brandAssistants.isEmpty() -> Health(HealthState.NOT_NEEDED, detailRes = R.string.google_handover_off)
                 else -> missingTarget(ctx, target)
             }
         },
@@ -260,11 +204,10 @@ internal fun googleFeatures(): List<Feature> = listOf(
         "google_brand_off", GOOGLE, R.string.google_brand_off_title, R.string.google_brand_off_text,
         warningRes = R.string.google_brand_off_warning,
         diagnose = { ctx ->
-            val current = (ctx.read(secure("voice_interaction_service")) as? CellRead.Known)?.value?.substringBefore('/')
             when {
                 ctx.installedAssistants.isEmpty() -> Health(HealthState.UNSUPPORTED)
                 // Without this the phone would be left with whatever assistant Android picks.
-                current in ctx.brandAssistants -> Health(HealthState.WARNING, detailRes = R.string.google_brand_off_current)
+                currentAssistant(ctx) in ctx.brandAssistants -> Health(HealthState.WARNING, detailRes = R.string.google_brand_off_current)
                 else -> null
             }
         },
@@ -295,18 +238,25 @@ internal fun googleFeatures(): List<Feature> = listOf(
         ),
     ),
     Definition(
-        "google_tts", GOOGLE, R.string.google_tts_title, R.string.google_tts_text,
-        // Not the Google app, which many take it for because that one speaks too.
-        diagnose = { it.missing(Google.TTS, R.string.google_tts_missing) },
-        strategies = settingWays(
-            support = {
-                when {
-                    !it.isInstalled(Google.TTS) -> SupportLevel.UNSUPPORTED
-                    it.seenOnHyperOs4() -> SupportLevel.VERIFIED
-                    else -> SupportLevel.STANDARD
-                }
-            },
-        ) { listOf(Change(secure("tts_default_synth"), Google.TTS)) },
+        "google_region", GOOGLE, R.string.google_region_title, R.string.google_region_text, partOfCheckup = true,
+        warningRes = R.string.google_region_warning,
+        diagnose = { ctx ->
+            when {
+                ctx.hasSystemFeature(Google.CN_MARKER) -> Health(HealthState.WARNING, detailRes = R.string.google_region_present)
+                markerReturns(ctx) -> Health(HealthState.WARNING, detailRes = R.string.google_region_returns)
+                else -> Health(HealthState.HEALTHY)
+            }
+        },
+        strategies = listOf(
+            Way(
+                "module", R.string.way_module, setOf(Capability.ROOT, Capability.BOOT_MODULE), Risk.MEDIUM,
+                needsReboot = true, support = ::markerSupport,
+            ) { listOf(Change(ModuleComponentCell(ModuleLayout.CN_MARKER), "1")) },
+            Way(
+                "hook", R.string.way_hook, setOf(Capability.HOOK_SYSTEM), Risk.MEDIUM,
+                needsReboot = true, support = ::markerSupport,
+            ) { listOf(Change(HookFlagCell(HookFlags.REMOVE_CN_MARKER), "1")) },
+        ),
     ),
     Definition(
         "google_passkey", GOOGLE, R.string.google_passkey_title, R.string.google_passkey_text,
@@ -328,6 +278,55 @@ internal fun googleFeatures(): List<Feature> = listOf(
                 "helper", R.string.way_passkey_helper, setOf(Capability.SHELL), Risk.MEDIUM,
                 warningRes = R.string.google_passkey_helper_warning, support = ::passkeySupport,
             ) { listOf(Change(PasskeyHelperCell, "1"), KEYS_TO_GOOGLE) + passwords(it) },
+        ),
+    ),
+    Definition(
+        "google_tts", GOOGLE, R.string.google_tts_title, R.string.google_tts_text,
+        // Not the Google app, which many take it for because that one speaks too.
+        diagnose = { it.missing(Google.TTS, R.string.google_tts_missing) },
+        strategies = settingWays(
+            support = {
+                when {
+                    !it.isInstalled(Google.TTS) -> SupportLevel.UNSUPPORTED
+                    it.seenOnHyperOs4() -> SupportLevel.VERIFIED
+                    else -> SupportLevel.STANDARD
+                }
+            },
+        ) { listOf(Change(secure("tts_default_synth"), Google.TTS)) },
+    ),
+    Definition(
+        "google_core", GOOGLE, R.string.google_core_title, R.string.google_core_text, partOfCheckup = true,
+        diagnose = { ctx ->
+            val missing = CORE.filterNot(ctx::isInstalled)
+            if (missing.isEmpty()) null
+            else Health(HealthState.CRITICAL, missing.joinToString("\n"), R.string.google_core_missing)
+        },
+        strategies = listOf(
+            Way("shell", R.string.way_shell, setOf(Capability.SHELL)) { ctx ->
+                CORE.filter(ctx::isInstalled).map { Change(PackageStateCell(it), "enabled") }
+            },
+        ),
+    ),
+    Definition(
+        "google_config", GOOGLE, R.string.google_config_title, R.string.google_config_text,
+        diagnose = { ctx ->
+            val config = ctx.missingGoogleConfig
+            val permissions = PRIVILEGES.filterNot { ctx.holdsPermission(Google.GMS, it) }
+            when {
+                !ctx.isInstalled(Google.GMS) -> Health(HealthState.UNSUPPORTED)
+                config == null && permissions.isEmpty() -> Health(HealthState.UNKNOWN)
+                config.orEmpty().isEmpty() && permissions.isEmpty() -> Health(HealthState.HEALTHY)
+                else -> Health(
+                    HealthState.WARNING, (config.orEmpty() + permissions).joinToString("\n"),
+                    if (permissions.isEmpty()) R.string.google_config_missing else R.string.google_config_privileges,
+                )
+            }
+        },
+        strategies = listOf(
+            Way(
+                "module", R.string.way_module, setOf(Capability.ROOT, Capability.BOOT_MODULE), Risk.MEDIUM, needsReboot = true,
+                support = { if (it.missingGoogleConfig.isNullOrEmpty()) SupportLevel.NOT_NEEDED else SupportLevel.POSSIBLE },
+            ) { listOf(Change(ModuleComponentCell(ModuleLayout.GOOGLE_CONFIG), "1")) },
         ),
     ),
 )
@@ -385,6 +384,19 @@ private suspend fun powerKey(ctx: FeatureContext): List<Change> {
     val what = if (target == Google.APP) emptyList() else listOf(Change(WatchAppCell(WatchList.POWER_TARGET, target), "1"))
     return what + Change(AppFlagCell(AppFlags.POWER_KEY), "1") + showsPanel(ctx, target)
 }
+
+private suspend fun currentAssistant(ctx: FeatureContext) =
+    (ctx.read(secure("voice_interaction_service")) as? CellRead.Known)?.value?.substringBefore('/')
+
+/** Nobody at all is no reason to refuse: some phones forget the assistant with a restart and get it back from Dejima. */
+private suspend fun isAnotherAssistant(ctx: FeatureContext) =
+    // Elsewhere there is no way to do it, and that has to stay what the user is told.
+    ctx.device.romId in setOf("hyperos", "coloros", "magicos") && currentAssistant(ctx).let { !it.isNullOrEmpty() && it != Google.APP }
+
+/** With the brand's own assistant as the default the key opens that one or nothing. Not known for HyperOS. */
+private suspend fun brandAnswers(ctx: FeatureContext): Health? =
+    Health(HealthState.WARNING, detailRes = R.string.google_brand_off_current)
+        .takeIf { ctx.device.romId in setOf("coloros", "originos", "magicos") && currentAssistant(ctx) in ctx.brandAssistants }
 
 private fun missingTarget(ctx: FeatureContext, target: String) =
     if (ctx.isInstalled(target)) null

@@ -33,6 +33,11 @@ class SafeFixTest {
         ).forEach { assertFalse(it.toString(), includes("push_google", open.copy(strategy = it))) }
     }
 
+    @Test fun leavesOutWhatTakesSomethingElseFirst() {
+        assertFalse(includes("google_core", open.copy(health = Health(HealthState.CRITICAL, detailRes = 1))))
+        assertFalse(includes("google_power_key", open.copy(health = Health(HealthState.WARNING, detailRes = 1), applied = true)))
+    }
+
     @Test fun extrasNeedToBeWantedFirst() {
         assertFalse(includes("tool_keyboard", open))
         assertTrue(includes("tool_keyboard", open.copy(applied = true)))

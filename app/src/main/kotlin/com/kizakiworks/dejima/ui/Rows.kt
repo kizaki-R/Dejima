@@ -49,6 +49,11 @@ fun canApply(state: FeatureState): Boolean {
     return !state.health.blocks && way.support.canApply && way.missing.isEmpty() && !state.needsSelection && (state.leftOver || !done && !state.rebootPending)
 }
 
+private val CHECKUP = listOf("push_night", "google_core", "push_google", "google_region")
+
+/** What most often needs a hand comes first. The last one is missing in Shizuku mode, so the others keep their places. */
+fun <T> checkupOrder(items: List<T>, id: (T) -> String): List<T> = items.sortedBy { item -> CHECKUP.indexOf(id(item)).let { if (it < 0) CHECKUP.size else it } }
+
 /** One way of grouping the features of a tab. */
 class Shelf(val key: String, val zone: Zone, val places: Set<Place>)
 
