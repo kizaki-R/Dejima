@@ -55,7 +55,7 @@ Add the output of `getprop` that your rule is based on to the pull request, with
 
 This part is for the maintainer.
 
-Versions are three numbers. Everything below `1.0.0` is a test version. An ordinary update raises the last number, and the maintainer decides when to raise the middle one. Say in the title and the text of the release that it is a test version, but do not tick “pre-release” on GitHub, because the app would not find it then. It only understands tags such as `v0.2.0`, without additions like `-beta.1`.
+Versions are three numbers. Everything below `1.0.0` is a test version. An ordinary update raises the last number, and the maintainer decides when to raise the middle one. Add “Beta” to the title of the release, such as “Dejima 0.4.5 Beta”, but do not tick “pre-release” on GitHub, because the app would not find it then. It only understands tags such as `v0.2.0`, without additions like `-beta.1`.
 
 Raise the version in `app/build.gradle.kts`, push it, wait for CI to pass, then push a tag of the same version. The maintainer currently builds, signs and checks the APK locally and publishes it by hand together with its SHA-256 file. `release.yml` can do the same from the tag, but is switched off at the moment. The app finds updates by the names of these two files, so they must not change.
 
