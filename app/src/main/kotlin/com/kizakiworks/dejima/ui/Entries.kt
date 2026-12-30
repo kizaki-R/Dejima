@@ -42,7 +42,7 @@ internal fun lockText(missing: Set<Capability>, mode: WorkingMode): String = whe
 @Composable
 internal fun statusOf(feature: Feature, state: FeatureState, picked: Int, mode: WorkingMode, busy: Boolean): String {
     if (state.pending) return stringResource(if (busy) R.string.checkup_running else R.string.health_unknown_short)
-    val place = placeOf(feature, state)
+    val place = placeOf(feature, state, mode)
     val health = healthLabel(state.health.state)
     val parts = buildList {
         when (place) {
@@ -83,7 +83,7 @@ internal fun entryOf(model: MainViewModel, feature: Feature, state: FeatureState
     val busy by model.busy.collectAsStateWithLifecycle()
     val mode by model.mode.collectAsStateWithLifecycle()
     val picked = remember(choices, state) { if (feature.picksApps) model.picked(feature) else 0 }
-    val place = placeOf(feature, state)
+    val place = placeOf(feature, state, mode)
     val pick = state.needsSelection && !state.locked && place == Place.OFF
     val open = { model.detail(feature) }
     val forward = { if (pick) model.show(Overlay.Picker(feature)) else open() }
@@ -114,9 +114,10 @@ internal class Item(val feature: Feature, val state: FeatureState, val place: Pl
 @Composable
 internal fun rowsOf(model: MainViewModel, features: List<Feature>): List<Item> {
     val states by model.runtime.states.collectAsStateWithLifecycle()
+    val mode by model.mode.collectAsStateWithLifecycle()
     return features.map { f ->
         val state = states.getValue(f.id)
-        Item(f, state, placeOf(f, state), entryOf(model, f, state, codeOf(model.runtime.features, f)))
+        Item(f, state, placeOf(f, state, mode), entryOf(model, f, state, codeOf(model.runtime.features, f)))
     }
 }
 

@@ -274,6 +274,8 @@
     <string name="commands_short">Everything Dejima has run</string>
     <string name="undo_all_title_ask">Undo everything?</string>
     <string name="applied_hint">The original values are stored in Dejima. Undo all changes before uninstalling.</string>
+    <string name="settings_language">Language</string>
+    <string name="language_short">Only changes Dejima</string>
     <string name="settings_guide">Guide</string>
     <string name="settings_remind">Reminder</string>
     <string name="guide_again">See the guide again</string>

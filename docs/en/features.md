@@ -156,7 +156,7 @@ The checks also run while the screen is on. Twice a check restored a lost connec
 | HyperOS | ✕ | ✓ | ✓ | |
 | ColorOS | ✕ | ✓ | ✓ | Quick Share reappears (OnePlus, realme). Transferring a file has not been tested |
 
-The marker is part of the system files, which Shizuku cannot change. Neither method modifies the original files. Applying and undoing both require a restart.
+The marker is part of the system files, which Shizuku cannot change, so the check-up leaves it out in Shizuku mode. Neither method modifies the original files. Applying and undoing both require a restart.
 
 ### Set Google as the assistant
 

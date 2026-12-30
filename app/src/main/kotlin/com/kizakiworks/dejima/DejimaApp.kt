@@ -5,6 +5,7 @@ package com.kizakiworks.dejima
 
 import android.app.Activity
 import android.app.Application
+import android.content.res.Resources
 import android.os.Bundle
 import android.util.Log
 import com.kizakiworks.dejima.api.ShizukuState
@@ -30,6 +31,8 @@ class DejimaApp : Application() {
     @Inject lateinit var hooks: Lazy<HookBridge>
     @Inject lateinit var updates: Lazy<UpdateWatch>
 
+    private var spoken: Resources? = null
+
     val scope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
 
     override fun onCreate() {
@@ -37,6 +40,7 @@ class DejimaApp : Application() {
         // The privileged helper runs in its own process and must not start any of this.
         if (getProcessName() != packageName) return
         CrashLog(this).install()
+        speak()
         Shell.setDefaultBuilder(Shell.Builder.create().setFlags(Shell.FLAG_MOUNT_MASTER).setTimeout(20))
         hooks.get()
         registerActivityLifecycleCallbacks(Screens())
@@ -47,6 +51,13 @@ class DejimaApp : Application() {
                 runCatching { maintenance.get().run() }
             }
         }
+    }
+
+    override fun getResources(): Resources = spoken ?: super.getResources()
+
+    /** Notifications and mails are written with these resources, not with those of a screen. */
+    fun speak() {
+        spoken = AppLanguage.override(this)?.let { baseContext.createConfigurationContext(it).resources }
     }
 
     private inner class Screens : ActivityLifecycleCallbacks {

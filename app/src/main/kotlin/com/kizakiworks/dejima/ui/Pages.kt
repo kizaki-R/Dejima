@@ -26,7 +26,8 @@ internal fun CheckupPage(model: MainViewModel, rows: List<Item>, padding: Paddin
     val ends by model.shizukuEnds.collectAsStateWithLifecycle()
     val offer by model.updates.offer.collectAsStateWithLifecycle()
     val context = LocalContext.current
-    val checks = rows.filter { it.feature.partOfCheckup }
+    val working by model.mode.collectAsStateWithLifecycle()
+    val checks = rows.filter { it.feature.partOfCheckup && !(it.place == Place.LOCKED && it.state.outOfReach(working)) }
     val issues = checks.count { it.place == Place.ATTENTION }
     val fixable = rows.count { SafeFix.includes(it.feature, it.state) }
     val stuck = checks.count { it.place == Place.ATTENTION && it.state.locked }

@@ -38,6 +38,7 @@ import androidx.core.net.toUri
 import androidx.lifecycle.compose.LifecycleResumeEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.kizakiworks.dejima.AppEntry
+import com.kizakiworks.dejima.AppLanguage
 import com.kizakiworks.dejima.BuildConfig
 import com.kizakiworks.dejima.MainViewModel
 import com.kizakiworks.dejima.Overlay
@@ -108,6 +109,14 @@ internal fun SettingsPage(model: MainViewModel, padding: PaddingValues) {
             Group(Section("style", Zone.OTHER, stringResource(R.string.settings_style)) {
                 ThemeChooser(style, model::setStyle, theme, model::setTheme)
             })
+        }
+        item("language") {
+            Group(
+                Section(
+                    "language", Zone.OTHER, stringResource(R.string.settings_language),
+                    listOf(Entry("language", AppLanguage.current(context).title(), stringResource(R.string.language_short), Tone.OFF, "tool_language", open = { model.show(Overlay.Language) })),
+                ),
+            )
         }
         item("guide") {
             Group(
@@ -194,6 +203,9 @@ internal fun SettingsPage(model: MainViewModel, padding: PaddingValues) {
         }
     }
 }
+
+@Composable
+internal fun AppLanguage.title(): String = label ?: stringResource(LookR.string.theme_system)
 
 /** Everything Dejima has run since it was opened. */
 @Composable

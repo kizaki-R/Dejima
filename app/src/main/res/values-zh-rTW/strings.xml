@@ -269,6 +269,8 @@
     <string name="commands_short">Dejima 執行過的所有指令</string>
     <string name="undo_all_title_ask">全部還原？</string>
     <string name="applied_hint">原始值儲存在 Dejima 中，解除安裝前請先全部還原。</string>
+    <string name="settings_language">語言</string>
+    <string name="language_short">僅變更 Dejima 的顯示語言</string>
     <string name="settings_guide">嚮導</string>
     <string name="settings_remind">提醒</string>
     <string name="guide_again">重新觀看嚮導</string>

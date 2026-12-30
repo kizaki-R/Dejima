@@ -6,6 +6,7 @@ package com.kizakiworks.dejima.ui
 import android.Manifest
 import android.content.pm.PackageManager
 import android.os.Build
+import androidx.activity.compose.LocalActivity
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -21,6 +22,7 @@ import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.kizakiworks.dejima.AppLanguage
 import com.kizakiworks.dejima.MainViewModel
 import com.kizakiworks.dejima.Overlay
 import com.kizakiworks.dejima.R
@@ -124,6 +126,21 @@ internal fun sheetOf(model: MainViewModel, overlay: Overlay): SheetUi? {
         Overlay.UndoAll -> SheetUi(
             overlay, stringResource(R.string.undo_all_title_ask), model::leave, cancel = cancel, confirm = Act(stringResource(R.string.undo_all_action), !busy, model::undoAll),
         ) { BodyText(stringResource(R.string.undo_all_confirm)) }
+        Overlay.Language -> SheetUi(overlay, stringResource(R.string.settings_language), model::close, icon = "tool_language", cancel = cancel) {
+            val activity = LocalActivity.current
+            val context = LocalContext.current
+            val current = AppLanguage.current(context)
+            Options(
+                null,
+                AppLanguage.entries.map { one ->
+                    Option(one.title(), one == current) {
+                        model.close()
+                        if (AppLanguage.set(context, one)) activity?.recreate()
+                    }
+                },
+                true,
+            )
+        }
         Overlay.Troubled -> SheetUi(overlay, stringResource(R.string.feedback_features), model::close, confirm = Act(stringResource(R.string.action_done), run = model::close)) { TroubledBody(model) }
         is Overlay.MailApps -> SheetUi(overlay, stringResource(R.string.mail_pick), model::close, cancel = cancel) {
             val context = LocalContext.current
@@ -152,7 +169,7 @@ private fun detailSheet(model: MainViewModel, feature: Feature, busy: Boolean, c
     val app = state.appNeeded
     return SheetUi(
         // The number of apps is on the button below.
-        feature.id, stringResource(feature.titleRes), model::leave, statusOf(feature, state, 0, mode, busy), placeOf(feature, state).tone, feature.id,
+        feature.id, stringResource(feature.titleRes), model::leave, statusOf(feature, state, 0, mode, busy), placeOf(feature, state, mode).tone, feature.id,
         cancel = Act(stringResource(if (canApply(state) && !changing) R.string.action_cancel else R.string.action_close), run = model::leave),
         confirm = when {
             app != null -> Act(stringResource(R.string.action_get_app)) { context.openPlayStore(app) }
@@ -253,7 +270,7 @@ internal fun FeatureDetails(model: MainViewModel, feature: Feature, state: Featu
     val available = way != null && way.support.canApply && way.missing.isEmpty()
     if (inline) {
         val mode by model.mode.collectAsStateWithLifecycle()
-        StatusBand(statusOf(feature, state, 0, mode, busy), placeOf(feature, state).tone)
+        StatusBand(statusOf(feature, state, 0, mode, busy), placeOf(feature, state, mode).tone)
     }
     BodyText(stringResource(feature.descriptionRes))
     state.health.detailRes?.let { Notice(stringResource(it), serious = state.health.state == HealthState.WARNING || state.health.state == HealthState.CRITICAL) }

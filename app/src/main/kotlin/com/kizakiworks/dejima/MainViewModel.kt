@@ -118,6 +118,7 @@ sealed interface Overlay {
 
     /** Which features the report is about. */
     data object Troubled : Overlay
+    data object Language : Overlay
     data class MailApps(val apps: List<MailApp>) : Overlay
 }
 

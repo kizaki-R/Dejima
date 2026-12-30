@@ -26,15 +26,18 @@ val FeatureState.locked: Boolean get() = strategy?.missing?.isNotEmpty() == true
 /** Nothing is known until the first check has been through. */
 val FeatureState.pending: Boolean get() = this == FeatureState()
 
-fun placeOf(feature: Feature, state: FeatureState): Place = when {
+fun placeOf(feature: Feature, state: FeatureState, mode: WorkingMode): Place = when {
     state.health.state == HealthState.UNSUPPORTED && !state.applied -> Place.UNSUPPORTED
     state.applied -> if (state.leftOver || state.health.state in OPEN && !state.rebootPending) Place.ATTENTION else Place.APPLIED
     // An optional extra that is not in use is no problem.
-    feature.partOfCheckup && state.health.state in OPEN && !state.rebootPending -> Place.ATTENTION
+    feature.partOfCheckup && state.health.state in OPEN && !state.rebootPending && !state.outOfReach(mode) -> Place.ATTENTION
     state.health.state == HealthState.HEALTHY || state.health.state == HealthState.NOT_NEEDED -> Place.GOOD
     state.locked -> Place.LOCKED
     else -> Place.OFF
 }
+
+/** Only the other mode can do it. Whoever picked this one knows, and is not to be reminded. */
+fun FeatureState.outOfReach(mode: WorkingMode): Boolean = needsFull(strategy?.missing.orEmpty(), mode)
 
 /** The app to install first, where nothing can be applied without it. */
 val FeatureState.appNeeded: String? get() = health.getApp.takeIf { health.blocks }

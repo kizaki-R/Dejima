@@ -47,8 +47,8 @@ class RowsTest {
         val missing = FeatureState(Health(HealthState.WARNING, getApp = "app", blocks = true), way())
         assertFalse(canApply(missing))
         assertEquals("app", missing.appNeeded)
-        assertEquals(Place.OFF, placeOf(extra, missing))
-        assertEquals(Place.ATTENTION, placeOf(extra, missing.copy(applied = true)))
+        assertEquals(Place.OFF, placeOf(extra, missing, WorkingMode.FULL))
+        assertEquals(Place.ATTENTION, placeOf(extra, missing.copy(applied = true), WorkingMode.FULL))
         // It would only last longer with the app, so applying comes first.
         val shortLived = FeatureState(Health(HealthState.WARNING, getApp = "app"), way())
         assertEquals(null, shortLived.appNeeded)
@@ -56,22 +56,30 @@ class RowsTest {
     }
 
     @Test fun onlyTheCheckupTurnsAnOpenItemIntoAProblem() {
-        assertEquals(Place.ATTENTION, placeOf(basic, state(HealthState.CRITICAL)))
-        assertEquals(Place.OFF, placeOf(extra, state(HealthState.WARNING)))
+        assertEquals(Place.ATTENTION, placeOf(basic, state(HealthState.CRITICAL), WorkingMode.FULL))
+        assertEquals(Place.OFF, placeOf(extra, state(HealthState.WARNING), WorkingMode.FULL))
     }
 
     @Test fun aProblemStaysOneWhenItCannotBeFixedYet() {
-        assertEquals(Place.ATTENTION, placeOf(basic, state(HealthState.WARNING, way(Capability.ROOT))))
-        assertEquals(Place.LOCKED, placeOf(extra, state(HealthState.WARNING, way(Capability.ROOT))))
+        assertEquals(Place.ATTENTION, placeOf(basic, state(HealthState.WARNING, way(Capability.ROOT)), WorkingMode.FULL))
+        assertEquals(Place.LOCKED, placeOf(extra, state(HealthState.WARNING, way(Capability.ROOT)), WorkingMode.FULL))
+    }
+
+    @Test fun whatOnlyTheOtherModeCanDoIsNoProblem() {
+        val state = state(HealthState.WARNING, way(Capability.ROOT))
+        assertEquals(Place.LOCKED, placeOf(basic, state, WorkingMode.BASIC))
+        // Shizuku that is not running is still something to look after.
+        assertEquals(Place.ATTENTION, placeOf(basic, state(HealthState.WARNING, way(Capability.SHELL)), WorkingMode.BASIC))
+        assertEquals(Place.ATTENTION, placeOf(basic, state.copy(applied = true), WorkingMode.BASIC))
     }
 
     @Test fun whatWasAppliedStaysInUseUntilItStopsWorking() {
-        assertEquals(Place.APPLIED, placeOf(extra, state(HealthState.HEALTHY, applied = true)))
+        assertEquals(Place.APPLIED, placeOf(extra, state(HealthState.HEALTHY, applied = true), WorkingMode.FULL))
         // Nothing can be read without the access it was applied with, but it is still in place.
-        assertEquals(Place.APPLIED, placeOf(extra, state(HealthState.UNKNOWN, way(Capability.SHELL), true)))
-        assertEquals(Place.ATTENTION, placeOf(extra, state(HealthState.WARNING, applied = true)))
-        assertEquals(Place.APPLIED, placeOf(extra, state(HealthState.WARNING, applied = true).copy(rebootPending = true)))
-        assertEquals(Place.ATTENTION, placeOf(extra, state(HealthState.HEALTHY, applied = true).copy(leftOver = true)))
+        assertEquals(Place.APPLIED, placeOf(extra, state(HealthState.UNKNOWN, way(Capability.SHELL), true), WorkingMode.FULL))
+        assertEquals(Place.ATTENTION, placeOf(extra, state(HealthState.WARNING, applied = true), WorkingMode.FULL))
+        assertEquals(Place.APPLIED, placeOf(extra, state(HealthState.WARNING, applied = true).copy(rebootPending = true), WorkingMode.FULL))
+        assertEquals(Place.ATTENTION, placeOf(extra, state(HealthState.HEALTHY, applied = true).copy(leftOver = true), WorkingMode.FULL))
     }
 
     @Test fun nothingIsOfferedThatCannotBeDone() {
