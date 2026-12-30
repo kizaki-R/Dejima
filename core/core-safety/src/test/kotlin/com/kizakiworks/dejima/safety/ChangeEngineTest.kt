@@ -1,3 +1,6 @@
+// Copyright (C) 2026 KizakiWorks (kizaki-R)
+// SPDX-License-Identifier: GPL-3.0-only
+
 package com.kizakiworks.dejima.safety
 
 import com.kizakiworks.dejima.api.Cell

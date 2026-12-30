@@ -1,3 +1,6 @@
+// Copyright (C) 2026 KizakiWorks (kizaki-R)
+// SPDX-License-Identifier: GPL-3.0-only
+
 package com.kizakiworks.dejima.prefs
 
 /** Settings that hold services separated by colons. The system rewrites them with long names and in another order. */

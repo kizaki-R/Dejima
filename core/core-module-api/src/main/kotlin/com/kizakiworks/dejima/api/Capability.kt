@@ -1,3 +1,6 @@
+// Copyright (C) 2026 KizakiWorks (kizaki-R)
+// SPDX-License-Identifier: GPL-3.0-only
+
 package com.kizakiworks.dejima.api
 
 /** How far Dejima may go. The user picks one of the last two; what the phone really allows is worked out from there. */

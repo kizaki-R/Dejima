@@ -1,5 +1,23 @@
 Dejima
+Copyright (C) 2026 KizakiWorks (kizaki-R)
 Licensed under the GNU General Public License, version 3. See LICENSE.
+
+Additional terms under section 7 of the GPL
+-------------------------------------------
+These terms apply to the material in Dejima whose copyright is held by
+KizakiWorks. They do not apply to the data, findings and libraries of others
+that are listed below, which keep their own terms.
+
+- Section 7(b): copies and modified versions must keep the copyright line above
+  and the attribution "Based on Dejima by KizakiWorks,
+  https://github.com/kizaki-R/Dejima", in the NOTICE file or in the legal
+  notices that the work displays.
+- Section 7(c): the origin of this material must not be misrepresented.
+  Modified versions must be marked as different from the original.
+- Section 7(e): no rights are granted to use the names "Dejima" and
+  "KizakiWorks" or the Dejima logo as trademarks. Modified versions that are
+  distributed need a name and an icon of their own. Saying truthfully that a
+  work is based on Dejima is allowed.
 
 Data included
 -------------

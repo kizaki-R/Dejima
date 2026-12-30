@@ -1,3 +1,6 @@
+// Copyright (C) 2026 KizakiWorks (kizaki-R)
+// SPDX-License-Identifier: GPL-3.0-only
+
 package com.kizakiworks.dejima.prefs
 
 /** Settings that hold a comma separated list shared with the system. Entries of others are always kept. */

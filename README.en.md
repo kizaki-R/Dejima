@@ -124,4 +124,8 @@ Dejima does not collect any data. It connects to GitHub only when you select “
 
 ## License
 
-[GPL-3.0](LICENSE). Dejima builds on the findings of many projects, listed in [NOTICE](NOTICE). It is not affiliated with Google or any phone manufacturer.
+Copyright (C) 2026 KizakiWorks (kizaki-R)
+
+Licensed under [GPL-3.0](LICENSE) with additional terms: redistributed copies must keep the attribution, and modified versions must be marked as such and may not use the Dejima name or logo. See [NOTICE](NOTICE) for the full terms.
+
+Dejima builds on the findings of many projects, listed in [NOTICE](NOTICE). It is not affiliated with Google or any phone manufacturer.

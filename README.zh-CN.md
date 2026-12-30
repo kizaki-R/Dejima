@@ -124,4 +124,8 @@ Dejima 不收集任何数据。仅在选择“检查更新”时连接至 GitHub
 
 ## 许可
 
-[GPL-3.0](LICENSE)。Dejima 以多个项目的研究成果为基础，完整名单请参阅 [NOTICE](NOTICE)。本项目与 Google 及各手机厂商无关。
+Copyright (C) 2026 KizakiWorks (kizaki-R)
+
+以 [GPL-3.0](LICENSE) 许可，并附加署名条款：再分发时须保留作者署名，修改版须标明并非原版，且不得沿用 Dejima 的名称与标志。完整内容请参阅 [NOTICE](NOTICE)。
+
+Dejima 以多个项目的研究成果为基础，完整名单请参阅 [NOTICE](NOTICE)。本项目与 Google 及各手机厂商无关。
