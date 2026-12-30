@@ -50,7 +50,7 @@ internal fun sheetOf(model: MainViewModel, overlay: Overlay): SheetUi? {
         is Overlay.Picker -> null
         is Overlay.Detail -> detailSheet(model, overlay.feature, busy, shut)
         is Overlay.More -> topicText(model, overlay.topic).let { text ->
-            SheetUi(overlay, text.title, model::close, text.status, text.tone, text.icon) { TopicBody(model, overlay.topic) }
+            SheetUi(overlay, text.title, model::close, text.news, text.tone, text.icon) { TopicBody(model, overlay.topic) }
         }
         is Overlay.Applied -> {
             val report = overlay.report

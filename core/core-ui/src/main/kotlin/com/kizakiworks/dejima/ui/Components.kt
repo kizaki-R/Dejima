@@ -420,7 +420,8 @@ fun StatusBand(text: String, tone: Tone, modifier: Modifier = Modifier) {
         modifier.fillMaxWidth().background(back, RoundedCornerShape(if (!instrument) 14.dp else if (LocalPane.current) 10.dp else 4.dp)).padding(horizontal = 14.dp, vertical = 11.dp),
         Arrangement.spacedBy(11.dp), Alignment.CenterVertically,
     ) {
-        Disc(tone, shape = if (instrument) RoundedCornerShape(4.dp) else CircleShape)
+        // An empty square would look like something to tick.
+        Disc(tone, shape = if (instrument && tone != Tone.OFF) RoundedCornerShape(4.dp) else CircleShape)
         Label(text, Modifier.weight(1f), 16.sp, FontWeight.Bold, if (tone == Tone.WARN && !instrument) p.attention.text else p.text(tone), line = 23.sp)
     }
 }

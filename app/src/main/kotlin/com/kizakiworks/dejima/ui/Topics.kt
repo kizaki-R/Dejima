@@ -28,7 +28,10 @@ import com.kizakiworks.dejima.privilege.ModuleState
 import com.kizakiworks.dejima.search.openCircleToSearch
 import com.kizakiworks.dejima.features.R as FeatureR
 
-internal class TopicText(val title: String, val icon: String, val tone: Tone, val status: String)
+internal class TopicText(val title: String, val icon: String, val tone: Tone, val status: String) {
+    /** Without anything to report, the words under the title are only a hint. */
+    val news get() = status.takeIf { tone != Tone.OFF && it.isNotEmpty() }
+}
 
 @Composable
 internal fun topicEntry(model: MainViewModel, topic: Topic): Entry {
@@ -36,7 +39,7 @@ internal fun topicEntry(model: MainViewModel, topic: Topic): Entry {
     return Entry(
         "topic_${topic.name}", text.title, text.status, text.tone, text.icon, open = { model.show(Overlay.More(topic)) },
         details = {
-            if (text.status.isNotEmpty()) StatusBand(text.status, text.tone)
+            text.news?.let { StatusBand(it, text.tone) }
             TopicBody(model, topic)
         },
     )
