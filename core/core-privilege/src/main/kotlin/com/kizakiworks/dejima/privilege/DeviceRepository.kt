@@ -39,7 +39,7 @@ class DeviceRepository @Inject constructor(@param:ApplicationContext private val
             manufacturer = Build.MANUFACTURER, brand = Build.BRAND, model = Build.MODEL, sdk = Build.VERSION.SDK_INT,
             fingerprint = Build.FINGERPRINT, romId = rom.profile.id, romName = rom.profile.displayName,
             romVersion = rom.version, region = rom.region,
-            shortEdgePx = shortEdge(),
+            shortEdgePx = shortEdge(), marketName = MARKET_NAMES.firstNotNullOfOrNull(::prop)?.trim(),
         )
     }
 
@@ -56,5 +56,11 @@ class DeviceRepository @Inject constructor(@param:ApplicationContext private val
     companion object {
         /** Declared by mainland builds; Google apps switch off several services when they see it. */
         const val CN_MARKER = "cn.google.services"
+
+        /** Android has no common place for it. Never the device name, which people change to their own. */
+        val MARKET_NAMES = listOf(
+            "ro.product.marketname", "ro.product.odm.marketname", "ro.config.marketing_name", "ro.vendor.oplus.market.name", "ro.vendor.oplus.market.enname",
+            "ro.oppo.market.name", "ro.vivo.market.name",
+        )
     }
 }

@@ -114,13 +114,13 @@ Modifying the system always carries risk. Before using Root mode, make sure you 
 
 1. Open Dejima, reproduce the problem and wait 3 seconds.
 2. Create a report under “Report a problem” in the settings. No computer is required.
-3. Attach the report to an [issue](https://github.com/kizaki-R/Dejima/issues).
+3. Select a test result and send the report by email, or save it and attach it to an [issue](https://github.com/kizaki-R/Dejima/issues).
 
 Accounts, numbers, IP addresses and the selected apps are removed from the report. Please review it before sending.
 
 ## Privacy
 
-Dejima does not collect any data. It connects to GitHub only when you select “Check for updates”, to look up the latest version. A problem report is a text file that you save, review and share yourself.
+Dejima does not collect any data. It connects to GitHub only when you select “Check for updates”, to look up the latest version. A problem report is a text file that you review and send yourself. If you send it by email, the developer receives your email address and the report.
 
 ## License
 

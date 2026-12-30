@@ -5,9 +5,11 @@ import android.provider.Settings
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.text.selection.SelectionContainer
@@ -41,10 +43,12 @@ import com.kizakiworks.dejima.api.Feature
 import com.kizakiworks.dejima.api.WorkingMode
 import com.kizakiworks.dejima.features.AppUpdate
 import com.kizakiworks.dejima.privilege.DisableLevel
+import com.kizakiworks.dejima.report.Outcome
 import com.kizakiworks.dejima.ui.R as LookR
 
 /** Switching off many system apps at once makes it impossible to tell which one caused a problem. */
 private const val MAX_SYSTEM_APPS_PER_ROUND = 10
+private const val MAX_NOTE = 2_000
 
 /** What Dejima does and the two modes. Nothing is picked for the user. */
 @Composable
@@ -214,14 +218,41 @@ internal fun ReportPage(model: MainViewModel, padding: PaddingValues) {
     val text by model.reportText.collectAsStateWithLifecycle()
     val save = rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("text/plain")) { it?.let(model::saveReport) }
     val title = stringResource(R.string.report_title)
-    val parts = remember(text) { text.orEmpty().trim().split("\n\n").filter { it.isNotBlank() } }
-    PageList(padding) {
+    val feedback = model.feedback
+    val parts = remember(text, feedback) { text?.let(feedback::addTo).orEmpty().trim().split("\n\n").filter { it.isNotBlank() } }
+    // The keyboard would cover the note.
+    Box(Modifier.imePadding()) { PageList(padding) {
         item("intro") {
             Column(Modifier.padding(horizontal = 4.dp, vertical = 8.dp), Arrangement.spacedBy(12.dp)) {
                 BodyText(stringResource(R.string.report_before))
                 BodyText(stringResource(R.string.report_text))
+            }
+        }
+        item("feedback") {
+            Column(Modifier.padding(horizontal = 4.dp, vertical = 8.dp), Arrangement.spacedBy(14.dp)) {
+                Options(
+                    stringResource(R.string.feedback_result),
+                    Outcome.entries.map { Option(stringResource(it.label), feedback.outcome == it) { model.feedback = feedback.copy(outcome = it) } }, true,
+                )
+                if (feedback.outcome != null && feedback.outcome != Outcome.ALL_PASSED) {
+                    Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                        SmallTitle(stringResource(R.string.feedback_features))
+                        val names = model.runtime.features.filter { it.id in feedback.troubled }.map { stringResource(it.titleRes) }
+                        if (names.isNotEmpty()) BodyText(names.joinToString("\n") { "・$it" })
+                        LookButton(stringResource(R.string.feedback_pick), { model.show(Overlay.Troubled) })
+                    }
+                }
+                Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                    OutlinedTextField(
+                        feedback.note, { model.feedback = feedback.copy(note = it.take(MAX_NOTE)) }, Modifier.fillMaxWidth(),
+                        label = { Text(stringResource(R.string.feedback_note)) }, minLines = 3, maxLines = 8,
+                    )
+                    BodyText(stringResource(R.string.feedback_privacy))
+                }
+                if (feedback.outcome == null) BodyText(stringResource(R.string.feedback_missing))
                 Actions {
-                    LookButton(stringResource(R.string.action_share), { model.shareReport(title) }, kind = ButtonKind.MAIN, enabled = text != null)
+                    LookButton(stringResource(R.string.action_mail), model::mailReport, kind = ButtonKind.MAIN, enabled = text != null && feedback.outcome != null)
+                    LookButton(stringResource(R.string.action_share), { model.shareReport(title) }, enabled = text != null)
                     LookButton(stringResource(R.string.action_save), { save.launch(model.reportName()) }, enabled = text != null)
                     LookButton(stringResource(R.string.report_again), model::makeReport, enabled = text != null)
                 }
@@ -229,6 +260,27 @@ internal fun ReportPage(model: MainViewModel, padding: PaddingValues) {
             }
         }
         items(parts) { part -> SelectionContainer { CodeText(part, Modifier.padding(horizontal = 4.dp, vertical = 9.dp)) } }
+    } }
+}
+
+internal val Outcome.label: Int
+    get() = when (this) {
+        Outcome.ALL_PASSED -> R.string.feedback_passed
+        Outcome.PARTLY_PASSED -> R.string.feedback_partly
+        Outcome.NOT_WORKING -> R.string.feedback_failed
+    }
+
+/** Every feature, in the order of the tabs. */
+@Composable
+internal fun TroubledBody(model: MainViewModel) = Tab.entries.forEach { tab ->
+    val features = model.runtime.features.filter { it.category == tab.category }
+    if (features.isEmpty()) return@forEach
+    SmallTitle(stringResource(tab.titleRes))
+    features.forEach { feature ->
+        val picked = model.feedback.picked
+        CheckLine(stringResource(feature.titleRes), null, feature.id in picked) { on ->
+            model.feedback = model.feedback.copy(picked = if (on) picked + feature.id else picked - feature.id)
+        }
     }
 }
 

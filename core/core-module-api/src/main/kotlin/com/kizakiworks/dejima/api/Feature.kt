@@ -34,7 +34,12 @@ data class DeviceInfo(
     val region: RomRegion,
     /** Physical pixels of the shorter screen edge. */
     val shortEdgePx: Int = 0,
+    /** The name it is sold under, where the brand says so. */
+    val marketName: String? = null,
 ) {
+    /** What people call the phone. The model is often only a number. */
+    val phoneName: String get() = marketName ?: model
+
     /** Name and version for display. Some brands repeat the name in the version, as in "MagicOS_11.0.0". */
     val systemLabel: String
         get() = "$romName ${romVersion.orEmpty().removePrefix(romName.substringAfterLast(' ')).trimStart('_', ' ')}".trim()

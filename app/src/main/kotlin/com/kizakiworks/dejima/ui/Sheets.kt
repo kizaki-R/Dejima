@@ -16,6 +16,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.kizakiworks.dejima.MainViewModel
 import com.kizakiworks.dejima.Overlay
@@ -117,6 +118,10 @@ internal fun sheetOf(model: MainViewModel, overlay: Overlay): SheetUi? {
         Overlay.UndoAll -> SheetUi(
             overlay, stringResource(R.string.undo_all_title_ask), shut, cancel = cancel, confirm = Act(stringResource(R.string.undo_all_action), !busy, model::undoAll),
         ) { BodyText(stringResource(R.string.undo_all_confirm)) }
+        Overlay.Troubled -> SheetUi(overlay, stringResource(R.string.feedback_features), model::close, confirm = Act(stringResource(R.string.action_done), run = model::close)) { TroubledBody(model) }
+        is Overlay.MailApps -> SheetUi(overlay, stringResource(R.string.mail_pick), model::close, cancel = cancel) {
+            overlay.apps.forEach { app -> LookButton(app.label, { model.mailWith(app) }, Modifier.fillMaxWidth(), height = 50.dp) }
+        }
         is Overlay.Message -> message(model, overlay, overlay.titleRes, Tone.OFF) { overlay.text?.let { CodeText(it) } }
     }
 }

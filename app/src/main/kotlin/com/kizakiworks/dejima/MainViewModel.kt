@@ -2,16 +2,23 @@ package com.kizakiworks.dejima
 
 import android.Manifest
 import android.content.ClipData
+import android.content.ContentValues
 import android.content.Context
 import android.content.Intent
 import android.content.pm.ApplicationInfo
 import android.content.pm.PackageManager
 import android.net.Uri
+import android.os.Build
 import android.os.Process
+import android.provider.MediaStore
 import android.provider.Settings
 import android.widget.Toast
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
 import androidx.core.content.FileProvider
 import androidx.core.content.edit
+import androidx.core.net.toUri
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.kizakiworks.dejima.api.AppFilter
@@ -54,16 +61,22 @@ import com.kizakiworks.dejima.privilege.RootModuleManager
 import com.kizakiworks.dejima.privilege.ShizukuConnection
 import com.kizakiworks.dejima.privilege.UserChoices
 import com.kizakiworks.dejima.report.DiagnosticReport
+import com.kizakiworks.dejima.report.Feedback
+import com.kizakiworks.dejima.report.REPORT_ADDRESS
+import com.kizakiworks.dejima.report.ReportNames
 import com.kizakiworks.dejima.safety.ApplyReport
 import com.kizakiworks.dejima.safety.RestoreReport
 import com.kizakiworks.dejima.safety.StepOutcome
+import com.kizakiworks.dejima.ui.R as LookR
 import com.kizakiworks.dejima.ui.ThemeChoice
 import com.kizakiworks.dejima.ui.UiStyle
 import com.kizakiworks.dejima.ui.canApply
+import com.kizakiworks.dejima.ui.label
 import com.kizakiworks.dejima.ui.needsFull
 import dagger.hilt.android.lifecycle.HiltViewModel
 import dagger.hilt.android.qualifiers.ApplicationContext
 import java.io.File
+import java.time.LocalDateTime
 import javax.inject.Inject
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
@@ -76,6 +89,9 @@ import kotlinx.coroutines.flow.drop
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
+
+/** @param attaches whether it takes a file from another app */
+data class MailApp(val pkg: String, val label: String, val attaches: Boolean)
 
 data class AppEntry(val pkg: String, val label: String, val level: DisableLevel?, val usesPush: Boolean = false)
 
@@ -95,6 +111,10 @@ sealed interface Overlay {
     data class Message(val titleRes: Int, val text: String?) : Overlay
     data class InstallApk(val uri: Uri) : Overlay
     data class Update(val release: Release) : Overlay
+
+    /** Which features the report is about. */
+    data object Troubled : Overlay
+    data class MailApps(val apps: List<MailApp>) : Overlay
 }
 
 /** The first three are the guide, in this order. */
@@ -493,26 +513,110 @@ class MainViewModel @Inject constructor(
     /** Exactly what the user reads on screen is what is saved or shared. */
     private val _reportText = MutableStateFlow<String?>(null)
     val reportText: StateFlow<String?> = _reportText.asStateFlow()
-    fun reportName() = report.fileName()
+    private var reportMade = LocalDateTime.now()
+    var feedback by mutableStateOf(Feedback())
+
+    /** The copy in the download folder, so that trying two mail apps does not leave two files. */
+    private var exported: String? = null
+    fun reportName() = ReportNames.file(BuildConfig.VERSION_NAME, devices.info, reportMade)
 
     fun makeReport() = work {
         _reportText.value = null
-        _reportText.value = withContext(Dispatchers.Default) { report.create() }
+        val text = withContext(Dispatchers.Default) { report.create() }
+        reportMade = LocalDateTime.now()
+        _reportText.value = text
     }
 
-    fun saveReport(uri: Uri) = work { write(uri, _reportText.value ?: return@work) }
+    private fun fullReport() = _reportText.value?.let(feedback::addTo)
+
+    fun saveReport(uri: Uri) = work { write(uri, fullReport() ?: return@work) }
 
     fun shareReport(title: String) = work {
-        val text = _reportText.value ?: return@work
-        val uri = withContext(Dispatchers.IO) {
-            val folder = File(context.cacheDir, "report").apply { deleteRecursively(); mkdirs() }
-            val file = File(folder, report.fileName()).apply { writeText(text) }
-            FileProvider.getUriForFile(context, "${context.packageName}.files", file)
-        }
-        val send = Intent(Intent.ACTION_SEND).setType("text/plain").putExtra(Intent.EXTRA_STREAM, uri).addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
-        send.clipData = ClipData.newRawUri(null, uri)
+        val send = attachment(fullReport() ?: return@work)
         context.startActivity(Intent.createChooser(send, title).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
     }
+
+    private suspend fun attachment(text: String): Intent {
+        val uri = withContext(Dispatchers.IO) {
+            val folder = File(context.cacheDir, "report").apply { deleteRecursively(); mkdirs() }
+            val file = File(folder, reportName()).apply { writeText(text) }
+            FileProvider.getUriForFile(context, "${context.packageName}.files", file)
+        }
+        return Intent(Intent.ACTION_SEND).setType("text/plain").putExtra(Intent.EXTRA_STREAM, uri).addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
+            .apply { clipData = ClipData.newRawUri(null, uri) }
+    }
+
+    /** Gmail is known to take the file. Only without it the user is asked for another app. */
+    fun mailReport() = work {
+        val text = fullReport()?.takeIf { feedback.outcome != null } ?: return@work
+        if (start(letter(attachment(text)).setPackage(GMAIL))) return@work
+        val apps = withContext(Dispatchers.IO) { mailApps() }
+        when (apps.size) {
+            0 -> _overlay.value = Overlay.Message(R.string.mail_none, null)
+            1 -> mail(apps.single(), text)
+            else -> _overlay.value = Overlay.MailApps(apps)
+        }
+    }
+
+    fun mailWith(app: MailApp) = work {
+        close()
+        mail(app, fullReport() ?: return@work)
+    }
+
+    private suspend fun mail(app: MailApp, text: String) {
+        val name = reportName()
+        // Nobody can tell from here whether the app took the file, so there is always one to attach by hand.
+        val saved = exported == name + text || withContext(Dispatchers.IO) { download(name, text) }
+        if (saved) exported = name + text
+        val intent = if (app.attaches) letter(attachment(text)) else
+            letter(Intent(Intent.ACTION_SENDTO, "mailto:$REPORT_ADDRESS?subject=${Uri.encode(subject())}&body=${Uri.encode(body())}".toUri()))
+        if (start(intent.setPackage(app.pkg))) {
+            Toast.makeText(context, if (saved) R.string.mail_attach else R.string.mail_attach_unsaved, Toast.LENGTH_LONG).show()
+        } else {
+            _overlay.value = Overlay.Message(R.string.mail_failed, null)
+        }
+    }
+
+    private fun start(intent: Intent) = runCatching { context.startActivity(intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)) }.isSuccess
+
+    private fun letter(intent: Intent) = intent.putExtra(Intent.EXTRA_EMAIL, arrayOf(REPORT_ADDRESS)).putExtra(Intent.EXTRA_SUBJECT, subject()).putExtra(Intent.EXTRA_TEXT, body())
+
+    private fun subject() = ReportNames.subject(BuildConfig.VERSION_NAME, context.getString(checkNotNull(feedback.outcome).label), devices.info)
+
+    private fun body(): String {
+        // The titles carry marks for the line breaks on screen.
+        val names = runtime.features.filter { it.id in feedback.troubled }.map { context.getString(it.titleRes).replace("\u2060", "") }
+        val device = devices.info
+        val access = when (mode.value) {
+            WorkingMode.FULL -> context.getString(LookR.string.mode_full)
+            WorkingMode.BASIC -> context.getString(LookR.string.mode_basic)
+            WorkingMode.NONE -> "-"
+        }
+        return listOfNotNull(
+            context.getString(R.string.mail_result, context.getString(checkNotNull(feedback.outcome).label)),
+            names.takeIf { it.isNotEmpty() }?.let { list -> context.getString(R.string.mail_features) + list.joinToString("") { "\n・$it" } },
+            feedback.note.trim().takeIf { it.isNotEmpty() }?.let { context.getString(R.string.mail_note) + "\n" + it },
+            context.getString(R.string.mail_phone, device.marketName?.let { "$it (${device.model})" } ?: device.model, "${device.systemLabel} / Android ${Build.VERSION.RELEASE}", access),
+            context.getString(R.string.mail_file, reportName()),
+        ).joinToString("\n\n", postfix = "\n")
+    }
+
+    private fun mailApps(): List<MailApp> {
+        val pm = context.packageManager
+        val file = Intent(Intent.ACTION_SEND).setType("text/plain")
+        return pm.queryIntentActivities(Intent(Intent.ACTION_SENDTO, "mailto:".toUri()), 0).map { it.activityInfo.applicationInfo }.distinctBy { it.packageName }
+            .map { MailApp(it.packageName, it.loadLabel(pm).toString(), pm.queryIntentActivities(Intent(file).setPackage(it.packageName), 0).isNotEmpty()) }
+            .sortedBy { it.label }
+    }
+
+    private fun download(name: String, text: String) = runCatching {
+        val values = ContentValues().apply {
+            put(MediaStore.Downloads.DISPLAY_NAME, name)
+            put(MediaStore.Downloads.MIME_TYPE, "text/plain")
+        }
+        val uri = context.contentResolver.insert(MediaStore.Downloads.EXTERNAL_CONTENT_URI, values)!!
+        context.contentResolver.openOutputStream(uri)!!.use { it.write(text.toByteArray()) }
+    }.isSuccess
 
     fun saveCommands(uri: Uri) = work { write(uri, report.commands()) }
     fun saveBackup(uri: Uri) = work { write(uri, Choices.encode(choices.state.value)) }
@@ -576,6 +680,7 @@ class MainViewModel @Inject constructor(
         const val GUIDE_OPEN = "guide_open"
         const val SHIZUKU_SEEN = "shizuku_seen"
         const val MAX_BACKUP = 1_000_000
+        const val GMAIL = "com.google.android.gm"
         const val APP_LIST_PERMISSION = "com.android.permission.GET_INSTALLED_APPS"
         const val PUSH_PERMISSION = "com.google.android.c2dm.permission.RECEIVE"
     }

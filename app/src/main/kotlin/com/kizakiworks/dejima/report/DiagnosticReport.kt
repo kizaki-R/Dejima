@@ -33,7 +33,6 @@ import com.kizakiworks.dejima.safety.Redactor
 import dagger.hilt.android.qualifiers.ApplicationContext
 import java.time.OffsetDateTime
 import java.time.temporal.ChronoUnit
-import java.util.Locale
 import javax.inject.Inject
 
 /** Plain text the user can read in full before sharing it. Apps they picked and identifiers are replaced. */
@@ -61,7 +60,7 @@ class DiagnosticReport @Inject constructor(
             appendLine("made ${OffsetDateTime.now().truncatedTo(ChronoUnit.SECONDS)}, phone started ${SystemClock.elapsedRealtime() / 60_000} minutes ago")
             appendLine()
             appendLine("[device]")
-            appendLine("${device.manufacturer} / ${device.brand} / ${device.model}, Android API ${device.sdk}")
+            appendLine("${device.manufacturer} / ${device.brand} / ${device.model} / ${device.marketName ?: "no market name"}, Android API ${device.sdk}")
             appendLine("${device.romId} ${device.romVersion}, region ${device.region}, mainland marker ${devices.hasCnMarker}")
             appendLine(device.fingerprint)
             context.resources.configuration.let {
@@ -147,10 +146,6 @@ class DiagnosticReport @Inject constructor(
             ).joinToString(" ")
         }.getOrDefault("not installed")
     }
-
-    /** Which phone and when, so that reports of several people do not get mixed up. */
-    fun fileName(): String = "dejima-${devices.info.model.lowercase(Locale.ROOT).replace(Regex("[^a-z0-9]+"), "-").trim('-')}-" +
-        "${OffsetDateTime.now().format(java.time.format.DateTimeFormatter.ofPattern("MMdd-HHmm"))}.txt"
 
     /** Only the command log, with the same things removed. */
     fun commands(): String = redact(commandLines())
