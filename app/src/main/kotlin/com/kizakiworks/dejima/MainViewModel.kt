@@ -83,6 +83,7 @@ import java.io.File
 import java.time.LocalDateTime
 import javax.inject.Inject
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -203,6 +204,18 @@ class MainViewModel @Inject constructor(
 
     fun open(page: Page) { _page.value = page }
     fun close() { _overlay.value = null }
+
+    /** Closes the panel of something that is still being changed. That goes on and tells how it went. */
+    fun leave() {
+        if (_changing.value) say(R.string.change_goes_on)
+        close()
+    }
+
+    /** Whatever was opened in the meantime stays. */
+    private fun close(asked: Overlay?) {
+        if (_overlay.value === asked) close()
+    }
+
     fun show(overlay: Overlay) { _overlay.value = overlay }
 
     fun setStyle(style: UiStyle) {
@@ -334,11 +347,11 @@ class MainViewModel @Inject constructor(
         if ((_overlay.value as? Overlay.Detail)?.feature == feature) _plan.value = plan
     }
 
-    fun apply(plan: Plan) = change {
+    fun apply(plan: Plan) = change { asked ->
         val report = runtime.apply(plan)
         // A plain success shows on the page itself.
         if (report.isSuccess && !plan.strategy.needsReboot && report.steps.none { it.outcome == StepOutcome.UNVERIFIED }) {
-            close()
+            close(asked)
             say(R.string.applied_done)
         } else {
             _overlay.value = Overlay.Applied(plan, report)
@@ -354,10 +367,10 @@ class MainViewModel @Inject constructor(
 
     private fun say(text: Int) = Toast.makeText(context, text, Toast.LENGTH_SHORT).show()
 
-    private fun show(report: RestoreReport) {
+    private fun show(report: RestoreReport, asked: Overlay?) {
         val waits = report.steps.map { it.entry.owner }.any { id -> runtime.features.any { f -> f.id == id && f.strategies.any { it.needsReboot } } }
         if (report.isSuccess && !waits) {
-            close()
+            close(asked)
             say(R.string.restore_done)
         } else {
             _overlay.value = Overlay.Restored(report)
@@ -376,26 +389,26 @@ class MainViewModel @Inject constructor(
         refreshAround(plans.map { it.featureId }.toSet())
     }
 
-    fun undo(id: String) = change {
-        show(runtime.rollback(id))
+    fun undo(id: String) = change { asked ->
+        show(runtime.rollback(id), asked)
         refreshAround(setOf(id))
     }
 
-    fun undoAll() = change { show(runtime.rollbackAll()) }
+    fun undoAll() = change { asked -> show(runtime.rollbackAll(), asked) }
 
     /** Overwrite what the user changed after Dejima did. */
-    fun undoAnyway(ids: Set<String>) = change {
-        show(RestoreReport(ids.flatMap { runtime.rollback(it, force = true).steps }))
+    fun undoAnyway(ids: Set<String>) = change { asked ->
+        show(RestoreReport(ids.flatMap { runtime.rollback(it, force = true).steps }), asked)
         refreshAround(ids)
     }
 
     /** Keep the values the user set by hand and stop tracking them. */
-    fun keepMine(ids: Set<String>) = change {
+    fun keepMine(ids: Set<String>) = change { asked ->
         ids.forEach {
             runtime.engine.forget(it)
             runtime.refresh(it)
         }
-        close()
+        close(asked)
     }
 
     fun setOption(feature: Feature, key: String, value: String) = work {
@@ -507,9 +520,9 @@ class MainViewModel @Inject constructor(
         }
     }
 
-    fun installUpdate(release: Release) = change {
+    fun installUpdate(release: Release) = change { asked ->
         when (val result = updater.install(release)) {
-            UpdateResult.Installed, UpdateResult.Asking -> close()
+            UpdateResult.Installed, UpdateResult.Asking -> close(asked)
             is UpdateResult.Failed -> _overlay.value = Overlay.Message(R.string.update_failed, result.reason)
             is UpdateResult.Refused -> _overlay.value = Overlay.Message(
                 when (result.problem) {
@@ -690,11 +703,16 @@ class MainViewModel @Inject constructor(
         _busy.value = running > 0
     }
 
-    /** Its panel stays until it is known how it went. Merely looking at something never keeps a panel open. */
-    private fun change(block: suspend () -> Unit) = work {
+    /**
+     * Goes on after its panel was closed or the app was left, because half a change is worse than none.
+     *
+     * @param block gets the panel that it was started from
+     */
+    private fun change(block: suspend (Overlay?) -> Unit) = work {
+        val asked = _overlay.value
         _changing.value = ++changes > 0
         try {
-            block()
+            withContext(NonCancellable) { block(asked) }
         } finally {
             _changing.value = --changes > 0
         }

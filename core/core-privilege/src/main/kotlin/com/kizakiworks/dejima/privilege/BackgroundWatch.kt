@@ -89,7 +89,7 @@ class BackgroundWatch @Inject constructor(
         if (tasks.isEmpty) return null
         val service = when {
             root -> viaRoot.get()
-            wanted && shizuku.shizukuState.value == ShizukuState.READY -> viaShizuku.get()
+            wanted && shizuku.shizukuState.value == ShizukuState.READY && !shizuku.cannotStart -> viaShizuku.get()
             else -> null
         }
         withContext(Dispatchers.IO) {
@@ -118,7 +118,7 @@ class BackgroundWatch @Inject constructor(
         val service = when {
             modes.mode.value == WorkingMode.NONE -> null
             modes.mode.value == WorkingMode.FULL && Shell.isAppGrantedRoot() == true -> viaRoot.get()
-            shizuku.shizukuState.value == ShizukuState.READY -> viaShizuku.get()
+            shizuku.shizukuState.value == ShizukuState.READY && !shizuku.cannotStart -> viaShizuku.get()
             else -> null
         } ?: return listOf("cannot be reached")
         withContext(Dispatchers.IO) {

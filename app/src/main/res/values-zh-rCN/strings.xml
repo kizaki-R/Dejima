@@ -133,6 +133,7 @@
     <string name="applied_partly">部分完成</string>
     <string name="applied_failed">无法应用</string>
     <string name="applied_no_background">无法启动 Dejima 的后台程序，需要后台程序的功能暂时无法使用。欢迎到“设置”的“反馈问题”生成报告并发送给我们。</string>
+    <string name="change_goes_on">将在后台继续执行，完成后会显示结果</string>
     <string name="applied_reboot">请重启以完成应用。若 Root 会在完整重启后失效，请改用 Root 工具的软重启。</string>
     <string name="applied_unverified">系统已接受部分步骤，但无法读取结果进行确认。</string>
     <string name="hint_hyperos">使用 Shizuku 时，HyperOS 另需在开发者选项中开启“USB 调试（安全设置）”。</string>

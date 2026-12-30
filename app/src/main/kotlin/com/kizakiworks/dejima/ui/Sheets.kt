@@ -51,11 +51,11 @@ import com.kizakiworks.dejima.safety.StepOutcome
 internal fun sheetOf(model: MainViewModel, overlay: Overlay): SheetUi? {
     val busy by model.busy.collectAsStateWithLifecycle()
     val changing by model.changing.collectAsStateWithLifecycle()
-    val shut = { if (!changing) model.close() }
-    val cancel = Act(stringResource(R.string.action_cancel), !changing, shut)
+    // Closing does not cancel what is already being changed, so the button must not say so.
+    val cancel = Act(stringResource(if (changing) R.string.action_close else R.string.action_cancel), run = model::leave)
     return when (overlay) {
         is Overlay.Picker -> null
-        is Overlay.Detail -> detailSheet(model, overlay.feature, busy, changing, shut)
+        is Overlay.Detail -> detailSheet(model, overlay.feature, busy, changing)
         is Overlay.More -> topicText(model, overlay.topic).let { text ->
             SheetUi(overlay, text.title, model::close, text.news, text.tone, text.icon) { TopicBody(model, overlay.topic) }
         }
@@ -69,7 +69,7 @@ internal fun sheetOf(model: MainViewModel, overlay: Overlay): SheetUi? {
             message(model, overlay, title, if (report.isSuccess) Tone.GOOD else Tone.WARN) { AppliedBody(model, overlay) }
         }
         is Overlay.FixPreview -> SheetUi(
-            overlay, stringResource(R.string.fix_action), shut, cancel = cancel, confirm = Act(stringResource(R.string.action_apply), !busy) { model.applyAll(overlay.plans) },
+            overlay, stringResource(R.string.fix_action), model::leave, cancel = cancel, confirm = Act(stringResource(R.string.action_apply), !busy) { model.applyAll(overlay.plans) },
         ) {
             BodyText(stringResource(R.string.fix_text))
             overlay.plans.forEach { plan ->
@@ -103,7 +103,7 @@ internal fun sheetOf(model: MainViewModel, overlay: Overlay): SheetUi? {
             }
         }
         is Overlay.Update -> SheetUi(
-            overlay, stringResource(R.string.update_found, overlay.release.version), shut, cancel = cancel,
+            overlay, stringResource(R.string.update_found, overlay.release.version), model::leave, cancel = cancel,
             confirm = Act(stringResource(R.string.update_install), !busy) { model.installUpdate(overlay.release) },
         ) {
             BodyText(stringResource(R.string.update_text))
@@ -122,7 +122,7 @@ internal fun sheetOf(model: MainViewModel, overlay: Overlay): SheetUi? {
             }
         }
         Overlay.UndoAll -> SheetUi(
-            overlay, stringResource(R.string.undo_all_title_ask), shut, cancel = cancel, confirm = Act(stringResource(R.string.undo_all_action), !busy, model::undoAll),
+            overlay, stringResource(R.string.undo_all_title_ask), model::leave, cancel = cancel, confirm = Act(stringResource(R.string.undo_all_action), !busy, model::undoAll),
         ) { BodyText(stringResource(R.string.undo_all_confirm)) }
         Overlay.Troubled -> SheetUi(overlay, stringResource(R.string.feedback_features), model::close, confirm = Act(stringResource(R.string.action_done), run = model::close)) { TroubledBody(model) }
         is Overlay.MailApps -> SheetUi(overlay, stringResource(R.string.mail_pick), model::close, cancel = cancel) {
@@ -140,7 +140,7 @@ private fun message(model: MainViewModel, key: Any, title: Int, tone: Tone, body
     SheetUi(key, stringResource(title), model::close, tone = tone, confirm = Act(stringResource(R.string.action_close), run = model::close), body = body)
 
 @Composable
-private fun detailSheet(model: MainViewModel, feature: Feature, busy: Boolean, changing: Boolean, shut: () -> Unit): SheetUi {
+private fun detailSheet(model: MainViewModel, feature: Feature, busy: Boolean, changing: Boolean): SheetUi {
     val states by model.runtime.states.collectAsStateWithLifecycle()
     val choices by model.choices.state.collectAsStateWithLifecycle()
     val mode by model.mode.collectAsStateWithLifecycle()
@@ -152,8 +152,8 @@ private fun detailSheet(model: MainViewModel, feature: Feature, busy: Boolean, c
     val app = state.appNeeded
     return SheetUi(
         // The number of apps is on the button below.
-        feature.id, stringResource(feature.titleRes), shut, statusOf(feature, state, 0, mode, busy), placeOf(feature, state).tone, feature.id,
-        cancel = Act(stringResource(if (canApply(state)) R.string.action_cancel else R.string.action_close), !changing, shut),
+        feature.id, stringResource(feature.titleRes), model::leave, statusOf(feature, state, 0, mode, busy), placeOf(feature, state).tone, feature.id,
+        cancel = Act(stringResource(if (canApply(state) && !changing) R.string.action_cancel else R.string.action_close), run = model::leave),
         confirm = when {
             app != null -> Act(stringResource(R.string.action_get_app)) { context.openPlayStore(app) }
             canApply(state) -> Act(stringResource(if (state.applied) R.string.action_apply_again else R.string.action_apply), !busy && ready?.hasWork == true) { ready?.let(apply) }

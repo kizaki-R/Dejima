@@ -133,6 +133,7 @@
     <string name="applied_partly">部分完成</string>
     <string name="applied_failed">無法套用</string>
     <string name="applied_no_background">無法啟動 Dejima 的背景程式，需要背景程式的功能暫時無法使用。歡迎到「設定」的「回報問題」產生報告並寄給我們。</string>
+    <string name="change_goes_on">將在背景繼續執行，完成後會顯示結果</string>
     <string name="applied_reboot">請重新開機以完成套用。若 Root 會在完整重新開機後失效，請改用 Root 工具的軟重啟。</string>
     <string name="applied_unverified">系統已接受部分步驟，但無法讀取結果進行確認。</string>
     <string name="hint_hyperos">使用 Shizuku 時，HyperOS 另需在開發者選項中開啟「USB 偵錯（安全設定）」。</string>

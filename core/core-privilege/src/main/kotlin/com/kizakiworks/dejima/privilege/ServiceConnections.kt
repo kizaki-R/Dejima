@@ -125,12 +125,18 @@ class ShizukuConnection @Inject constructor(@param:ApplicationContext private va
 
     /** Waits once. From then on Shizuku itself does the work, unless the process turns up after all. */
     override suspend fun get(timeoutMs: Long): IPrivilegedService? {
-        current()?.let { return it }
+        current()?.let {
+            withoutService = false
+            return it
+        }
         if (!withoutService) super.get(timeoutMs.coerceAtMost(START_MS))?.let { return it }
         if (_state.value != ShizukuState.READY) return null
         withoutService = true
         return direct
     }
+
+    /** Whether another process would only be waited for in vain. */
+    val cannotStart: Boolean get() = withoutService && current() == null
 
     /** Asks once more, so that a report finds the reason in the log of the phone. */
     suspend fun serviceStarts(): Boolean = (super.get(START_MS) != null).also { if (it) withoutService = false }
