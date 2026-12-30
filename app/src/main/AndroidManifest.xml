@@ -6,10 +6,12 @@
     <!-- Only known to mainland systems, some of which hand out an empty list without it. -->
     <uses-permission android:name="com.android.permission.GET_INSTALLED_APPS" />
     <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED" />
-    <!-- Only used when the user looks for an update. -->
+    <!-- Only used to look for updates. -->
     <uses-permission android:name="android.permission.INTERNET" />
+    <!-- Android 14 asks for it before a job may wait for a connection. -->
+    <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" />
     <uses-permission android:name="android.permission.REQUEST_INSTALL_PACKAGES" />
-    <!-- Says that settings were put back after a restart. -->
+    <!-- Says that settings were put back after a restart, that Shizuku has to be started or that there is an update. -->
     <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
     <!-- Only effective after the user grants it through Shizuku or root. -->
     <uses-permission android:name="android.permission.WRITE_SECURE_SETTINGS" />
@@ -83,6 +85,11 @@
         <receiver
             android:name=".features.InstallAnswerReceiver"
             android:exported="false" />
+
+        <service
+            android:name=".features.UpdateJob"
+            android:exported="false"
+            android:permission="android.permission.BIND_JOB_SERVICE" />
 
         <receiver
             android:name=".BootReceiver"

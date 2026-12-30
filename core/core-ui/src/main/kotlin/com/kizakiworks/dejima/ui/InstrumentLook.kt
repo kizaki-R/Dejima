@@ -181,6 +181,7 @@ internal object InstrumentLook : Look {
     }
 
     override fun LazyListScope.checkup(ui: CheckupUi) {
+        news(this@InstrumentLook, ui.news, 0.dp)
         item("verdict") {
             Column(Modifier.padding(top = 18.dp, bottom = 4.dp)) {
                 Heading(ui.headline, size = 27.sp)

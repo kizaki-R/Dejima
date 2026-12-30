@@ -3,7 +3,9 @@
 
 package com.kizakiworks.dejima.ui
 
+import android.Manifest
 import android.content.Intent
+import android.os.Build
 import android.provider.Settings
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
@@ -119,6 +121,15 @@ internal fun SettingsPage(model: MainViewModel, padding: PaddingValues) {
             val remind by model.remind.collectAsStateWithLifecycle()
             Group(Section("remind", Zone.OTHER, stringResource(R.string.settings_remind)) {
                 SwitchLine(stringResource(R.string.remind_title), stringResource(R.string.remind_text), Flip(remind, true) { model.setRemind(!remind) })
+                val updates by model.updates.on.collectAsStateWithLifecycle()
+                val ask = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) {}
+                SwitchLine(
+                    stringResource(R.string.update_auto_title), stringResource(R.string.update_auto_text),
+                    Flip(updates, true) {
+                        model.updates.set(!updates)
+                        if (!updates && Build.VERSION.SDK_INT >= 33) ask.launch(Manifest.permission.POST_NOTIFICATIONS)
+                    },
+                )
             })
         }
         item("commands") {
@@ -172,7 +183,7 @@ internal fun SettingsPage(model: MainViewModel, padding: PaddingValues) {
                             Fact(stringResource(R.string.about_license), "GPL-3.0"),
                         ),
                     )
-                    BodyText(stringResource(R.string.about_privacy) + "\n" + stringResource(R.string.about_updates))
+                    BodyText(stringResource(R.string.about_privacy))
                     Actions {
                         LookButton(stringResource(R.string.update_check), model::checkUpdate, enabled = !busy)
                         LookButton(stringResource(R.string.about_project), { context.show(AppUpdate.PROJECT) })

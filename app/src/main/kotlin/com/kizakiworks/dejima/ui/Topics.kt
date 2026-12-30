@@ -14,6 +14,7 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
@@ -137,6 +138,8 @@ private fun Connection(model: MainViewModel) {
     }
 }
 
+private val POWER_PAGE = ComponentName("com.miui.securitycenter", "com.miui.powercenter.legacypowerrank.PowerDetailActivity")
+
 /** Pages of the phone itself. Brands move them around, so the first one that exists is taken. */
 @Composable
 private fun Limits(model: MainViewModel) {
@@ -159,6 +162,19 @@ private fun Limits(model: MainViewModel) {
         if (autostart != null) LookButton(stringResource(R.string.limits_autostart), { open(autostart) })
         if (byHand) LookButton(stringResource(R.string.limits_settings), { open(Intent(Settings.ACTION_SETTINGS)) })
         LookButton(stringResource(R.string.limits_battery), { open(Intent(Settings.ACTION_IGNORE_BATTERY_OPTIMIZATION_SETTINGS)) })
+    }
+    if (model.devices.info.romId == "hyperos") PowerPages(model, ::open)
+}
+
+/** What the user sets there is kept by HyperOS itself. Its own list of apps leads to the same page, only much further down. */
+@Composable
+private fun PowerPages(model: MainViewModel, open: (Intent) -> Unit) {
+    val apps by produceState(emptyList<Pair<String, String>>()) { value = model.pushApps() }
+    if (apps.isEmpty()) return
+    SmallTitle(stringResource(R.string.limits_power))
+    BodyText(stringResource(R.string.limits_power_text))
+    Actions {
+        apps.forEach { (pkg, label) -> LookButton(label, { open(Intent().setComponent(POWER_PAGE).putExtra("package_name", pkg)) }) }
     }
 }
 

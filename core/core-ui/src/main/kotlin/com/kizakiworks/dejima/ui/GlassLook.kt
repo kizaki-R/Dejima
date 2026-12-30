@@ -125,6 +125,7 @@ internal object GlassLook : Look {
     }
 
     override fun LazyListScope.checkup(ui: CheckupUi) {
+        news(this@GlassLook, ui.news, 24.dp)
         item("head") {
             Column(horizontalAlignment = Alignment.CenterHorizontally) {
                 Heading(ui.headline, Modifier.fillMaxWidth(), size = 31.sp, weight = FontWeight.Black)

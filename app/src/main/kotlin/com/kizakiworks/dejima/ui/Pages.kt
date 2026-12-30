@@ -17,12 +17,14 @@ import com.kizakiworks.dejima.Topic
 import com.kizakiworks.dejima.api.FeatureCategory
 import com.kizakiworks.dejima.api.HealthState
 import com.kizakiworks.dejima.api.RomRegion
+import com.kizakiworks.dejima.features.Release
 import com.kizakiworks.dejima.features.SafeFix
 
 @Composable
 internal fun CheckupPage(model: MainViewModel, rows: List<Item>, padding: PaddingValues) {
     val busy by model.busy.collectAsStateWithLifecycle()
     val ends by model.shizukuEnds.collectAsStateWithLifecycle()
+    val offer by model.updates.offer.collectAsStateWithLifecycle()
     val context = LocalContext.current
     val checks = rows.filter { it.feature.partOfCheckup }
     val issues = checks.count { it.place == Place.ATTENTION }
@@ -34,6 +36,7 @@ internal fun CheckupPage(model: MainViewModel, rows: List<Item>, padding: Paddin
     val device = model.devices.info
     CheckupList(
         CheckupUi(
+            news = offer?.let { newVersion(model, it) },
             issues = issues,
             headline = when {
                 issues > 0 -> pluralStringResource(R.plurals.checkup_issues, issues, issues)
@@ -90,6 +93,15 @@ internal fun CheckupPage(model: MainViewModel, rows: List<Item>, padding: Paddin
         ),
         padding,
     )
+}
+
+/** Stays until the user takes the version or passes it over, and is in nobody's way. */
+@Composable
+private fun newVersion(model: MainViewModel, release: Release) = Section("update", Zone.OTHER, stringResource(R.string.update_found, release.version)) {
+    Actions {
+        LookButton(stringResource(R.string.update_action), { model.show(Overlay.Update(release)) }, kind = ButtonKind.MAIN)
+        LookButton(stringResource(R.string.update_skip), { model.updates.skip(release) })
+    }
 }
 
 private fun Entry.with(value: String) = Entry(key, title, status, tone, icon, area, code, value, flip, act, locked, open, details)

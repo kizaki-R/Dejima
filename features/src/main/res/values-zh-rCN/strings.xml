@@ -110,4 +110,7 @@
     <string name="phone_baseband">基带版本</string>
     <string name="phone_5g_state">5G 状态</string>
     <string name="phone_volte_switch">VoLTE 开关（1＝开）</string>
+    <string name="update_channel">更新</string>
+    <string name="update_notice_title">Dejima 有新版本 %1$s</string>
+    <string name="update_notice_text">点按即可查看并安装</string>
 </resources>

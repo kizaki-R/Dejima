@@ -86,6 +86,8 @@ class CheckupUi(
     val areas: List<AreaUi>,
     val sections: List<Section>,
     val mode: ModeUi,
+    /** Comes first, and is only there when there is something to say. */
+    val news: Section? = null,
 )
 
 class TabUi(val title: String, val entries: List<Entry>, val sections: List<Section>)

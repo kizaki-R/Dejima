@@ -37,6 +37,7 @@ import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.Text
 import androidx.compose.material3.ripple
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
@@ -159,7 +160,15 @@ fun Stage(top: TopUi, bar: BarUi?, sheet: SheetUi?, content: @Composable (Paddin
 @Composable
 fun CheckupList(ui: CheckupUi, padding: PaddingValues, state: LazyListState = rememberLazyListState()) {
     val look = LocalStyle.current.look
+    // The news may come in late. The list would then keep its place and leave them above the screen.
+    LaunchedEffect(ui.news != null) {
+        if (ui.news != null && state.firstVisibleItemIndex <= 1 && state.firstVisibleItemScrollOffset == 0) state.scrollToItem(0)
+    }
     PageList(padding, state, pageWidth()) { with(look) { checkup(ui) } }
+}
+
+internal fun LazyListScope.news(look: Look, section: Section?, space: Dp) {
+    if (section != null) item("news") { Box(Modifier.padding(bottom = space)) { look.Group(section) } }
 }
 
 @Composable

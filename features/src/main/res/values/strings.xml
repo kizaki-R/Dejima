@@ -110,4 +110,7 @@
     <string name="phone_baseband">Baseband</string>
     <string name="phone_5g_state">5G state</string>
     <string name="phone_volte_switch">VoLTE switch (1 = on)</string>
+    <string name="update_channel">Updates</string>
+    <string name="update_notice_title">Dejima %1$s is available</string>
+    <string name="update_notice_text">Tap to view and install</string>
 </resources>

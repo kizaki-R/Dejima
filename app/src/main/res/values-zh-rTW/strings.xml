@@ -74,6 +74,8 @@
     <string name="limits_magicos">在這支手機上，請在清單中將重要的 App 改為手動管理，並允許全部三個選項。否則系統會停止經常由通知喚醒的 App，並清除其通知。</string>
     <string name="limits_settings">開啟設定</string>
     <string name="limits_battery">電池最佳化</string>
+    <string name="limits_power">單一 App 的省電策略</string>
+    <string name="limits_power_text">以下是在「推播」選取的 App。在此變更的設定由 HyperOS 自行保存。</string>
     <string name="limits_failed">這支手機無法開啟這個頁面</string>
     <string name="search_title">畫圈搜尋</string>
     <string name="search_text">需要先將 Google 設為助理。也可以新增快速設定方塊，或透過按鍵、手勢類 App 啟動。</string>
@@ -155,10 +157,11 @@
     <string name="about_title">關於</string>
     <string name="about_version">版本</string>
     <string name="about_license">授權條款</string>
-    <string name="about_privacy">Dejima 不會收集任何資料，僅在你檢查更新時連線至 GitHub。以郵件回報問題時由你自行寄出，開發者會收到你的寄件地址與報告內容。</string>
-    <string name="about_updates">Dejima 不會自動檢查更新。</string>
+    <string name="about_privacy">Dejima 不會收集任何資料。連線至 GitHub 僅用於查詢與下載新版本，不會傳送你或手機的資訊，但 GitHub 會得知你的 IP 位址。以郵件回報問題時由你自行寄出，開發者會收到你的寄件地址與報告內容。</string>
     <string name="update_check">檢查更新</string>
     <string name="update_found">有新版本 %1$s</string>
+    <string name="update_action">更新</string>
+    <string name="update_skip">略過此版本</string>
     <string name="update_text">檔案將從 GitHub 下載，經確認完整且由同一位開發者簽章後才會安裝。使用 Shizuku 或 Root 時，Dejima 會自動關閉並重新開啟。</string>
     <string name="update_install">下載並安裝</string>
     <string name="update_current">目前已是最新版本</string>
@@ -270,6 +273,8 @@
     <string name="guide_again_short">歡迎頁、模式與準備步驟</string>
     <string name="remind_title">提醒啟動 Shizuku</string>
     <string name="remind_text">使用背景功能時，於重新開機後通知</string>
+    <string name="update_auto_title">自動檢查更新</string>
+    <string name="update_auto_text">每天向 GitHub 查詢一次，有新版本時通知</string>
     <string name="guide_start">開始</string>
     <string name="guide_next">下一步</string>
     <string name="guide_go">前往</string>

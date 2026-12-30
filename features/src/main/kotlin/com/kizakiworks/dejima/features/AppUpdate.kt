@@ -35,13 +35,22 @@ data class ApkIdentity(val pkg: String, val versionCode: Long, val signers: Set<
 object UpdateRules {
     private val TAG = Regex("/releases/tag/v(\\d+)\\.(\\d+)\\.(\\d+)$")
     private val SHA256 = Regex("[0-9a-f]{64}")
+    private const val EVERY_MS = 20 * 60 * 60_000L
 
     /** GitHub sends the page of the latest release on to its tag. Without a release there is none in the address. */
     fun release(latestLeadsTo: String?, project: String): Release? {
         val address = latestLeadsTo?.takeIf { it.startsWith("$project/") } ?: return null
         val version = TAG.find(address)?.groupValues?.drop(1)?.joinToString(".") ?: return null
-        return Release(version, "$project/releases/download/v$version")
+        return named(version, project)
     }
+
+    fun named(version: String, project: String) = Release(version, "$project/releases/download/v$version")
+
+    /** Less than a day, because the daily look does not come at the same minute. A clock that was set back counts as due. */
+    fun isDue(last: Long, now: Long) = now - last !in 0 until EVERY_MS
+
+    /** @return the version found last, unless it is installed by now or the user passed it over */
+    fun offer(found: String?, skipped: String?, own: String): String? = found?.takeIf { it != skipped && isNewer(it, own) }
 
     fun isNewer(version: String, than: String): Boolean {
         fun parts(text: String) = text.split('.').map { it.toIntOrNull() ?: 0 }
@@ -69,7 +78,7 @@ sealed interface UpdateResult {
     data class Failed(val reason: String) : UpdateResult
 }
 
-/** Looks for a new version on GitHub, and only when the user asks. Nothing is sent besides the request itself. */
+/** Looks for a new version on GitHub and installs it when the user says so. Nothing is sent besides the request itself. */
 class AppUpdate @Inject constructor(
     @param:ApplicationContext private val context: Context,
     private val environment: EnvironmentRepository,

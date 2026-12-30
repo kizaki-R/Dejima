@@ -126,6 +126,7 @@ internal object BlocksLook : Look {
                 ui.main?.let { LookButton(it.label, it.run, Modifier.fillMaxWidth().padding(top = 14.dp), ButtonKind.MAIN, it.enabled, 52.dp, 16.sp) }
             }
         }
+        news(this@BlocksLook, ui.news, 0.dp)
         item("sections") {
             val open = Section("open", Zone.ATTENTION, stringResource(R.string.zone_attention), ui.checks.filter { it.tone == Tone.WARN })
             Parts(

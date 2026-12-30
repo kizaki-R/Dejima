@@ -46,6 +46,7 @@ import com.kizakiworks.dejima.features.SafeFix
 import com.kizakiworks.dejima.features.UpdateProblem
 import com.kizakiworks.dejima.features.UpdateResult
 import com.kizakiworks.dejima.features.UpdateRules
+import com.kizakiworks.dejima.features.UpdateWatch
 import com.kizakiworks.dejima.prefs.Choices
 import com.kizakiworks.dejima.privilege.DeviceRepository
 import com.kizakiworks.dejima.privilege.AppFlags
@@ -139,6 +140,7 @@ class MainViewModel @Inject constructor(
     private val packages: PackageGuard,
     private val installer: ApkInstaller,
     private val updater: AppUpdate,
+    val updates: UpdateWatch,
     private val phone: PhoneNetworkInfo,
     private val pushLine: PushConnection,
     private val report: DiagnosticReport,
@@ -414,6 +416,13 @@ class MainViewModel @Inject constructor(
 
     val isMainUser get() = ModeStore.isMainUser
 
+    /** The apps picked for notifications, by name. */
+    suspend fun pushApps(): List<Pair<String, String>> = withContext(Dispatchers.IO) {
+        val pm = context.packageManager
+        runtime.context.selection(runtime.feature("push_wake").selectionKey)
+            .mapNotNull { pkg -> runCatching { pkg to pm.getApplicationInfo(pkg, 0).loadLabel(pm).toString() }.getOrNull() }.sortedBy { it.second.lowercase() }
+    }
+
     suspend fun appsFor(feature: Feature): List<AppEntry> = withContext(Dispatchers.IO) {
         val pm = context.packageManager
         val filter = feature.appFilter
@@ -475,8 +484,17 @@ class MainViewModel @Inject constructor(
         }
     }
 
+    /** Does not hold anything up, and says nothing when it does not work out. */
+    fun lookForUpdate() {
+        viewModelScope.launch { updates.look(visible = true) }
+    }
+
+    fun showUpdate() {
+        updates.offer.value?.let { _overlay.value = Overlay.Update(it) }
+    }
+
     fun checkUpdate() = work {
-        val answer = runCatching { updater.latest() }
+        val answer = runCatching { updater.latest() }.onSuccess(updates::found)
         val release = answer.getOrNull()
         _overlay.value = when {
             answer.isFailure -> Overlay.Message(R.string.update_offline, answer.exceptionOrNull()?.message)

@@ -77,6 +77,8 @@
     <string name="limits_magicos">On this phone, set each important app to manual management in the list and allow all three options. Otherwise, the system stops apps that are frequently woken by notifications and clears their notifications.</string>
     <string name="limits_settings">Open Settings</string>
     <string name="limits_battery">Battery optimisation</string>
+    <string name="limits_power">Battery saver of a single app</string>
+    <string name="limits_power_text">These are the apps selected under “Push”. HyperOS itself keeps what you set here.</string>
     <string name="limits_failed">This page cannot be opened on this phone</string>
     <string name="search_title">Circle to Search</string>
     <string name="search_text">Google must be set as the assistant. You can also add the Quick Settings tile, or start it from a button or gesture app.</string>
@@ -158,10 +160,11 @@
     <string name="about_title">About</string>
     <string name="about_version">Version</string>
     <string name="about_license">License</string>
-    <string name="about_privacy">Dejima does not collect any data. It connects to the internet only to reach GitHub, and only when you check for updates. If you report a problem by email, you send it yourself, and the developer receives your email address and the report.</string>
-    <string name="about_updates">Dejima does not check for updates automatically.</string>
+    <string name="about_privacy">Dejima does not collect any data. It connects to the internet only to ask GitHub for new versions and to download them. No information about you or your phone is sent, but GitHub sees your IP address. If you report a problem by email, you send it yourself, and the developer receives your email address and the report.</string>
     <string name="update_check">Check for updates</string>
     <string name="update_found">Version %1$s is available</string>
+    <string name="update_action">Update</string>
+    <string name="update_skip">Skip this version</string>
     <string name="update_text">The file is downloaded from GitHub and installed only after its integrity and the developer\'s signature have been verified. With Shizuku or root, Dejima closes and reopens automatically.</string>
     <string name="update_install">Download and install</string>
     <string name="update_current">You have the latest version</string>
@@ -275,6 +278,8 @@
     <string name="guide_again_short">Welcome page, modes and setup steps</string>
     <string name="remind_title">Remind me to start Shizuku</string>
     <string name="remind_text">Shown after a restart if background features are in use</string>
+    <string name="update_auto_title">Check for updates automatically</string>
+    <string name="update_auto_text">Asks GitHub once a day and notifies you of new versions</string>
     <string name="guide_start">Start</string>
     <string name="guide_next">Next</string>
     <string name="guide_go">Open</string>

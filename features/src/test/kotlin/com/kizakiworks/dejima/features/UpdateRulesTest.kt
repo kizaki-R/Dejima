@@ -33,6 +33,22 @@ class UpdateRulesTest {
         assertFalse(UpdateRules.isNewer("0.1.9", "0.2.0"))
     }
 
+    @Test fun aVersionIsOfferedUntilItIsInstalledOrPassedOver() {
+        assertEquals("0.4.9", UpdateRules.offer("0.4.9", null, "0.4.8"))
+        assertEquals("0.4.9", UpdateRules.offer("0.4.9", "0.4.8", "0.4.7"))
+        assertNull(UpdateRules.offer("0.4.9", "0.4.9", "0.4.8"))
+        assertNull(UpdateRules.offer("0.4.9", null, "0.4.9"))
+        assertNull(UpdateRules.offer(null, null, "0.4.8"))
+    }
+
+    @Test fun oneLookADayIsEnough() {
+        val hour = 60 * 60_000L
+        assertTrue(UpdateRules.isDue(0, 100 * hour))
+        assertFalse(UpdateRules.isDue(100 * hour, 101 * hour))
+        assertTrue(UpdateRules.isDue(100 * hour, 121 * hour))
+        assertTrue("the clock was set back", UpdateRules.isDue(100 * hour, 50 * hour))
+    }
+
     @Test fun checksumFilesAreReadStrictly() {
         val sum = "ab".repeat(32)
         assertEquals(sum, UpdateRules.checksum("${sum.uppercase()} *Dejima-1.0.0.apk\n"))

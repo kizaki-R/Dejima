@@ -6,7 +6,9 @@ package com.kizakiworks.dejima
 import android.app.Activity
 import android.app.Application
 import android.os.Bundle
+import android.util.Log
 import com.kizakiworks.dejima.api.ShizukuState
+import com.kizakiworks.dejima.features.UpdateWatch
 import com.kizakiworks.dejima.privilege.HookBridge
 import com.kizakiworks.dejima.privilege.Maintenance
 import com.kizakiworks.dejima.privilege.ShizukuConnection
@@ -26,6 +28,7 @@ class DejimaApp : Application() {
     @Inject lateinit var maintenance: Lazy<Maintenance>
     @Inject lateinit var shizuku: Lazy<ShizukuConnection>
     @Inject lateinit var hooks: Lazy<HookBridge>
+    @Inject lateinit var updates: Lazy<UpdateWatch>
 
     val scope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
 
@@ -37,6 +40,7 @@ class DejimaApp : Application() {
         Shell.setDefaultBuilder(Shell.Builder.create().setFlags(Shell.FLAG_MOUNT_MASTER).setTimeout(20))
         hooks.get()
         registerActivityLifecycleCallbacks(Screens())
+        scope.launch { runCatching { updates.get().plan() }.onFailure { Log.w("Dejima", "update job", it) } }
         scope.launch {
             // Shizuku often comes up long after the phone; unfinished restores are repeated then.
             shizuku.get().shizukuState.filter { it == ShizukuState.READY }.collect {

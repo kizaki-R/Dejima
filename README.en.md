@@ -120,7 +120,7 @@ Accounts, numbers, IP addresses and the selected apps are removed from the repor
 
 ## Privacy
 
-Dejima does not collect any data. It connects to GitHub only when you select “Check for updates”, to look up the latest version. A problem report is a text file that you review and send yourself. If you send it by email, the developer receives your email address and the report.
+Dejima does not collect any data. It connects to GitHub once a day to look up the latest version. No information about you or your phone is sent, but GitHub sees the IP address of the connection. You can turn off “Check for updates automatically” in Settings. A problem report is a text file that you review and send yourself. If you send it by email, the developer receives your email address and the report.
 
 ## License
 

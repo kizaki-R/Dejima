@@ -3,6 +3,7 @@
 
 package com.kizakiworks.dejima
 
+import android.content.Intent
 import android.graphics.Color
 import android.os.Build
 import android.os.Bundle
@@ -16,6 +17,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.ui.graphics.toArgb
 import androidx.core.graphics.drawable.toDrawable
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.kizakiworks.dejima.features.UpdateWatch
 import com.kizakiworks.dejima.ui.DejimaRoot
 import com.kizakiworks.dejima.ui.DejimaTheme
 import com.kizakiworks.dejima.ui.isDark
@@ -29,6 +31,7 @@ class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         enableEdgeToEdge()
         super.onCreate(savedInstanceState)
+        if (savedInstanceState == null) showUpdate(intent)
         setContent {
             val style by model.style.collectAsStateWithLifecycle()
             val theme by model.theme.collectAsStateWithLifecycle()
@@ -45,10 +48,20 @@ class MainActivity : ComponentActivity() {
         }
     }
 
+    override fun onNewIntent(intent: Intent) {
+        super.onNewIntent(intent)
+        showUpdate(intent)
+    }
+
+    private fun showUpdate(intent: Intent?) {
+        if (intent?.action == UpdateWatch.ACTION_SHOW) model.showUpdate()
+    }
+
     /** The user often comes back from Settings, Shizuku or the root manager with something changed. */
     override fun onStart() {
         super.onStart()
         // Before a mode is picked this only looks, and never asks for root.
         model.refresh()
+        model.lookForUpdate()
     }
 }

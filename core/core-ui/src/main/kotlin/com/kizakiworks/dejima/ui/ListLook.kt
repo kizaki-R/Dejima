@@ -82,6 +82,7 @@ internal object ListLook : Look {
     }
 
     override fun LazyListScope.checkup(ui: CheckupUi) {
+        news(this@ListLook, ui.news, 16.dp)
         item("checks") {
             val p = LocalPalette.current
             val zone = when (ui.tone) {
