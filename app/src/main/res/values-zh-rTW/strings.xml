@@ -192,8 +192,8 @@
     <string name="feedback_privacy">說明會原樣寫入報告，請勿填寫個人資料。以郵件傳送時，開發者會看到你的寄件地址。</string>
     <string name="feedback_missing">選擇測試結果後，即可以郵件傳送。</string>
     <string name="mail_pick">選擇郵件 App</string>
-    <string name="mail_attach">請確認附件。若未自動加入，請手動附上「下載」資料夾中的報告。</string>
-    <string name="mail_attach_unsaved">請確認附件。若未自動加入，請先在 Dejima 儲存報告，再手動附上。</string>
+    <string name="mail_attach">報告已存到「下載」資料夾，請手動加入附件。</string>
+    <string name="mail_attach_unsaved">報告未能自動儲存，請在 Dejima 按「儲存檔案」，再手動加入附件。</string>
     <string name="mail_none">找不到郵件 App，請改用「分享」或「儲存檔案」。</string>
     <string name="mail_failed">無法開啟郵件 App，請改用「分享」或「儲存檔案」。</string>
     <string name="mail_result">測試結果：%1$s</string>

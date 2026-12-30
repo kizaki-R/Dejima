@@ -195,8 +195,8 @@
     <string name="feedback_privacy">Your description is added to the report exactly as written. Please do not include personal information. If you send the report by email, the developer can see your email address.</string>
     <string name="feedback_missing">Select a test result to send the report by email.</string>
     <string name="mail_pick">Choose an email app</string>
-    <string name="mail_attach">Check the attachment. If it is missing, attach the report from the Downloads folder.</string>
-    <string name="mail_attach_unsaved">Check the attachment. If it is missing, save the report in Dejima and attach it.</string>
+    <string name="mail_attach">The report is in the Downloads folder. Please attach it to the email.</string>
+    <string name="mail_attach_unsaved">The report could not be saved. Use “Save file” in Dejima, then attach it.</string>
     <string name="mail_none">No email app was found. Use “Share” or “Save file” instead.</string>
     <string name="mail_failed">The email app could not be opened. Use “Share” or “Save file” instead.</string>
     <string name="mail_result">Test result: %1$s</string>

@@ -90,8 +90,7 @@ import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
-/** @param attaches whether it takes a file from another app */
-data class MailApp(val pkg: String, val label: String, val attaches: Boolean)
+data class MailApp(val pkg: String, val label: String)
 
 data class AppEntry(val pkg: String, val label: String, val level: DisableLevel?, val usesPush: Boolean = false)
 
@@ -546,7 +545,7 @@ class MainViewModel @Inject constructor(
             .apply { clipData = ClipData.newRawUri(null, uri) }
     }
 
-    /** Gmail is known to take the file. Only without it the user is asked for another app. */
+    /** Gmail takes both the address and the file. Only without it the user is asked for another app. */
     fun mailReport() = work {
         val text = fullReport()?.takeIf { feedback.outcome != null } ?: return@work
         if (start(letter(attachment(text)).setPackage(GMAIL))) return@work
@@ -565,11 +564,11 @@ class MainViewModel @Inject constructor(
 
     private suspend fun mail(app: MailApp, text: String) {
         val name = reportName()
-        // Nobody can tell from here whether the app took the file, so there is always one to attach by hand.
+        // Xiaomi's app takes over either the address or the file, never both. A file can be added by hand,
+        // while a wrong address goes nowhere, so all of them get the address.
         val saved = exported == name + text || withContext(Dispatchers.IO) { download(name, text) }
         if (saved) exported = name + text
-        val intent = if (app.attaches) letter(attachment(text)) else
-            letter(Intent(Intent.ACTION_SENDTO, "mailto:$REPORT_ADDRESS?subject=${Uri.encode(subject())}&body=${Uri.encode(body())}".toUri()))
+        val intent = letter(Intent(Intent.ACTION_SENDTO, "mailto:$REPORT_ADDRESS?subject=${Uri.encode(subject())}&body=${Uri.encode(body())}".toUri()))
         if (start(intent.setPackage(app.pkg))) {
             Toast.makeText(context, if (saved) R.string.mail_attach else R.string.mail_attach_unsaved, Toast.LENGTH_LONG).show()
         } else {
@@ -603,9 +602,8 @@ class MainViewModel @Inject constructor(
 
     private fun mailApps(): List<MailApp> {
         val pm = context.packageManager
-        val file = Intent(Intent.ACTION_SEND).setType("text/plain")
         return pm.queryIntentActivities(Intent(Intent.ACTION_SENDTO, "mailto:".toUri()), 0).map { it.activityInfo.applicationInfo }.distinctBy { it.packageName }
-            .map { MailApp(it.packageName, it.loadLabel(pm).toString(), pm.queryIntentActivities(Intent(file).setPackage(it.packageName), 0).isNotEmpty()) }
+            .map { MailApp(it.packageName, it.loadLabel(pm).toString()) }
             .sortedBy { it.label }
     }
 

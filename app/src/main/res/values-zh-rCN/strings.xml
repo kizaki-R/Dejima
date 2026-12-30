@@ -192,8 +192,8 @@
     <string name="feedback_privacy">说明会原样写入报告，请勿填写个人信息。通过邮件发送时，开发者会看到你的发件地址。</string>
     <string name="feedback_missing">选择测试结果后，即可通过邮件发送。</string>
     <string name="mail_pick">选择邮件 App</string>
-    <string name="mail_attach">请确认附件。若未自动添加，请手动附上“下载”文件夹中的报告。</string>
-    <string name="mail_attach_unsaved">请确认附件。若未自动添加，请先在 Dejima 保存报告，再手动附上。</string>
+    <string name="mail_attach">报告已保存到“下载”文件夹，请手动添加附件。</string>
+    <string name="mail_attach_unsaved">报告未能自动保存，请在 Dejima 点击“保存文件”，再手动添加附件。</string>
     <string name="mail_none">找不到邮件 App，请改用“分享”或“保存文件”。</string>
     <string name="mail_failed">无法打开邮件 App，请改用“分享”或“保存文件”。</string>
     <string name="mail_result">测试结果：%1$s</string>
