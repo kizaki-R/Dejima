@@ -21,7 +21,7 @@
     <string name="push_night_text">陸版系統可能在你睡眠期間關閉 Wi-Fi 達數小時，期間無法收到任何通知。此功能會調整系統對應的設定，讓 Wi-Fi 維持連線。</string>
     <string name="push_night_warning">夜間待機耗電量可能略為增加。</string>
     <string name="push_check_title">定時檢查通知連線</string>
-    <string name="push_check_text">接收通知的連線有時會中斷，而手機可能超過半小時才偵測到，期間的通知都會延遲。此功能會在待機時約每 10 分鐘要求 Google Play 服務檢查一次連線。手機休眠時不會特地喚醒，因此實際間隔可能更長。</string>
+    <string name="push_check_text">接收通知的連線有時會中斷，而手機可能超過半小時才偵測到，期間的通知都會延遲。此功能會約每 10 分鐘要求 Google Play 服務檢查一次連線。手機休眠時不會特地喚醒，因此實際間隔可能更長。</string>
     <string name="push_check_warning">待機耗電量可能增加。</string>
     <string name="google_core_title">Google 服務完整性</string>
     <string name="google_core_text">檢查 Google Play 服務、Google 服務框架與 Play 商店是否已安裝並啟用。</string>

@@ -21,7 +21,7 @@
     <string name="push_night_text">国行系统可能在你睡眠期间关闭 Wi-Fi 达数小时，期间无法收到任何通知。此功能会调整系统对应的设置，让 Wi-Fi 保持连接。</string>
     <string name="push_night_warning">夜间待机耗电量可能略有增加。</string>
     <string name="push_check_title">定时检查通知连接</string>
-    <string name="push_check_text">接收通知的连接有时会中断，而手机可能超过半小时才检测到，期间的通知都会延迟。此功能会在待机时约每 10 分钟要求 Google Play 服务检查一次连接。手机休眠时不会专门唤醒，因此实际间隔可能更长。</string>
+    <string name="push_check_text">接收通知的连接有时会中断，而手机可能超过半小时才检测到，期间的通知都会延迟。此功能会约每 10 分钟要求 Google Play 服务检查一次连接。手机休眠时不会专门唤醒，因此实际间隔可能更长。</string>
     <string name="push_check_warning">待机耗电量可能增加。</string>
     <string name="google_core_title">Google 服务完整性</string>
     <string name="google_core_text">检查 Google Play 服务、Google 服务框架与 Play 商店是否已安装并启用。</string>

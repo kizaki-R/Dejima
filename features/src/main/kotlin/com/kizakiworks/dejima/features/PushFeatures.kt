@@ -126,7 +126,7 @@ private fun nightSupport(ctx: FeatureContext) =
 
 private fun wakeSupport(ctx: FeatureContext) = when {
     !ctx.isInstalled(Google.GMS) -> SupportLevel.UNSUPPORTED
-    ctx.seenOnHyperOs4() || ctx.seenOnColorOs16() -> SupportLevel.VERIFIED
+    ctx.seenOnMagicOs11() || ctx.seenOnHyperOs4() || ctx.seenOnColorOs16() -> SupportLevel.VERIFIED
     else -> SupportLevel.STANDARD
 }
 

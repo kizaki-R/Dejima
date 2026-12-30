@@ -21,7 +21,7 @@
     <string name="push_night_text">Mainland systems may turn off Wi-Fi for several hours while you sleep, during which no notifications arrive. This adjusts the corresponding system setting so that Wi-Fi stays connected.</string>
     <string name="push_night_warning">Overnight standby power consumption may increase slightly.</string>
     <string name="push_check_title">Check the notification connection regularly</string>
-    <string name="push_check_text">The connection that delivers notifications can fail without the phone detecting it for half an hour or longer, which delays every notification in that period. In standby, this feature asks Google Play services to check the connection about every 10 minutes. It does not wake the phone from sleep, so the interval may be longer.</string>
+    <string name="push_check_text">The connection that delivers notifications can fail without the phone detecting it for half an hour or longer, which delays every notification in that period. This feature asks Google Play services to check the connection about every 10 minutes. It does not wake the phone from sleep, so the interval may be longer.</string>
     <string name="push_check_warning">Standby power consumption may increase.</string>
     <string name="google_core_title">Google services installed</string>
     <string name="google_core_text">Checks that Google Play services, Google Services Framework and the Play Store are installed and enabled.</string>

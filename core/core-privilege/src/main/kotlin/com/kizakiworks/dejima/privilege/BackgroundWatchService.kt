@@ -144,7 +144,7 @@ open class BackgroundWatchImpl internal constructor(private val context: Context
             heldKey = null
         }
         if (connection && this.connection?.isAlive != true) {
-            this.connection = ConnectionReminder(::isScreenOn) {
+            this.connection = ConnectionReminder {
                 leaveIfReplaced()
                 log.add("connection", if (run(ConnectionReminder.COMMAND) != null) "asked Play services to check" else "Play services could not be asked")
             }

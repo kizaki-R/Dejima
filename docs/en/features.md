@@ -59,7 +59,7 @@ Where Shizuku and root use the same method, a confirmed result in one of the two
 
 ¹ With LSPosed, the feature takes effect directly after a restart. All other methods run in a background process: Root mode resumes automatically, while Shizuku mode resumes after Shizuku has been started again.<br>
 ² Without Google’s Speech Recognition & Synthesis app, the system clears the assistant setting at every start. Dejima restores it.<br>
-³ Confirmed for LSPosed. Whether the Shizuku method persists after a restart has not been tested yet.
+³ The settings of both the LSPosed and the Shizuku method were confirmed to persist after a restart. Shizuku does not have to be started again.
 
 ---
 
@@ -103,7 +103,7 @@ When an app is removed from the recent apps list, some systems force stop it, an
 |---|:-:|:-:|:-:|---|
 | HyperOS | ✓ | ✓ | ✓ | Compared using real notifications |
 | ColorOS | ✓ | ✓ | ✓ | Compared using real notifications. Without “Auto launch”, the Shizuku method has no effect |
-| MagicOS | ○ | ○ | ✓ | The system stops apps that notifications wake frequently. Set them to manual in “App launch” |
+| MagicOS | ✓ | ✓ | ✓ | Tested with real notifications. The system stops apps that notifications wake frequently. Set them to manual in “App launch” |
 | Other | ○ | ○ | ○ | |
 
 ### Protect the Google connection
@@ -134,7 +134,7 @@ Prevents the system from freezing Google Play services or closing its connection
 | HyperOS | ◐ | ◐ | About 1–3 mA |
 | ColorOS | ◐ | ◐ | About 0–4 mA |
 
-The checks run on time, but their benefit varies: one check restored a lost connection immediately, another made no difference. Consumption was measured once per phone.
+The checks also run while the screen is on. Their benefit varies: twice a check restored a lost connection immediately, once after 14 minutes without any notification; another check made no difference. Consumption was measured once per phone.
 
 ---
 
