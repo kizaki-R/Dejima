@@ -100,5 +100,7 @@ All four are mainland phones. ✓ means that tests were carried out in this mode
 | HONOR WIN | MagicOS 11 (Android 17) | Circle to Search from the home button |
 | realme GT5 | realme UI 4.0 (Android 13) | Assistant, power button, Circle to Search from the navigation bar and the home button |
 | realme GT7 Pro | realme UI 6.0 (Android 15) | Assistant, disabling Breeno, Circle to Search from the navigation bar |
+| REDMI K80 Ultra | HyperOS 3 (Android 16) | Assistant, power button |
+| Xiaomi 14 | HyperOS 4 (Android 17) | Assistant, power button, Circle to Search from the navigation bar |
 
 Other phones have not been tested on real devices. Results are welcome as an [issue](https://github.com/kizaki-R/Dejima/issues).
