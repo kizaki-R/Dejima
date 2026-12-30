@@ -29,7 +29,7 @@ private val onDark = listOf(Color(0xFFFBFDFC), Color(0xFFF1FAFB), Color(0xFF6FD0
 @Composable
 fun Wordmark(height: Dp, modifier: Modifier = Modifier) {
     val p = LocalPalette.current
-    val colors = if (LocalStyle.current == UiStyle.INSTRUMENT) listOf(p.ink, p.ink) else if (p.dark) onDark else onLight
+    val colors = if (LocalStyle.current.geek) listOf(p.ink, p.ink) else if (p.dark) onDark else onLight
     Image(
         painterResource(R.drawable.brand_wordmark), "Dejima",
         modifier.height(height).aspectRatio(2863f / 974f).graphicsLayer(compositingStrategy = CompositingStrategy.Offscreen).drawWithCache {

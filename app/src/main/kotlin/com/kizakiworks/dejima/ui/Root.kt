@@ -84,7 +84,7 @@ fun DejimaRoot(model: MainViewModel) {
     val style = LocalStyle.current
     val onlyUsable by model.onlyUsable.collectAsStateWithLifecycle()
     // The blocks have their own filter and the list folds what is locked.
-    val filters = style == UiStyle.GLASS || style == UiStyle.INSTRUMENT
+    val filters = style == UiStyle.GLASS || style.geek
     val bar = BarUi(
         Tab.entries.map { t -> BarItem(stringResource(t.titleRes), t.icon, rows.count { it.feature.category == t.category && it.place == Place.ATTENTION }) },
         tab.ordinal,

@@ -20,6 +20,7 @@
     <string name="style_glass">Ocean</string>
     <string name="style_list">Minimal</string>
     <string name="style_instrument">Geek</string>
+    <string name="style_instrument_glass">Geek Glass</string>
     <string name="style_blocks">Morandi</string>
     <string name="theme_system">System</string>
     <string name="theme_light">Light</string>

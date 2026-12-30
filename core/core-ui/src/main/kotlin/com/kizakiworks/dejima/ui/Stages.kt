@@ -33,11 +33,13 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Brush
@@ -68,14 +70,18 @@ import io.github.kizaki_r.liquidglass.LocalLiquidGlassBackdrop
 internal val BAR_HEIGHT = 58.dp
 private val SHEET_FOOT = 14.dp
 
-/** A pane of glass over what is behind it. Before Android 12 there is no blur, so it is simply less see-through. */
 @Composable
 internal fun Modifier.glass(shape: Shape, tint: Color = LocalPalette.current.glass, blur: Dp = 10.dp, bend: Dp = 14.dp): Modifier {
     val edge = LocalPalette.current.edge
     val light = Color.White.copy(alpha = if (LocalPalette.current.dark) .22f else .75f)
+    return pane(shape, tint, blur, bend).border(.7.dp, edge, shape).border(1.2.dp, Brush.verticalGradient(listOf(light, light.copy(alpha = light.alpha * .25f))), shape)
+}
+
+/** Glass without a rim. Before Android 12 there is no blur, so it is simply less see-through. */
+@Composable
+internal fun Modifier.pane(shape: Shape, tint: Color, blur: Dp, bend: Dp = 0.dp): Modifier {
     val backdrop = LocalLiquidGlassBackdrop.current
-    val rim = Modifier.border(.7.dp, edge, shape).border(1.2.dp, Brush.verticalGradient(listOf(light, light.copy(alpha = light.alpha * .25f))), shape)
-    if (backdrop == null || Build.VERSION.SDK_INT < 31) return background(tint.copy(alpha = .97f), shape).then(rim)
+    if (backdrop == null || Build.VERSION.SDK_INT < 31) return background(tint.copy(alpha = .97f), shape)
     return drawBackdrop(
         backdrop, { shape },
         effects = {
@@ -85,10 +91,20 @@ internal fun Modifier.glass(shape: Shape, tint: Color = LocalPalette.current.gla
         },
         highlight = null,
         onDrawSurface = { drawRect(tint) },
-    ).then(rim)
+    )
 }
 
-/** The frame shared by the three looks whose controls float over the content. */
+/** Whether something stands on glass and not on the page. */
+internal val LocalPane = staticCompositionLocalOf { false }
+
+@Composable
+internal fun OnGlass(content: @Composable () -> Unit) {
+    val p = LocalPalette.current
+    val palette = remember(p) { p.copy(sub = p.onGlass) }
+    CompositionLocalProvider(LocalPalette provides palette, LocalPane provides true, content = content)
+}
+
+/** The frame shared by the looks whose controls float over the content. */
 @Composable
 internal fun FloatingStage(
     bar: BarUi?, sheet: SheetUi?, topSpace: Dp, side: Dp, background: @Composable BoxScope.() -> Unit,
@@ -120,17 +136,19 @@ private fun GlassBar(bar: BarUi) {
     val p = LocalPalette.current
     val base = LiquidGlassDefaults.clearStyle(p.dark)
     LiquidGlassTabBar(
-        selectedIndex = bar.selected, onTabSelected = bar.select, tabsCount = bar.items.size, darkTheme = p.dark, accentColor = p.ink,
+        selectedIndex = bar.selected, onTabSelected = bar.select, tabsCount = bar.items.size, darkTheme = p.dark,
+        // The pill lies over the tab it marks, and in the light theme only the ink stays readable under it.
+        accentColor = if (LocalStyle.current == UiStyle.INSTRUMENT_GLASS && p.dark) p.link else p.ink,
         style = base.copy(
             metrics = base.metrics.copy(barHeight = BAR_HEIGHT, pillHeight = 50.dp),
             panel = base.panel.copy(blur = 7.dp, saturation = 1.7f),
-            colors = base.colors.copy(panelColor = p.glass, restingPillColor = p.accent.copy(alpha = if (p.dark) .24f else .16f)),
+            colors = base.colors.copy(panelColor = p.glass, restingPillColor = p.pill),
         ),
         modifier = Modifier.padding(WindowInsets.safeDrawing.asPaddingValues().let { PaddingValues(bottom = it.calculateBottomPadding()) })
             .padding(horizontal = 18.dp, vertical = 8.dp).widthIn(max = 460.dp),
     ) {
         bar.items.forEachIndexed { i, item ->
-            LiquidGlassTab({ bar.select(i) }) { BarLabel(item, i == bar.selected) }
+            LiquidGlassTab({ bar.select(i) }) { OnGlass { BarLabel(item, i == bar.selected) } }
         }
     }
 }
@@ -165,7 +183,7 @@ internal fun BoxScope.SheetHost(sheet: SheetUi?) {
     }
     AnimatedVisibility(
         sheet != null, Modifier.align(Alignment.BottomCenter), slideInVertically(tween(280)) { it }, slideOutVertically(tween(220)) { it },
-    ) { shown?.let { SheetPanel(it) } }
+    ) { shown?.let { OnGlass { SheetPanel(it) } } }
 }
 
 @Composable
@@ -192,13 +210,14 @@ private fun SheetPanel(ui: SheetUi) {
             verticalArrangement = Arrangement.spacedBy(14.dp),
         ) { ui.body(this) }
         if (ui.cancel != null || ui.confirm != null) {
-            if (style != UiStyle.GLASS) Line()
+            if (style != UiStyle.GLASS && style != UiStyle.INSTRUMENT_GLASS) Line()
+            val round = if (flat) RoundedCornerShape(4.dp) else Pill
             Row(
                 Modifier.padding(horizontal = 14.dp).padding(top = SHEET_FOOT, bottom = if (flat) insets.calculateBottomPadding() + SHEET_FOOT else SHEET_FOOT),
                 Arrangement.spacedBy(10.dp),
             ) {
-                ui.cancel?.let { LookButton(it.label, it.run, Modifier.weight(1f), enabled = it.enabled, height = 50.dp, size = 16.sp) }
-                ui.confirm?.let { LookButton(it.label, it.run, Modifier.weight(1.7f), ButtonKind.MAIN, it.enabled, 50.dp, 16.sp) }
+                ui.cancel?.let { LookButton(it.label, it.run, Modifier.weight(1f), enabled = it.enabled, height = 50.dp, size = 16.sp, shape = round) }
+                ui.confirm?.let { LookButton(it.label, it.run, Modifier.weight(1.7f), ButtonKind.MAIN, it.enabled, 50.dp, 16.sp, round) }
             }
         } else if (flat) {
             Box(Modifier.height(insets.calculateBottomPadding()))

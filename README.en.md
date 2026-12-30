@@ -35,7 +35,7 @@ One APK offers two modes. You can switch between them at any time:
 
 Without either, Dejima can still show which limits apply to the phone.
 
-**Requirements**: Android 10 or later. The app is available in English, Traditional Chinese and Simplified Chinese, with four themes (Ocean, Minimal, Geek and Morandi), each in light and dark.
+**Requirements**: Android 10 or later. The app is available in English, Traditional Chinese and Simplified Chinese, with five themes (Ocean, Minimal, Geek, Geek Glass and Morandi), each in light and dark.
 
 ## Getting started
 

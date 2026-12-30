@@ -61,6 +61,10 @@ data class Palette(
     val islandOff: Color = fill,
     /** One tint per tab, only used by the list style. */
     val areas: Map<FeatureCategory, Tint> = emptyMap(),
+    /** Takes the place of [sub] on glass, where anything can be behind the words. */
+    val onGlass: Color = sub,
+    /** Marks the current tab in the floating bar. */
+    val pill: Color = accent.copy(alpha = if (dark) .24f else .16f),
 ) {
     fun zone(zone: Zone) = when (zone) {
         Zone.ATTENTION -> attention
@@ -174,6 +178,16 @@ internal val InstrumentLight = Palette(
     locked = Tint(c(0x424A44), c(0xD3D8D4)), other = Tint(c(0x181C19), c(0xDDE1DE)),
     head = c(0xCDD2CF), onHead = c(0x181C19), headSub = c(0x424A44), track = c(0x8C958F),
     glass = c(0xEEF1EE), sheet = c(0xDDE1DE), edge = c(0x8C958F), scrim = c(0x282E2A, .5f),
+)
+
+internal val InstrumentGlassDark = InstrumentDark.copy(
+    head = c(0x1F221F, .78f), glass = c(0x181C18, .63f), sheet = c(0x262C26, .84f), scrim = c(0x080A08, .4f),
+    onGlass = c(0xE1E6DA), pill = c(0xD2EA54, .17f),
+)
+
+internal val InstrumentGlassLight = InstrumentLight.copy(
+    head = c(0xCDD2CF, .74f), glass = c(0xF7FDF9, .5f), sheet = c(0xE6ECE8, .86f), scrim = c(0x28302B, .3f),
+    onGlass = c(0x2B322D), pill = c(0xC2E02C, .36f),
 )
 
 internal val BlocksLight = Palette(

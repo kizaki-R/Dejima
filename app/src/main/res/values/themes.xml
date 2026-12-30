@@ -27,6 +27,15 @@
     <style name="Theme.Dejima.Instrument.System" parent="Theme.Dejima.Base">
         <item name="android:windowBackground">@color/ground_instrument</item>
     </style>
+    <style name="Theme.Dejima.InstrumentGlass.Light" parent="android:Theme.Material.Light.NoActionBar">
+        <item name="android:windowBackground">@color/ground_instrument_glass_light</item>
+    </style>
+    <style name="Theme.Dejima.InstrumentGlass.Dark" parent="android:Theme.Material.NoActionBar">
+        <item name="android:windowBackground">@color/ground_instrument_glass_dark</item>
+    </style>
+    <style name="Theme.Dejima.InstrumentGlass.System" parent="Theme.Dejima.Base">
+        <item name="android:windowBackground">@color/ground_instrument_glass</item>
+    </style>
     <style name="Theme.Dejima.Blocks.Light" parent="android:Theme.Material.Light.NoActionBar">
         <item name="android:windowBackground">@color/ground_blocks_light</item>
     </style>
@@ -51,6 +60,9 @@
     <color name="ground_instrument_light">#CDD2CF</color>
     <color name="ground_instrument_dark">#1F221F</color>
     <color name="ground_instrument">@color/ground_instrument_light</color>
+    <color name="ground_instrument_glass_light">#CDD2CF</color>
+    <color name="ground_instrument_glass_dark">#1F221F</color>
+    <color name="ground_instrument_glass">@color/ground_instrument_glass_light</color>
     <color name="ground_blocks_light">#F5F8F7</color>
     <color name="ground_blocks_dark">#0F1718</color>
     <color name="ground_blocks">@color/ground_blocks_light</color>

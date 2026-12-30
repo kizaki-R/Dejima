@@ -72,7 +72,10 @@ internal val MAX_WIDTH = 640.dp
 
 /** Room for two columns, as on a tablet or an unfolded phone. */
 @Composable
-internal fun isWide() = with(LocalDensity.current) { LocalWindowInfo.current.containerSize.width.toDp() } >= 840.dp
+internal fun isWide() = windowWidth() >= 840.dp
+
+@Composable
+internal fun windowWidth() = with(LocalDensity.current) { LocalWindowInfo.current.containerSize.width.toDp() }
 
 @Composable
 private fun pageWidth() = if (isWide()) 1080.dp else MAX_WIDTH
@@ -203,15 +206,14 @@ fun CodeText(text: String, modifier: Modifier = Modifier) = Label(text, modifier
 
 enum class ButtonKind { MAIN, NORMAL, LINK }
 
-private val instrument @Composable get() = LocalStyle.current == UiStyle.INSTRUMENT
+private val instrument @Composable get() = LocalStyle.current.geek
 
 @Composable
 fun LookButton(
     text: String, onClick: () -> Unit, modifier: Modifier = Modifier, kind: ButtonKind = ButtonKind.NORMAL, enabled: Boolean = true,
-    height: Dp = 44.dp, size: TextUnit = 14.sp,
+    height: Dp = 44.dp, size: TextUnit = 14.sp, shape: Shape = if (instrument) RoundedCornerShape(4.dp) else Pill,
 ) {
     val p = LocalPalette.current
-    val shape: Shape = if (instrument) RoundedCornerShape(4.dp) else Pill
     val touch = remember { MutableInteractionSource() }
     val pressed by touch.collectIsPressedAsState()
     val scale by animateFloatAsState(if (pressed) .97f else 1f, label = "press")
@@ -255,6 +257,9 @@ private fun block(): Modifier {
     val p = LocalPalette.current
     return when (LocalStyle.current) {
         UiStyle.INSTRUMENT -> Modifier.clip(RoundedCornerShape(3.dp)).background(p.inset)
+        UiStyle.INSTRUMENT_GLASS -> RoundedCornerShape(if (LocalPane.current) 10.dp else 3.dp).let { shape ->
+            Modifier.clip(shape).background(p.inset).then(if (LocalPane.current) Modifier.border(1.dp, p.edge, shape) else Modifier)
+        }
         UiStyle.GLASS -> Modifier.clip(RoundedCornerShape(20.dp)).background(p.inset)
         else -> Modifier.clip(RoundedCornerShape(18.dp)).background(if (p.dark) p.inset else p.card)
     }
@@ -331,7 +336,7 @@ fun Options(title: String?, options: List<Option>, enabled: Boolean) {
         FlowRow(Modifier.selectableGroup(), Arrangement.spacedBy(8.dp), Arrangement.spacedBy(8.dp)) {
             options.forEach { o ->
                 val shape: Shape = when (LocalStyle.current) {
-                    UiStyle.INSTRUMENT -> RoundedCornerShape(4.dp)
+                    UiStyle.INSTRUMENT, UiStyle.INSTRUMENT_GLASS -> RoundedCornerShape(4.dp)
                     UiStyle.LIST -> RoundedCornerShape(12.dp)
                     else -> Pill
                 }
@@ -412,7 +417,7 @@ fun StatusBand(text: String, tone: Tone, modifier: Modifier = Modifier) {
         Tone.OFF, Tone.LOCKED -> p.fill
     }
     Row(
-        modifier.fillMaxWidth().background(back, RoundedCornerShape(if (instrument) 4.dp else 14.dp)).padding(horizontal = 14.dp, vertical = 11.dp),
+        modifier.fillMaxWidth().background(back, RoundedCornerShape(if (!instrument) 14.dp else if (LocalPane.current) 10.dp else 4.dp)).padding(horizontal = 14.dp, vertical = 11.dp),
         Arrangement.spacedBy(11.dp), Alignment.CenterVertically,
     ) {
         Disc(tone, shape = if (instrument) RoundedCornerShape(4.dp) else CircleShape)

@@ -100,7 +100,7 @@ class RowsTest {
     }
 
     @Test fun onlyGeekStartsDark() {
-        UiStyle.entries.forEach { assertEquals(if (it == UiStyle.INSTRUMENT) ThemeChoice.DARK else ThemeChoice.LIGHT, ThemeChoice.of(null, it)) }
+        UiStyle.entries.forEach { assertEquals(if (it.geek) ThemeChoice.DARK else ThemeChoice.LIGHT, ThemeChoice.of(null, it)) }
         assertEquals(ThemeChoice.DARK, ThemeChoice.of("DARK", UiStyle.GLASS))
         assertEquals(ThemeChoice.SYSTEM, ThemeChoice.of("SYSTEM", UiStyle.INSTRUMENT))
     }

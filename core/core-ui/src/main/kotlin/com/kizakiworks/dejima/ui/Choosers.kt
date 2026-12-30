@@ -92,7 +92,7 @@ private fun ColumnScope.InUse() {
 @Composable
 private fun Wide(card: ModeCard) {
     val p = LocalPalette.current
-    val flat = LocalStyle.current == UiStyle.INSTRUMENT
+    val flat = LocalStyle.current.geek
     val shape = RoundedCornerShape(if (flat) 4.dp else 20.dp)
     Column(
         Modifier.fillMaxWidth().clip(shape).background(p.card)
@@ -116,26 +116,13 @@ private fun Wide(card: ModeCard) {
 /** The look and the brightness together. A tap shows on the whole screen, so the drawings can stay small. */
 @Composable
 fun ThemeChooser(style: UiStyle, pickStyle: (UiStyle) -> Unit, theme: ThemeChoice, pickTheme: (ThemeChoice) -> Unit) {
-    val p = LocalPalette.current
-    val flat = LocalStyle.current == UiStyle.INSTRUMENT
     Column(Modifier.fillMaxWidth().padding(top = 4.dp), Arrangement.spacedBy(14.dp)) {
-        Row(Modifier.fillMaxWidth().selectableGroup(), Arrangement.spacedBy(10.dp)) {
-            UiStyle.entries.forEach { one ->
-                val on = one == style
-                val shape = RoundedCornerShape(if (flat) 4.dp else 14.dp)
-                Column(
-                    Modifier.weight(1f).clip(shape).selectable(on, role = Role.RadioButton) { pickStyle(one) }.padding(bottom = 4.dp),
-                    Arrangement.spacedBy(7.dp), Alignment.CenterHorizontally,
-                ) {
-                    Canvas(Modifier.fillMaxWidth().aspectRatio(.82f).clip(shape).border(if (on) 2.5.dp else 1.dp, if (on) p.accent else p.line, shape)) {
-                        scale(size.width / 90f, Offset.Zero) { sketch(one, one.palette(p.dark)) }
-                    }
-                    Capped(1.2f) {
-                        Label(
-                            stringResource(one.titleRes), size = 13.sp, weight = if (on) FontWeight.Bold else FontWeight.Medium,
-                            color = if (on) p.link else p.sub, lines = 1, align = TextAlign.Center,
-                        )
-                    }
+        val columns = if (windowWidth() >= 600.dp) UiStyle.entries.size else 3
+        Column(Modifier.selectableGroup(), Arrangement.spacedBy(10.dp)) {
+            UiStyle.entries.chunked(columns).forEach { row ->
+                Row(Modifier.fillMaxWidth(), Arrangement.spacedBy(10.dp)) {
+                    row.forEach { one -> StyleCard(one, one == style, Modifier.weight(1f)) { pickStyle(one) } }
+                    repeat(columns - row.size) { Box(Modifier.weight(1f)) }
                 }
             }
         }
@@ -143,11 +130,31 @@ fun ThemeChooser(style: UiStyle, pickStyle: (UiStyle) -> Unit, theme: ThemeChoic
     }
 }
 
+@Composable
+private fun StyleCard(one: UiStyle, on: Boolean, modifier: Modifier, pick: () -> Unit) {
+    val p = LocalPalette.current
+    val shape = RoundedCornerShape(if (LocalStyle.current.geek) 4.dp else 14.dp)
+    Column(
+        modifier.clip(shape).selectable(on, role = Role.RadioButton, onClick = pick).padding(bottom = 4.dp),
+        Arrangement.spacedBy(7.dp), Alignment.CenterHorizontally,
+    ) {
+        Canvas(Modifier.fillMaxWidth().aspectRatio(.82f).clip(shape).border(if (on) 2.5.dp else 1.dp, if (on) p.accent else p.line, shape)) {
+            scale(size.width / 90f, Offset.Zero) { sketch(one, one.palette(p.dark)) }
+        }
+        Capped(1.2f) {
+            Label(
+                stringResource(one.titleRes), size = 13.sp, weight = if (on) FontWeight.Bold else FontWeight.Medium,
+                color = if (on) p.link else p.sub, lines = 2, align = TextAlign.Center,
+            )
+        }
+    }
+}
+
 /** Follows the phone, light or dark, in one row. */
 @Composable
 private fun Brightness(theme: ThemeChoice, pick: (ThemeChoice) -> Unit) {
     val p = LocalPalette.current
-    val flat = LocalStyle.current == UiStyle.INSTRUMENT
+    val flat = LocalStyle.current.geek
     val outer = if (flat) RoundedCornerShape(4.dp) else Pill
     val inner = if (flat) RoundedCornerShape(2.dp) else Pill
     val icons = LocalDensity.current.fontScale <= 1.25f
@@ -200,7 +207,7 @@ private fun DrawScope.sketch(style: UiStyle, p: Palette) {
             bar(8f, 140f, 74f, 14f, p.card)
             bar(10f, 142f, 18f, 10f, p.accent.copy(alpha = .3f))
         }
-        UiStyle.INSTRUMENT -> {
+        UiStyle.INSTRUMENT, UiStyle.INSTRUMENT_GLASS -> {
             bar(8f, 11f, 24f, 6f, p.ink, 1f)
             drawLine(p.off, Offset(10f, 27f), Offset(80f, 27f), 1.4f)
             listOf(12f, 34f, 56f, 78f).forEachIndexed { i, x -> drawCircle(if (i == 0) p.goodMark else p.off, 3f, Offset(x, 27f)) }
@@ -215,8 +222,16 @@ private fun DrawScope.sketch(style: UiStyle, p: Palette) {
                     drawLine(if (i == 0) p.goodMark else p.sub, Offset(73f, y + 17 + i * 20), Offset(if (i == 0) 78f else 68f, y + 9 + i * 20), 3f, StrokeCap.Round)
                 }
             }
-            drawRect(p.fill, Offset(0f, 141f), Size(90f, 20f))
-            drawRect(p.goodMark, Offset(0f, 141f), Size(18f, 2f))
+            if (style == UiStyle.INSTRUMENT) {
+                drawRect(p.fill, Offset(0f, 141f), Size(90f, 20f))
+                drawRect(p.goodMark, Offset(0f, 141f), Size(18f, 2f))
+            } else {
+                // The card cuts the sheet off at 110, and this bar is what tells the two apart.
+                bar(5f, 86f, 80f, 17f, p.glass.copy(alpha = .8f))
+                drawRoundRect(Color.White.copy(alpha = if (p.dark) .45f else .9f), Offset(5f, 86f), Size(80f, 17f), CornerRadius(8.5f), Stroke(1f))
+                bar(7f, 88f, 21f, 13f, p.accent.copy(alpha = if (p.dark) .4f else .8f))
+                repeat(3) { drawCircle(p.ink, 2f, Offset(38f + it * 17, 94.5f)) }
+            }
         }
         UiStyle.BLOCKS -> {
             bar(0f, -12f, 90f, 62f, p.head, 9f)
