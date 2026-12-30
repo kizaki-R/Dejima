@@ -43,7 +43,7 @@ Where Shizuku and root use the same method, a confirmed result in one of the two
 | [Replace the built-in assistant](#replace-the-built-in-assistant) | ✓ | ✓ | — | Background feature¹ |
 | [Disable the built-in assistant](#disable-the-built-in-assistant) | Except HyperOS | ✓ | — | Stays in effect |
 | [Use Google text-to-speech](#use-google-text-to-speech) | ✓ | ✓ | — | Stays in effect |
-| [Fix passkey sign-in](#fix-passkey-sign-in) | ✓ | ✓ | ✓ | Stays in effect³ |
+| [Use Google passkeys](#use-google-passkeys) | ✓ | ✓ | ✓ | Stays in effect³ |
 | [Start Shizuku automatically](#start-shizuku-automatically) | ✕ | ✓ | — | Stays in effect |
 | [Hide developer options](#hide-developer-options-and-accessibility-services) | ✓ | ✓ | ✓ | Background feature¹ |
 | [Hide accessibility services](#hide-developer-options-and-accessibility-services) | ✓ | ✓ | ✓ | Background feature¹ |
@@ -216,17 +216,22 @@ Google, Gemini, ChatGPT, Claude, Copilot and Perplexity are available.
 
 Uses the standard Android setting on all systems and requires Google’s Speech Recognition & Synthesis app. Confirmed with Shizuku on MagicOS, HyperOS and ColorOS.
 
-### Fix passkey sign-in
+### Use Google passkeys
 
 Required only on mainland HyperOS. Other systems show the feature as unavailable, and international HyperOS shows that no action is needed.
+
+Applying it corrects two things. The window for selecting a passkey no longer closes immediately when signing in, and new passkeys are saved to Google Password Manager first instead of Xiaomi’s password manager. Xiaomi’s password manager stays enabled, and the data in it is not affected.
 
 | | Shizuku or root | LSPosed |
 |---|---|---|
 | Method | Registers a helper service that holds no keys, which makes Xiaomi’s window show its regular selection screen | Opens Google’s window instead |
 | Sign-in screen | Xiaomi | Google, as on international systems |
+| New passkeys | Saved to Google first | Saved to Google first |
 | Restart after applying | Not required | Required once after the LSPosed module is first enabled |
 | No matching passkey | The app may report “cancelled” | The app reports that no passkey was found |
-| Result | ✓ Signed in to Discord | ✓ Signed in to Discord |
+| Result | ✓ Signed in to Discord; new passkeys are directed to Google | ✓ Signed in to Discord |
+
+Xiaomi’s window always states that the passkey can be used on all your Xiaomi devices. The name of the password manager in the same text shows where it is actually saved. If Google already holds a passkey for the same account, the app reports an error, and the existing passkey can be used.
 
 ---
 

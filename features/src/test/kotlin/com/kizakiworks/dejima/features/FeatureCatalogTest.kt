@@ -330,6 +330,11 @@ class FeatureCatalogTest {
         assertEquals("helper", StrategySelector.select(fix, Phone("hyperos", RomRegion.CHINA, sdk = 37, env = shizuku))?.id)
     }
 
+    @Test fun newPasskeysGoToGoogleEitherWay() = runTest {
+        val phone = Phone("hyperos", RomRegion.CHINA, sdk = 37)
+        for (way in feature("google_passkey").strategies) assertTrue(Change(secure("credential_service_primary"), Google.PASSKEYS) in way.changes(phone))
+    }
+
     @Test fun stoppedAppsHearNotificationsWithoutLsposedToo() = runTest {
         val wake = feature("push_wake")
         assertEquals("hook", StrategySelector.select(wake, Phone("coloros", RomRegion.CHINA, version = "V16.0.0"))?.id)

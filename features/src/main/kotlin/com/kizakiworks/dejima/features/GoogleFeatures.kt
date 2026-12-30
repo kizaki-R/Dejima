@@ -287,16 +287,19 @@ internal fun googleFeatures(): List<Feature> = listOf(
         },
         strategies = listOf(
             // Both carry the same risk, so the first one is used where LSPosed is there.
-            Way("hook", R.string.way_hook, setOf(Capability.HOOK_SYSTEM), Risk.MEDIUM, support = ::passkeySupport) {
-                listOf(Change(HookFlagCell(HookFlags.GOOGLE_PASSKEY), "1"))
+            Way("hook", R.string.way_hook, setOf(Capability.HOOK_SYSTEM, Capability.SHELL), Risk.MEDIUM, support = ::passkeySupport) {
+                listOf(Change(HookFlagCell(HookFlags.GOOGLE_PASSKEY), "1"), KEYS_TO_GOOGLE)
             },
             Way(
                 "helper", R.string.way_passkey_helper, setOf(Capability.SHELL), Risk.MEDIUM,
                 warningRes = R.string.google_passkey_helper_warning, support = ::passkeySupport,
-            ) { listOf(Change(PasskeyHelperCell, "1")) },
+            ) { listOf(Change(PasskeyHelperCell, "1"), KEYS_TO_GOOGLE) },
         ),
     ),
 )
+
+/** New passkeys are offered to this service first. Mainland HyperOS names only its own two, and its settings offer no other. */
+private val KEYS_TO_GOOGLE = Change(secure("credential_service_primary"), Google.PASSKEYS)
 
 /** The other brands show a window of their own as well, but only the one of HyperOS is known to fail. */
 private fun passkeySupport(ctx: FeatureContext) = when {

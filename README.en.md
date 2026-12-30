@@ -78,7 +78,7 @@ Some features require these apps:
 | Replace the built-in assistant | ✓ | ✓ | |
 | Disable the built-in assistant | △ except HyperOS | ✓ | |
 | Use Google text-to-speech | ✓ | ✓ | |
-| Fix passkey sign-in (mainland HyperOS) | ✓ | ✓ | Uses Google’s window |
+| Use Google passkeys (mainland HyperOS) | ✓ | ✓ | Signs in with Google’s window |
 | **System** | | | |
 | Start Shizuku automatically | ✕ | ✓ | |
 | Hide developer options | ✓ | ✓ | Affects the selected apps only |
