@@ -63,8 +63,8 @@
     <string name="google_tts_title">Use Google text-to-speech</string>
     <string name="google_tts_text">Sets Google as the engine that reads text aloud.</string>
     <string name="google_tts_missing">This requires Google\'s “Speech Recognition &amp; Synthesis” app, which is separate from the Google app and can be installed from the Play Store.</string>
-    <string name="google_passkey_title">Use Google passkeys</string>
-    <string name="google_passkey_text">On mainland HyperOS, the window for selecting a passkey closes immediately when signing in to some apps, and new passkeys are always saved in Xiaomi\'s password manager. This corrects sign-in and saves new passkeys to Google first.</string>
+    <string name="google_passkey_title">Use Google passwords and passkeys</string>
+    <string name="google_passkey_text">On mainland HyperOS, the window for selecting a passkey closes immediately when signing in to some apps, and new passkeys are always saved in Xiaomi\'s password manager. This corrects sign-in, saves new passkeys to Google first, and fills in the passwords saved with Google. Another password manager you have chosen is kept.</string>
     <string name="way_passkey_helper">Dejima helper service</string>
     <string name="google_passkey_helper_warning">Dejima registers as a passkey service and therefore receives the passkey requests of apps, but does not read or record them. If no passkey has been saved for an app, the app may report “cancelled” instead of “not found”.</string>
     <string name="google_passkey_fine">This phone does not use Xiaomi\'s faulty window to select passkeys, so this feature is not needed.</string>

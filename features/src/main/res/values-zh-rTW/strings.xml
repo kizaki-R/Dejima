@@ -63,8 +63,8 @@
     <string name="google_tts_title">使用 Google 語音輸出</string>
     <string name="google_tts_text">將 Google 設為朗讀文字的語音引擎。</string>
     <string name="google_tts_missing">需要 Google 的「語音辨識及合成」App。它與 Google App 不同，可從 Play 商店安裝。</string>
-    <string name="google_passkey_title">使用 Google 密碼金鑰</string>
-    <string name="google_passkey_text">在陸版 HyperOS 上，部分 App 登入時，選取密碼金鑰（Passkey）的視窗會立即關閉，新增的金鑰則一律存入小米的密碼管理。此功能可修正登入問題，並將新增的金鑰優先存入 Google。</string>
+    <string name="google_passkey_title">使用 Google 密碼與密碼金鑰</string>
+    <string name="google_passkey_text">在陸版 HyperOS 上，部分 App 登入時，選取密碼金鑰（Passkey）的視窗會立即關閉，新增的金鑰則一律存入小米的密碼管理。此功能可修正登入問題，將新增的金鑰優先存入 Google，並改由 Google 自動填入已儲存的密碼。若已選用其他密碼管理 App，則維持不變。</string>
     <string name="way_passkey_helper">Dejima 輔助服務</string>
     <string name="google_passkey_helper_warning">Dejima 會登記為密碼服務，因此也會收到 App 的密碼金鑰要求，但不會讀取內容或留下紀錄。若 App 尚未儲存金鑰，可能顯示「已取消」，而非「找不到金鑰」。</string>
     <string name="google_passkey_fine">這支手機選取密碼金鑰時不使用小米有問題的視窗，因此不需要此功能。</string>

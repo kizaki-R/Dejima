@@ -35,6 +35,9 @@ internal object ResultKeys {
 open class PrivilegedServiceImpl internal constructor(private val ownerUid: Int) : IPrivilegedService.Stub() {
     private val followers = ConcurrentHashMap<IBinder, java.lang.Process>()
 
+    /** @param merge the error output goes where the regular output goes */
+    internal open fun start(argv: Array<String>, merge: Boolean): java.lang.Process = ProcessBuilder(*argv).redirectErrorStream(merge).start()
+
     private fun checkCaller() {
         val caller = Binder.getCallingUid()
         if (caller != ownerUid && caller != Process.myUid()) throw SecurityException("caller $caller is not the owner")
@@ -57,7 +60,7 @@ open class PrivilegedServiceImpl internal constructor(private val ownerUid: Int)
 
     private fun run(argv: Array<String>, input: InputStream?, timeoutMs: Long): Bundle {
         val process = try {
-            ProcessBuilder(*argv).start()
+            start(argv, merge = false)
         } catch (e: java.io.IOException) {
             return bundle(127, "", e.message.orEmpty())
         }
@@ -86,7 +89,7 @@ open class PrivilegedServiceImpl internal constructor(private val ownerUid: Int)
     override fun follow(argv: Array<String>, callback: ILineCallback) {
         checkCaller()
         val key = callback.asBinder()
-        val process = ProcessBuilder(*argv).redirectErrorStream(true).start()
+        val process = start(argv, merge = true)
         followers.put(key, process)?.destroy()
         // Without this the log reader would outlive a crashed app.
         runCatching { key.linkToDeath({ followers.remove(key)?.destroy() }, 0) }

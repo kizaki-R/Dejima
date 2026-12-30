@@ -338,6 +338,19 @@ class FeatureCatalogTest {
         for (way in feature("google_passkey").strategies) assertTrue(Change(secure("credential_service_primary"), Google.PASSKEYS) in way.changes(phone))
     }
 
+    @Test fun savedPasswordsComeFromGoogleUnlessTheUserChoseAnotherManager() = runTest {
+        val cell = secure("autofill_service")
+        suspend fun change(now: String?) = feature("google_passkey").strategies.map { way ->
+            way.changes(Phone("hyperos", RomRegion.CHINA, sdk = 37, values = mapOf(cell to now))).single { it.cell == cell }.target
+        }.distinct().single()
+        assertEquals(Google.AUTOFILL, change("com.miui.passwords/.newautofill.MiuiAutofillService"))
+        assertEquals(Google.AUTOFILL, change(Google.AUTOFILL))
+        val short = "com.google.android.gms/.autofill.service.AutofillService"
+        assertEquals(short, change(short))
+        assertEquals("com.x8bit.bitwarden/.Autofill", change("com.x8bit.bitwarden/.Autofill"))
+        assertNull(change(null))
+    }
+
     @Test fun stoppedAppsHearNotificationsWithoutLsposedToo() = runTest {
         val wake = feature("push_wake")
         assertEquals("hook", StrategySelector.select(wake, Phone("coloros", RomRegion.CHINA, version = "V16.0.0"))?.id)

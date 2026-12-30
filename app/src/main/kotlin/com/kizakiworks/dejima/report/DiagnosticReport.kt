@@ -97,6 +97,12 @@ class DiagnosticReport @Inject constructor(
                 SPACES.forEach { facts("settings", "--user", "0", "list", it, pick = SystemFacts::pressSettings) }
                 appendLine()
             }
+            if (shizuku.withoutService) {
+                appendLine("[process that Shizuku starts for Dejima]")
+                appendLine("comes up now: ${shizuku.serviceStarts()}")
+                facts("logcat", "-d", "-t", "3000", "-v", "brief", label = "") { SystemFacts.serviceStart(it, context.packageName) }
+                appendLine()
+            }
             appendLine("[notification connection]")
             appendLine(push.read() ?: "no answer")
             appendLine()

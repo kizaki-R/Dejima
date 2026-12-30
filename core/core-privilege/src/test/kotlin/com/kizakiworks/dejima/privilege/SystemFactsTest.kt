@@ -101,4 +101,15 @@ class SystemFactsTest {
         """
         assertEquals(listOf("/dev/input/event4 1599 x 2399"), SystemFacts.touchscreens(text))
     }
+
+    @Test fun onlyTheStartOfOurOwnProcessIsReported() {
+        val log = """
+            E/ShizukuServiceStarter( 4321): unable to start service com.kizakiworks.dejima/com.kizakiworks.dejima.privilege.ShizukuUserService
+            E/ShizukuServiceStarter( 4321): java.lang.NullPointerException
+            E/ShizukuServiceStarter( 8765): unable to start service com.example.other/.Service
+            W/ActivityManager( 1500): Unable to launch app moe.shizuku.privileged.api for provider
+            I/Chat    ( 2222): hello
+        """.trimIndent()
+        assertEquals(listOf("4321", "4321", "1500"), SystemFacts.serviceStart(log, "com.kizakiworks.dejima").map { Regex("""\d{4}""").find(it)!!.value })
+    }
 }

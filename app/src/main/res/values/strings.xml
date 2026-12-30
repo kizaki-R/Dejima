@@ -135,6 +135,7 @@
     <string name="applied_done">Done</string>
     <string name="applied_partly">Partly done</string>
     <string name="applied_failed">Not possible</string>
+    <string name="applied_no_background">The background process of Dejima could not be started. Features that depend on it are unavailable for now. You can report this under “Report a problem” in Settings.</string>
     <string name="applied_reboot">Restart the phone to finish. If root access does not survive a full restart, use the soft restart of your root tool.</string>
     <string name="applied_unverified">The system accepted some of the steps, but the result could not be verified.</string>
     <string name="hint_hyperos">With Shizuku, HyperOS also requires \u201cUSB debugging (Security settings)\u201d to be enabled in the developer options.</string>

@@ -19,6 +19,8 @@ object SystemFacts {
     private val PRESS_KEY = Regex("""(?i)jovi|copilot|upslide|gesture|nav(igation)?_?(bar|mode)|long_?press|power_?(key|button|wake)|assistant""")
     private val VALUE = Regex("""-?[a-z0-9_.]{0,16}|(?=.{1,48}$)[a-z]+(_[a-z0-9]+)+|com\.(vivo|bbk|iqoo)\.[\w./]{1,80}""")
     private val WINDOW = Regex("""(?m)^\s*Window #\d+ """)
+    private const val STARTER = "ShizukuServiceStarter"
+    private val LOG_PID = Regex("""^./.*?\(\s*(\d+)\):""")
     private val WINDOW_TYPE = Regex("""\bty=(\w+)""")
     private val GOOGLE_APP = Regex("""\bpackage=com\.google\.android\.googlequicksearchbox\s""")
 
@@ -69,5 +71,19 @@ object SystemFacts {
     fun hasPanel(text: String, pkg: String): Boolean {
         val owner = Regex("""\bpackage=${Regex.escape(pkg)}(?!\S)""")
         return text.split(WINDOW).drop(1).any { "isVisible=true" in it && "ty=BASE_APPLICATION" !in it && owner.containsMatchIn(it) }
+    }
+
+    /**
+     * Why the process that Shizuku starts for this app does not come up: what the process says itself, and what the phone
+     * says about the Shizuku app, which has to be running to hand the process over.
+     *
+     * @param log what "logcat -v brief" prints
+     */
+    fun serviceStart(log: String, pkg: String): List<String> {
+        val lines = log.lines().map { it.trim() }
+        val ours = lines.filter { STARTER in it && pkg in it }.mapNotNull { LOG_PID.find(it)?.groupValues?.get(1) }.toSet()
+        return lines.filter { line ->
+            if (STARTER in line) LOG_PID.find(line)?.groupValues?.get(1) in ours else ShizukuConnection.MANAGER_PACKAGE in line
+        }.takeLast(60)
     }
 }

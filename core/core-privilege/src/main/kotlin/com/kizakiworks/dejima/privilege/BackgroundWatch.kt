@@ -107,7 +107,7 @@ class BackgroundWatch @Inject constructor(
                 answer.first
             } else {
                 finishAsApp()
-                "the background part did not start"
+                NOT_STARTED
             }
         }
     }
@@ -146,4 +146,6 @@ class BackgroundWatch @Inject constructor(
         if (done.all { it }) flags.finishedWatch = file.lastModified()
         return changed
     }
+
+    companion object { const val NOT_STARTED = "the background part did not start" }
 }

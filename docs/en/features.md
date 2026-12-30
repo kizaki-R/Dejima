@@ -43,7 +43,7 @@ Where Shizuku and root use the same method, a confirmed result in one of the two
 | [Replace the built-in assistant](#replace-the-built-in-assistant) | ✓ | ✓ | — | Background feature¹ |
 | [Disable the built-in assistant](#disable-the-built-in-assistant) | Except HyperOS | ✓ | — | Stays in effect |
 | [Use Google text-to-speech](#use-google-text-to-speech) | ✓ | ✓ | — | Stays in effect |
-| [Use Google passkeys](#use-google-passkeys) | ✓ | ✓ | ✓ | Stays in effect³ |
+| [Use Google passwords and passkeys](#use-google-passwords-and-passkeys) | ✓ | ✓ | ✓ | Stays in effect³ |
 | [Start Shizuku automatically](#start-shizuku-automatically) | ✕ | ✓ | — | Stays in effect |
 | [Hide developer options](#hide-developer-options-and-accessibility-services) | ✓ | ✓ | ✓ | Background feature¹ |
 | [Hide accessibility services](#hide-developer-options-and-accessibility-services) | ✓ | ✓ | ✓ | Background feature¹ |
@@ -216,9 +216,9 @@ Google, Gemini, ChatGPT, Claude, Copilot and Perplexity are available.
 
 Uses the standard Android setting on all systems and requires Google’s Speech Recognition & Synthesis app. Confirmed with Shizuku on MagicOS, HyperOS and ColorOS.
 
-### Use Google passkeys
+### Use Google passwords and passkeys
 
-Required only on mainland HyperOS. Once applied, the window for selecting a passkey no longer closes immediately when signing in, and new passkeys are saved to Google Password Manager first. Xiaomi’s password manager stays enabled, and the data in it is not affected.
+Required only on mainland HyperOS. Once applied, the window for selecting a passkey no longer closes immediately when signing in, and new passkeys are saved to Google Password Manager first. Passwords saved with Google are filled in as well, unless you have chosen another password manager. Xiaomi’s password manager stays enabled, and the data in it is not affected.
 
 | | Shizuku or root | LSPosed |
 |---|---|---|

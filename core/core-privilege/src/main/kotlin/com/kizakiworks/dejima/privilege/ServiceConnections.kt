@@ -10,6 +10,7 @@ import android.content.ServiceConnection
 import android.content.pm.PackageManager
 import android.os.IBinder
 import android.os.IInterface
+import android.os.SystemClock
 import com.kizakiworks.dejima.api.ShizukuState
 import com.topjohnwu.superuser.Shell
 import com.topjohnwu.superuser.ipc.RootService
@@ -27,8 +28,11 @@ import javax.inject.Inject
 import javax.inject.Singleton
 
 /** Holds one bound service and hands it out once it is ready. */
-abstract class BoundService<T : IInterface>(private val cast: (IBinder) -> T) {
+abstract class BoundService<T : IInterface>(private val cast: (IBinder) -> T, private val pauseMs: Long = 0) {
     private val state = MutableStateFlow<T?>(null)
+
+    /** When the last wait came to nothing. Dozens of commands run in a check-up, and each would wait as long again. */
+    @Volatile private var failedAt: Long? = null
 
     protected val connection = object : ServiceConnection {
         override fun onServiceConnected(name: ComponentName, binder: IBinder) {
@@ -46,11 +50,15 @@ abstract class BoundService<T : IInterface>(private val cast: (IBinder) -> T) {
         state.value = null
     }
 
-    suspend fun get(timeoutMs: Long = 8_000): T? {
-        state.value?.let { if (it.asBinder().pingBinder()) return it else markLost() }
+    protected fun current(): T? = state.value?.let { if (it.asBinder().pingBinder()) it else null.also { markLost() } }
+
+    open suspend fun get(timeoutMs: Long = 8_000): T? {
+        current()?.let { return it }
+        failedAt?.let { if (SystemClock.elapsedRealtime() - it < pauseMs) return null }
         return withContext(Dispatchers.Main) {
             if (runCatching { bind() }.isFailure) return@withContext null
             withTimeoutOrNull(timeoutMs) { state.filterNotNull().first() }
+                .also { failedAt = if (it == null) SystemClock.elapsedRealtime() else null }
         }
     }
 }
@@ -68,6 +76,12 @@ class ShizukuConnection @Inject constructor(@param:ApplicationContext private va
     val limited: Boolean get() = _state.value == ShizukuState.READY && serverUid != 0 &&
         runCatching { Shizuku.checkRemotePermission("android.permission.GRANT_RUNTIME_PERMISSIONS") != PackageManager.PERMISSION_GRANTED }.getOrDefault(false)
 
+    private val direct = ShizukuDirect(context.applicationInfo.uid)
+
+    /** The process of Dejima did not come up, although Shizuku runs and lets Dejima in. */
+    @Volatile var withoutService = false
+        private set
+
     private val args by lazy {
         Shizuku.UserServiceArgs(ComponentName(context.packageName, ShizukuUserService::class.java.name))
             .daemon(false)
@@ -76,8 +90,12 @@ class ShizukuConnection @Inject constructor(@param:ApplicationContext private va
     }
 
     init {
-        Shizuku.addBinderReceivedListenerSticky { refresh() }
+        Shizuku.addBinderReceivedListenerSticky {
+            withoutService = false
+            refresh()
+        }
         Shizuku.addBinderDeadListener {
+            withoutService = false
             markLost()
             refresh()
         }
@@ -105,6 +123,18 @@ class ShizukuConnection @Inject constructor(@param:ApplicationContext private va
         if (_state.value == ShizukuState.NOT_GRANTED) runCatching { Shizuku.requestPermission(REQUEST_CODE) }
     }
 
+    /** Waits once. From then on Shizuku itself does the work, unless the process turns up after all. */
+    override suspend fun get(timeoutMs: Long): IPrivilegedService? {
+        current()?.let { return it }
+        if (!withoutService) super.get(timeoutMs.coerceAtMost(START_MS))?.let { return it }
+        if (_state.value != ShizukuState.READY) return null
+        withoutService = true
+        return direct
+    }
+
+    /** Asks once more, so that a report finds the reason in the log of the phone. */
+    suspend fun serviceStarts(): Boolean = (super.get(START_MS) != null).also { if (it) withoutService = false }
+
     override fun bind() {
         check(_state.value == ShizukuState.READY) { "Shizuku is not ready" }
         Shizuku.bindUserService(args, connection)
@@ -118,6 +148,9 @@ class ShizukuConnection @Inject constructor(@param:ApplicationContext private va
         const val MANAGER_PACKAGE = "moe.shizuku.privileged.api"
         private const val REQUEST_CODE = 4210
 
+        /** Usually takes less than a second. */
+        private const val START_MS = 5_000L
+
         /** Increase whenever the AIDL or its implementation changes, otherwise an old process keeps running. */
         private const val SERVICE_VERSION = 1
     }
@@ -125,7 +158,7 @@ class ShizukuConnection @Inject constructor(@param:ApplicationContext private va
 
 @Singleton
 class RootConnection @Inject constructor(@param:ApplicationContext private val context: Context) :
-    BoundService<IPrivilegedService>(IPrivilegedService.Stub::asInterface) {
+    BoundService<IPrivilegedService>(IPrivilegedService.Stub::asInterface, pauseMs = 60_000) {
     private var bound = false
 
     /** Shows the root manager's prompt when the user has not decided yet, so only call it in root mode. */

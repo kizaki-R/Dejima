@@ -63,8 +63,8 @@
     <string name="google_tts_title">使用 Google 语音输出</string>
     <string name="google_tts_text">将 Google 设为朗读文字的语音引擎。</string>
     <string name="google_tts_missing">需要 Google 的“语音识别与合成”App。它与 Google App 不同，可从 Play 商店安装。</string>
-    <string name="google_passkey_title">使用 Google 通行密钥</string>
-    <string name="google_passkey_text">在国行 HyperOS 上，部分 App 登录时，选择通行密钥（Passkey）的窗口会立即关闭，新增的密钥则一律存入小米的密码管理。此功能可修复登录问题，并将新增的密钥优先存入 Google。</string>
+    <string name="google_passkey_title">使用 Google 密码与通行密钥</string>
+    <string name="google_passkey_text">在国行 HyperOS 上，部分 App 登录时，选择通行密钥（Passkey）的窗口会立即关闭，新增的密钥则一律存入小米的密码管理。此功能可修复登录问题，将新增的密钥优先存入 Google，并改由 Google 自动填充已保存的密码。若已选用其他密码管理 App，则保持不变。</string>
     <string name="way_passkey_helper">Dejima 辅助服务</string>
     <string name="google_passkey_helper_warning">Dejima 会登记为密码服务，因此也会收到 App 的通行密钥请求，但不会读取内容或留下记录。若 App 尚未保存密钥，可能显示“已取消”，而非“找不到密钥”。</string>
     <string name="google_passkey_fine">这部手机选择通行密钥时不使用小米有问题的窗口，因此不需要此功能。</string>

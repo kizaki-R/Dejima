@@ -42,17 +42,20 @@ import com.kizakiworks.dejima.privilege.FeatureState
 import com.kizakiworks.dejima.privilege.Plan
 import com.kizakiworks.dejima.privilege.PlannedStep
 import com.kizakiworks.dejima.rootmodule.ModuleLayout
+import com.kizakiworks.dejima.privilege.BackgroundWatch
+import com.kizakiworks.dejima.safety.ApplyReport
 import com.kizakiworks.dejima.safety.StepOutcome
 
 /** The panel that belongs to what is on top. Null for the app list, which takes the whole screen. */
 @Composable
 internal fun sheetOf(model: MainViewModel, overlay: Overlay): SheetUi? {
     val busy by model.busy.collectAsStateWithLifecycle()
-    val shut = { if (!busy) model.close() }
-    val cancel = Act(stringResource(R.string.action_cancel), !busy, shut)
+    val changing by model.changing.collectAsStateWithLifecycle()
+    val shut = { if (!changing) model.close() }
+    val cancel = Act(stringResource(R.string.action_cancel), !changing, shut)
     return when (overlay) {
         is Overlay.Picker -> null
-        is Overlay.Detail -> detailSheet(model, overlay.feature, busy, shut)
+        is Overlay.Detail -> detailSheet(model, overlay.feature, busy, changing, shut)
         is Overlay.More -> topicText(model, overlay.topic).let { text ->
             SheetUi(overlay, text.title, model::close, text.news, text.tone, text.icon) { TopicBody(model, overlay.topic) }
         }
@@ -80,7 +83,7 @@ internal fun sheetOf(model: MainViewModel, overlay: Overlay): SheetUi? {
                 overlay.results.forEach { (plan, report) ->
                     SmallTitle(stringResource(model.runtime.feature(plan.featureId).titleRes))
                     BodyText(stringResource(if (report.isSuccess) R.string.applied_done else R.string.applied_partly))
-                    report.failed.forEach { step -> CodeText(listOfNotNull(step.change.cell.id, step.detail).joinToString("\n")) }
+                    FailedSteps(report)
                 }
             }
         }
@@ -137,7 +140,7 @@ private fun message(model: MainViewModel, key: Any, title: Int, tone: Tone, body
     SheetUi(key, stringResource(title), model::close, tone = tone, confirm = Act(stringResource(R.string.action_close), run = model::close), body = body)
 
 @Composable
-private fun detailSheet(model: MainViewModel, feature: Feature, busy: Boolean, shut: () -> Unit): SheetUi {
+private fun detailSheet(model: MainViewModel, feature: Feature, busy: Boolean, changing: Boolean, shut: () -> Unit): SheetUi {
     val states by model.runtime.states.collectAsStateWithLifecycle()
     val choices by model.choices.state.collectAsStateWithLifecycle()
     val mode by model.mode.collectAsStateWithLifecycle()
@@ -150,7 +153,7 @@ private fun detailSheet(model: MainViewModel, feature: Feature, busy: Boolean, s
     return SheetUi(
         // The number of apps is on the button below.
         feature.id, stringResource(feature.titleRes), shut, statusOf(feature, state, 0, mode, busy), placeOf(feature, state).tone, feature.id,
-        cancel = Act(stringResource(if (canApply(state)) R.string.action_cancel else R.string.action_close), !busy, shut),
+        cancel = Act(stringResource(if (canApply(state)) R.string.action_cancel else R.string.action_close), !changing, shut),
         confirm = when {
             app != null -> Act(stringResource(R.string.action_get_app)) { context.openPlayStore(app) }
             canApply(state) -> Act(stringResource(if (state.applied) R.string.action_apply_again else R.string.action_apply), !busy && ready?.hasWork == true) { ready?.let(apply) }
@@ -189,6 +192,12 @@ private fun applier(model: MainViewModel): (Plan) -> Unit {
             model.apply(plan)
         }
     }
+}
+
+@Composable
+private fun FailedSteps(report: ApplyReport) {
+    if (report.failed.any { it.detail == BackgroundWatch.NOT_STARTED }) BodyText(stringResource(R.string.applied_no_background))
+    report.failed.forEach { step -> CodeText(listOfNotNull(step.change.cell.id, step.detail).joinToString("\n")) }
 }
 
 @Composable
@@ -299,7 +308,7 @@ private fun AppliedBody(model: MainViewModel, o: Overlay.Applied) {
     val report = o.report
     if (report.isSuccess && o.plan.strategy.needsReboot) BodyText(stringResource(R.string.applied_reboot))
     if (report.steps.any { it.outcome == StepOutcome.UNVERIFIED }) BodyText(stringResource(R.string.applied_unverified))
-    report.failed.forEach { step -> CodeText(listOfNotNull(step.change.cell.id, step.detail).joinToString("\n")) }
+    FailedSteps(report)
     if (report.failed.isNotEmpty()) {
         brandHint(model)?.let { Notice(it) }
     }

@@ -163,6 +163,9 @@ class MainViewModel @Inject constructor(
     val overlay: StateFlow<Overlay?> = _overlay.asStateFlow()
     private val _busy = MutableStateFlow(false)
     val busy: StateFlow<Boolean> = _busy.asStateFlow()
+    private val _changing = MutableStateFlow(false)
+    val changing: StateFlow<Boolean> = _changing.asStateFlow()
+    private var changes = 0
     private val _phoneFacts = MutableStateFlow<List<PhoneFact>>(emptyList())
     val phoneFacts: StateFlow<List<PhoneFact>> = _phoneFacts.asStateFlow()
     private val _style = MutableStateFlow(UiStyle.of(ui.getString("style", null)))
@@ -331,7 +334,7 @@ class MainViewModel @Inject constructor(
         if ((_overlay.value as? Overlay.Detail)?.feature == feature) _plan.value = plan
     }
 
-    fun apply(plan: Plan) = work {
+    fun apply(plan: Plan) = change {
         val report = runtime.apply(plan)
         // A plain success shows on the page itself.
         if (report.isSuccess && !plan.strategy.needsReboot && report.steps.none { it.outcome == StepOutcome.UNVERIFIED }) {
@@ -368,26 +371,26 @@ class MainViewModel @Inject constructor(
         _overlay.value = if (plans.isEmpty()) Overlay.Message(R.string.nothing_to_do, null) else Overlay.FixPreview(plans)
     }
 
-    fun applyAll(plans: List<Plan>) = work {
+    fun applyAll(plans: List<Plan>) = change {
         _overlay.value = Overlay.Fixed(plans.map { it to runtime.apply(it) })
         refreshAround(plans.map { it.featureId }.toSet())
     }
 
-    fun undo(id: String) = work {
+    fun undo(id: String) = change {
         show(runtime.rollback(id))
         refreshAround(setOf(id))
     }
 
-    fun undoAll() = work { show(runtime.rollbackAll()) }
+    fun undoAll() = change { show(runtime.rollbackAll()) }
 
     /** Overwrite what the user changed after Dejima did. */
-    fun undoAnyway(ids: Set<String>) = work {
+    fun undoAnyway(ids: Set<String>) = change {
         show(RestoreReport(ids.flatMap { runtime.rollback(it, force = true).steps }))
         refreshAround(ids)
     }
 
     /** Keep the values the user set by hand and stop tracking them. */
-    fun keepMine(ids: Set<String>) = work {
+    fun keepMine(ids: Set<String>) = change {
         ids.forEach {
             runtime.engine.forget(it)
             runtime.refresh(it)
@@ -451,21 +454,21 @@ class MainViewModel @Inject constructor(
         runCatching { context.packageManager.getPermissionInfo(it, 0) }.isSuccess && context.checkSelfPermission(it) != PackageManager.PERMISSION_GRANTED
     }
 
-    fun installModule() = work {
+    fun installModule() = change {
         val error = rootModule.install()
         _overlay.value = Overlay.Message(if (error == null) R.string.module_installed else R.string.module_failed, error)
         refresh()
     }
 
     /** The hooks stay paused until their configuration changes, and saving it again counts as a change. */
-    fun retryHooks() = work {
+    fun retryHooks() = change {
         val error = withContext(Dispatchers.IO) { hooks.update { it } }
         _overlay.value = Overlay.Message(if (error == null) R.string.applied_reboot else R.string.hook_retry_failed, error)
         refresh()
     }
 
     /** Lets originals be restored after a restart even while Shizuku is still down. */
-    fun keepSettingsPermission() = work {
+    fun keepSettingsPermission() = change {
         val result = executor.exec(Command("pm", "grant", context.packageName, Manifest.permission.WRITE_SECURE_SETTINGS))
         environment.refresh()
         if (Capability.SECURE_SETTINGS !in environment.status.value.capabilities) {
@@ -474,7 +477,7 @@ class MainViewModel @Inject constructor(
         refresh()
     }
 
-    fun installApk(uri: Uri, allowDowngrade: Boolean, asPlayStore: Boolean) = work {
+    fun installApk(uri: Uri, allowDowngrade: Boolean, asPlayStore: Boolean) = change {
         close()
         val error = installer.install(uri, allowDowngrade, asPlayStore)
         _overlay.value = when {
@@ -504,7 +507,7 @@ class MainViewModel @Inject constructor(
         }
     }
 
-    fun installUpdate(release: Release) = work {
+    fun installUpdate(release: Release) = change {
         when (val result = updater.install(release)) {
             UpdateResult.Installed, UpdateResult.Asking -> close()
             is UpdateResult.Failed -> _overlay.value = Overlay.Message(R.string.update_failed, result.reason)
@@ -685,6 +688,16 @@ class MainViewModel @Inject constructor(
     private fun working(change: Int) {
         running += change
         _busy.value = running > 0
+    }
+
+    /** Its panel stays until it is known how it went. Merely looking at something never keeps a panel open. */
+    private fun change(block: suspend () -> Unit) = work {
+        _changing.value = ++changes > 0
+        try {
+            block()
+        } finally {
+            _changing.value = --changes > 0
+        }
     }
 
     private fun work(block: suspend () -> Unit) {

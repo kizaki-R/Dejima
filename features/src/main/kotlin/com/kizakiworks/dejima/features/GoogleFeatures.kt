@@ -291,18 +291,28 @@ internal fun googleFeatures(): List<Feature> = listOf(
         strategies = listOf(
             // Both carry the same risk, so the first one is used where LSPosed is there.
             Way("hook", R.string.way_hook, setOf(Capability.HOOK_SYSTEM, Capability.SHELL), Risk.MEDIUM, support = ::passkeySupport) {
-                listOf(Change(HookFlagCell(HookFlags.GOOGLE_PASSKEY), "1"), KEYS_TO_GOOGLE)
+                listOf(Change(HookFlagCell(HookFlags.GOOGLE_PASSKEY), "1"), KEYS_TO_GOOGLE) + passwords(it)
             },
             Way(
                 "helper", R.string.way_passkey_helper, setOf(Capability.SHELL), Risk.MEDIUM,
                 warningRes = R.string.google_passkey_helper_warning, support = ::passkeySupport,
-            ) { listOf(Change(PasskeyHelperCell, "1"), KEYS_TO_GOOGLE) },
+            ) { listOf(Change(PasskeyHelperCell, "1"), KEYS_TO_GOOGLE) + passwords(it) },
         ),
     ),
 )
 
 /** New passkeys are offered to this service first. Mainland HyperOS names only its own two, and its settings offer no other. */
 private val KEYS_TO_GOOGLE = Change(secure("credential_service_primary"), Google.PASSKEYS)
+
+/** Only takes the place of Xiaomi's own service. Another password manager, or none at all, is what the user chose. */
+private suspend fun passwords(ctx: FeatureContext): List<Change> {
+    val cell = secure("autofill_service")
+    if (!ctx.hasService(Google.AUTOFILL)) return emptyList()
+    val now = ctx.read(cell) as? CellRead.Known ?: return listOf(Change(cell, Google.AUTOFILL))
+    // It stays on the list with the value it has. Without it, what was applied here would count as no longer asked for.
+    val foreign = now.value?.substringBefore('/') !in setOf("com.miui.passwords", "com.miui.contentcatcher")
+    return listOf(Change(cell, if (foreign) now.value else Google.AUTOFILL))
+}
 
 /** The other brands show a window of their own as well, but only the one of HyperOS is known to fail. */
 private fun passkeySupport(ctx: FeatureContext) = when {

@@ -35,7 +35,9 @@ class PackageGuard @Inject constructor(
 
     fun hasService(component: String): Boolean {
         val name = ComponentName.unflattenFromString(component) ?: return false
-        return runCatching { pm.getServiceInfo(name, 0).isEnabled && pm.getApplicationInfo(name.packageName, 0).enabled }
+        // Android does not return a service that is off. What it returns still says how the app was built: Google Play
+        // services ships its autofill service switched off and turns it on later, and isEnabled would stay false.
+        return runCatching { pm.getServiceInfo(name, 0) != null && pm.getApplicationInfo(name.packageName, 0).enabled }
             .getOrDefault(false)
     }
 

@@ -113,5 +113,6 @@ internal object Google {
     )
     const val KEYBOARD = "com.google.android.inputmethod.latin/com.android.inputmethod.latin.LatinIME"
     const val PASSKEYS = "$GMS/com.google.android.gms.auth.api.credentials.credman.service.PasswordAndPasskeyService"
+    const val AUTOFILL = "$GMS/com.google.android.gms.autofill.service.AutofillService"
     const val CN_MARKER = "cn.google.services"
 }
