@@ -552,7 +552,7 @@ class MainViewModel @Inject constructor(
      */
     fun mailReport(from: Context) = work {
         val text = fullReport()?.takeIf { feedback.outcome != null } ?: return@work
-        if (start(from, letter(attachment(text), R.string.mail_file).setPackage(GMAIL))) return@work
+        if (start(from, letter(attachment(text), attached = true).setPackage(GMAIL))) return@work
         val apps = withContext(Dispatchers.IO) { mailApps() }
         // Also for a single app: once it is open, Android allows nothing more than a plain toast.
         _overlay.value = if (apps.isEmpty()) Overlay.Message(R.string.mail_none, null) else Overlay.MailApps(apps)
@@ -571,7 +571,7 @@ class MainViewModel @Inject constructor(
             exported?.takeIf { it.first == name + text && stillThere(it.second) } ?: download(name, text)?.let { name + text to it }
         }
         exported = saved
-        val intent = letter(Intent(Intent.ACTION_SENDTO, "mailto:$REPORT_ADDRESS?subject=${Uri.encode(subject())}&body=${Uri.encode(body(R.string.mail_file_missing))}".toUri()), R.string.mail_file_missing)
+        val intent = letter(Intent(Intent.ACTION_SENDTO, "mailto:$REPORT_ADDRESS?subject=${Uri.encode(subject())}&body=${Uri.encode(body())}".toUri()))
         if (start(from, intent.setPackage(app.pkg))) {
             Toast.makeText(context, if (saved != null) R.string.mail_attach else R.string.mail_attach_unsaved, Toast.LENGTH_LONG).show()
         } else {
@@ -581,12 +581,12 @@ class MainViewModel @Inject constructor(
 
     private fun start(from: Context, intent: Intent) = runCatching { from.startActivity(intent) }.isSuccess
 
-    private fun letter(intent: Intent, file: Int) = intent.putExtra(Intent.EXTRA_EMAIL, arrayOf(REPORT_ADDRESS)).putExtra(Intent.EXTRA_SUBJECT, subject()).putExtra(Intent.EXTRA_TEXT, body(file))
+    private fun letter(intent: Intent, attached: Boolean = false) = intent.putExtra(Intent.EXTRA_EMAIL, arrayOf(REPORT_ADDRESS)).putExtra(Intent.EXTRA_SUBJECT, subject()).putExtra(Intent.EXTRA_TEXT, body(attached))
 
     private fun subject() = ReportNames.subject(BuildConfig.VERSION_NAME, context.getString(checkNotNull(feedback.outcome).label), devices.info)
 
-    /** @param file the line about the attachment, which must not claim one that is not there */
-    private fun body(file: Int): String {
+    /** @param attached the file is named only when it is really there */
+    private fun body(attached: Boolean = false): String {
         // The titles carry marks for the line breaks on screen.
         val names = runtime.features.filter { it.id in feedback.troubled }.map { context.getString(it.titleRes).replace("\u2060", "") }
         val device = devices.info
@@ -600,7 +600,7 @@ class MainViewModel @Inject constructor(
             names.takeIf { it.isNotEmpty() }?.let { list -> context.getString(R.string.mail_features) + list.joinToString("") { "\n・$it" } },
             feedback.note.trim().takeIf { it.isNotEmpty() }?.let { context.getString(R.string.mail_note) + "\n" + it },
             context.getString(R.string.mail_phone, device.marketName?.let { "$it (${device.model})" } ?: device.model, "${device.systemLabel} / Android ${Build.VERSION.RELEASE}", access),
-            context.getString(file, reportName()),
+            if (attached) context.getString(R.string.mail_file, reportName()) else null,
         ).joinToString("\n\n", postfix = "\n")
     }
 

@@ -54,7 +54,9 @@ class DiagnosticReport @Inject constructor(
         val device = devices.info
         // What this report asks for itself would push older commands out of the list.
         val commands = commandLines()
-        val apps = versions()
+        // Nobody has tried this system yet, so its report has to tell more about it.
+        val untested = device.romId == "originos"
+        val apps = versions(if (untested) PUBLIC + VIVO else PUBLIC)
         val text = buildString {
             appendLine("Dejima ${BuildConfig.VERSION_NAME} (${BuildConfig.VERSION_CODE}) ${BuildConfig.BUILD_TYPE}")
             appendLine("made ${OffsetDateTime.now().truncatedTo(ChronoUnit.SECONDS)}, phone started ${SystemClock.elapsedRealtime() / 60_000} minutes ago")
@@ -87,6 +89,11 @@ class DiagnosticReport @Inject constructor(
             facts("dumpsys", "voiceinteraction") { listOf(SystemFacts.assistant(it)) }
             SETTINGS.forEach { (space, key) -> setting(space, key) }
             appendLine()
+            if (untested) {
+                appendLine("[settings for long presses and gestures]")
+                SPACES.forEach { facts("settings", "--user", "0", "list", it, pick = SystemFacts::pressSettings) }
+                appendLine()
+            }
             appendLine("[notification connection]")
             appendLine(push.read() ?: "no answer")
             appendLine()
@@ -133,8 +140,8 @@ class DiagnosticReport @Inject constructor(
         picked.ifEmpty { listOf("nothing recognized") }.forEach { appendLine(if (label.isEmpty()) it else "$label: $it") }
     }
 
-    /** The Google apps and Shizuku. Which of them are there decides what can work at all. */
-    private fun versions(): Map<String, String> = PUBLIC.associateWith { pkg ->
+    /** The Google apps, Shizuku and the assistant of the brand. Which of them are there decides what can work at all. */
+    private fun versions(packages: Set<String>): Map<String, String> = packages.associateWith { pkg ->
         runCatching {
             val info = context.packageManager.getPackageInfo(pkg, 0)
             val flags = info.applicationInfo?.flags ?: 0
@@ -182,7 +189,7 @@ class DiagnosticReport @Inject constructor(
                 else -> null
             }
         }
-        return installed.toSet() + changed + choices.state.value.selections.values.flatten() - PUBLIC
+        return installed.toSet() + changed + choices.state.value.selections.values.flatten() - PUBLIC - VIVO
     }
 
     /** Values the user had set, such as a private DNS name. Short words like "off" say nothing about anyone. */
@@ -204,6 +211,9 @@ class DiagnosticReport @Inject constructor(
             BuildConfig.APPLICATION_ID, ShizukuConnection.MANAGER_PACKAGE, "com.google.android.gms", "com.google.android.gsf", "com.android.vending",
             GOOGLE_APP, "com.google.android.apps.bard", "com.google.android.tts", OplusPowerKey.ASSISTANT,
         )
+        /** The assistants, and the part that handles gestures. */
+        val VIVO = setOf("com.vivo.ai.copilot", "com.vivo.base.agent", "com.vivo.agent", "com.vivo.assistant", "com.vivo.upslide")
+        val SPACES = listOf("system", "secure", "global")
         val SETTINGS = listOf(
             "secure" to "voice_interaction_service", "secure" to "assistant", "secure" to "assist_structure_enabled", "secure" to "assist_screenshot_enabled",
             "secure" to "navigation_mode", "secure" to "assist_long_press_home_enabled", "global" to "hide_gesture_line", "global" to "power_button_long_press",

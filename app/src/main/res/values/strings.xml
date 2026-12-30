@@ -205,7 +205,6 @@
     <string name="mail_phone">Phone: %1$s\nSystem: %2$s\nMode: %3$s</string>
     <string name="mail_file">Attachment: %1$s</string>
     <string name="mail_attach_first">The report will be saved to the Downloads folder. Attach this file yourself before you send the email.</string>
-    <string name="mail_file_missing">※ Please remember to attach %1$s from the Downloads folder.</string>
     <string name="backup_title">Backup</string>
     <string name="backup_text">Saves the selected apps and options. After loading a file, each feature still has to be applied individually.</string>
     <string name="backup_loaded">Loaded. Apply the features you need.</string>

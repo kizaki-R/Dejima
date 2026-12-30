@@ -12,6 +12,9 @@ object SystemFacts {
     private val VIEWPORT = Regex("""Viewport INTERNAL: .*""")
     private val VIEWPORT_PART = Regex("""\b(displayId|orientation|logicalFrame|physicalFrame|deviceSize|isActive)=(\[[^]]*]|[^,\s]+)""")
     private val ASSISTANT = Regex("""\b(mBound|mShown|mService|mSession)=(\S+)""")
+    private val KEY = Regex("""[A-Za-z][A-Za-z_]*(\d{1,3}(?!\d)[A-Za-z_]*)*""")
+    private val PRESS_KEY = Regex("""(?i)jovi|copilot|upslide|gesture|nav(igation)?_?(bar|mode)|long_?press|power_?(key|button|wake)|assistant""")
+    private val VALUE = Regex("""-?[a-z0-9_.]{0,16}|(?=.{1,48}$)[a-z]+(_[a-z0-9]+)+|com\.(vivo|bbk|iqoo)\.[\w./]{1,80}""")
     private val WINDOW = Regex("""(?m)^\s*Window #\d+ """)
     private val WINDOW_TYPE = Regex("""\bty=(\w+)""")
     private val GOOGLE_APP = Regex("""\bpackage=com\.google\.android\.googlequicksearchbox\s""")
@@ -30,6 +33,19 @@ object SystemFacts {
     /** @param text what "dumpsys voiceinteraction" prints */
     fun assistant(text: String): String = ASSISTANT.findAll(text).map { "${it.groupValues[1]}=${it.groupValues[2].substringBefore('@').substringAfterLast('.')}" }
         .take(8).joinToString(" ").ifEmpty { "nothing known" }
+
+    /**
+     * Settings about the assistant, long presses and gestures, for brands whose own names nobody has listed yet.
+     * A name with a long number may hold an account and one with a dot an app, so both are left out.
+     * Values are shown only when they are a plain word or number, or part of the brand's own software.
+     *
+     * @param text what "settings list" prints
+     */
+    fun pressSettings(text: String): List<String> = text.lines().mapNotNull { line ->
+        val key = line.substringBefore('=', "").trim()
+        val value = line.substringAfter('=').trim()
+        if (KEY.matches(key) && PRESS_KEY.containsMatchIn(key)) "$key=${if (VALUE.matches(value)) value else "(not shown)"}" else null
+    }.take(60)
 
     /**
      * Whether the assistant is really there. What it says about itself stays true after it was closed.

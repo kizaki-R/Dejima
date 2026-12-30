@@ -31,6 +31,28 @@ class SystemFactsTest {
         )
     }
 
+    @Test fun listsSettingsOfLongPressesWithoutAccountsOrApps() {
+        val text = """
+            vivo_jovi_power_wakeup_switch=1
+            navigation_mode=2
+            long_press_home_key=launch_google_search
+            long_press_target=com.vivo.agent/.Main
+            assistant=com.someone.app/.Main
+            gesture_note=Call me at home
+            miui_sync_state_changed_assistant_307632510=1
+            gesture.com.bank.secret=1
+            screen_brightness=80
+        """.trimIndent()
+        assertEquals(
+            listOf(
+                "vivo_jovi_power_wakeup_switch=1", "navigation_mode=2", "long_press_home_key=launch_google_search", "long_press_target=com.vivo.agent/.Main",
+                "assistant=(not shown)", "gesture_note=(not shown)",
+            ),
+            SystemFacts.pressSettings(text),
+        )
+        assertEquals(emptyList<String>(), SystemFacts.pressSettings(""))
+    }
+
     /** Lines of ColorOS 16. */
     @Test fun tellsWhetherTheAssistantIsConnected() {
         val text = """
