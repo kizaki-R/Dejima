@@ -51,6 +51,14 @@ Add the output of `getprop` that your rule is based on to the pull request, with
 - `docs/` holds the feature comparison and the notes on each system in the same three languages. When a method, a result or a tested phone changes, update both files in all of them. Only write ✓ for what someone has seen on a real phone.
 - Name the source and its license when you use what another project found out. Do not copy code from projects without a license or with one that does not fit GPL-3.0.
 
+## Build
+
+JDK 21 and the Android SDK are required.
+
+```sh
+./gradlew :app:assembleDebug
+```
+
 ## Before a pull request
 
 ```sh

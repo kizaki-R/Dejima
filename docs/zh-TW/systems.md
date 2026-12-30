@@ -19,7 +19,6 @@
 | 使用 Shizuku 模式 | 請保持「USB 偵錯」開啟。只開啟無線偵錯時，關閉無線偵錯或離開目前的 Wi-Fi 會使 Shizuku 停止，背景功能隨之中斷 |
 | 重新開機或軟重啟後 | Shizuku 模式須重新啟動 Shizuku，背景功能才會恢復。Root 模式會自動恢復，並可使用[開機自動啟動 Shizuku](features.md#開機自動啟動-shizuku) |
 | 更新 Dejima 後 | 使用 LSPosed 功能時，更新的內容於下次重新開機後生效。更新後請等待約 1 分鐘再重新開機 |
-| 解除安裝前 | 請先在「設定」選擇「全部還原」。原始值儲存於 Dejima，解除安裝後無法自動復原 |
 
 ## 小米 HyperOS
 
@@ -91,7 +90,7 @@
 | realme GT6 | realme UI 7.0（ColorOS 系列，Android 16） | ✓ | ✓ | ✓ |
 | 一加 Ace 5 至尊版 | ColorOS 16（Android 16） | ✓ | ✓ | ✓ |
 
-四台均為陸版手機。✓ 表示已在該模式進行測試，不代表每項功能都已確認；逐項結果見[功能比較](features.md)。部分測試使用開發版，正式版與開發版使用相同的原始碼。
+四台均為陸版手機。✓ 表示已在該模式進行測試，不代表每項功能都已確認；逐項結果見[功能比較](features.md)。
 
 ### 由使用者回報（Shizuku 模式）
 
@@ -102,4 +101,4 @@
 | realme GT5 | realme UI 4.0（Android 13） | 助理、長按電源鍵、長按導航條與主畫面鍵啟動圈選搜尋 |
 | realme GT7 Pro | realme UI 6.0（Android 15） | 助理、停用小布、長按導航條啟動圈選搜尋 |
 
-vivo OriginOS、國際版系統與其他機型尚無實機測試。歡迎透過 [Issue](https://github.com/kizaki-R/Dejima/issues) 回報結果。
+其他機型尚無實機測試，歡迎透過 [Issue](https://github.com/kizaki-R/Dejima/issues) 回報結果。

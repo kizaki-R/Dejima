@@ -19,7 +19,6 @@ Each brand modifies Android differently, so the same feature may require differe
 | Using Shizuku mode | Keep “USB debugging” on. With wireless debugging alone, Shizuku and all background features stop when it is turned off or the phone leaves the current Wi-Fi network |
 | After a restart or soft restart | In Shizuku mode, start Shizuku again to resume background features. Root mode resumes automatically and can also [start Shizuku](features.md#start-shizuku-automatically) |
 | After updating Dejima | Changes to LSPosed features take effect at the next restart. Wait about one minute after the update before restarting |
-| Before uninstalling | Select “Undo everything” in the settings. The original values are stored in Dejima and cannot be restored automatically once it is gone |
 
 ## Xiaomi HyperOS
 
@@ -91,7 +90,7 @@ International versions and other brands use standard Android features. The metho
 | realme GT6 | realme UI 7.0 (ColorOS family, Android 16) | ✓ | ✓ | ✓ |
 | OnePlus Ace 5 Ultra | ColorOS 16 (Android 16) | ✓ | ✓ | ✓ |
 
-All four are mainland phones. ✓ means that tests were carried out in this mode, not that every feature is confirmed; see the [feature comparison](features.md) for individual results. Some tests used development builds, which share their source code with the releases.
+All four are mainland phones. ✓ means that tests were carried out in this mode, not that every feature is confirmed; see the [feature comparison](features.md) for individual results.
 
 ### Reported by users (Shizuku mode)
 
@@ -102,4 +101,4 @@ All four are mainland phones. ✓ means that tests were carried out in this mode
 | realme GT5 | realme UI 4.0 (Android 13) | Assistant, power button, Circle to Search from the navigation bar and the home button |
 | realme GT7 Pro | realme UI 6.0 (Android 15) | Assistant, disabling Breeno, Circle to Search from the navigation bar |
 
-vivo OriginOS, international systems and other phones have not been tested on real devices. Results are welcome as an [issue](https://github.com/kizaki-R/Dejima/issues).
+Other phones have not been tested on real devices. Results are welcome as an [issue](https://github.com/kizaki-R/Dejima/issues).

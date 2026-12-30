@@ -21,7 +21,7 @@ Every change is listed before it is made, and the original value is kept so that
 |---|---|
 | [Feature comparison](docs/en/features.md) | How each feature works with Shizuku, root and LSPosed, how these differ, and the test results |
 | [System-specific methods](docs/en/systems.md) | Special handling of HyperOS, MagicOS, ColorOS and others, manual steps and test status |
-| [CONTRIBUTING](CONTRIBUTING.md) | Project structure, adding a phone, and rules for contributions |
+| [CONTRIBUTING](CONTRIBUTING.md) | Project structure, building, adding a phone, and rules for contributions |
 
 ## Modes
 
@@ -91,17 +91,14 @@ Some features require these apps:
 | Temporary tablet layout | ✓ | ✓ | |
 | Install an APK | ✓ | ✓ | |
 
-The app shows for each feature how well it is supported on the current system: “Tested on this system”, “Standard Android feature”, “May work, not tested here” or “Not available here”.
-
 ## Known limits
 
 - “Applied by Dejima” may be shown even if a setting was written but has no effect. Please go by the actual result.
 - In Shizuku mode, keep “USB debugging” on. Otherwise background features may stop when the phone leaves the current Wi-Fi network.
 - Shizuku usually requires developer options, and some apps may refuse to run while they are on.
 - Some mainland systems have a fixed address for the internet check or the time server, which cannot be changed.
-- “App launch” on MagicOS, and “Auto launch” and “Allow full background activity” on ColorOS, must be set manually.
-- Changing the power button option in XiaoAi’s settings overwrites “Hold the power button for the assistant”.
-- Holding the navigation bar has no effect on the mainland OPPO Pad Mini (ColorOS 17). The cause is still under investigation.
+
+Manual steps and known problems of each system are listed in the [notes per system](docs/en/systems.md).
 
 ## Safety
 
@@ -124,17 +121,6 @@ Accounts, numbers, IP addresses and the selected apps are removed from the repor
 ## Privacy
 
 Dejima does not collect any data. It connects to GitHub only when you select “Check for updates”, to look up the latest version. A problem report is a text file that you save, review and share yourself.
-
-## Build
-
-JDK 21 and the Android SDK are required.
-
-```sh
-./gradlew :app:assembleDebug
-./gradlew test testDebugUnitTest :app:lintDebug :app:verifyXposedApkDebug
-```
-
-A release build is unsigned unless these environment variables are set: `DEJIMA_KEYSTORE_PATH`, `DEJIMA_KEYSTORE_PASSWORD`, `DEJIMA_KEY_ALIAS`, `DEJIMA_KEY_PASSWORD`.
 
 ## License
 

@@ -59,7 +59,7 @@ Where Shizuku and root use the same method, a confirmed result in one of the two
 
 ¹ With LSPosed, the feature takes effect directly after a restart. All other methods run in a background process: Root mode resumes automatically, while Shizuku mode resumes after Shizuku has been started again.<br>
 ² Without Google’s Speech Recognition & Synthesis app, the system clears the assistant setting at every start. Dejima restores it.<br>
-³ The settings of both the LSPosed and the Shizuku method were confirmed to persist after a restart. Shizuku does not have to be started again.
+³ Shizuku does not have to be started again.
 
 ---
 
@@ -134,7 +134,7 @@ Prevents the system from freezing Google Play services or closing its connection
 | HyperOS | ◐ | ◐ | About 1–3 mA |
 | ColorOS | ◐ | ◐ | About 0–4 mA |
 
-The checks also run while the screen is on. Their benefit varies: twice a check restored a lost connection immediately, once after 14 minutes without any notification; another check made no difference. Consumption was measured once per phone.
+The checks also run while the screen is on. Twice a check restored a lost connection immediately; another check made no difference. Consumption was measured once per phone.
 
 ---
 
@@ -218,9 +218,7 @@ Uses the standard Android setting on all systems and requires Google’s Speech 
 
 ### Use Google passkeys
 
-Required only on mainland HyperOS. Other systems show the feature as unavailable, and international HyperOS shows that no action is needed.
-
-Applying it corrects two things. The window for selecting a passkey no longer closes immediately when signing in, and new passkeys are saved to Google Password Manager first instead of Xiaomi’s password manager. Xiaomi’s password manager stays enabled, and the data in it is not affected.
+Required only on mainland HyperOS. Once applied, the window for selecting a passkey no longer closes immediately when signing in, and new passkeys are saved to Google Password Manager first. Xiaomi’s password manager stays enabled, and the data in it is not affected.
 
 | | Shizuku or root | LSPosed |
 |---|---|---|
@@ -245,7 +243,7 @@ Xiaomi’s window always states that the passkey can be used on all your Xiaomi 
 
 Shizuku started this way runs as root. Any app that is granted access in Shizuku effectively obtains root access.
 
-Without root, Dejima cannot start Shizuku. Shizuku has its own option to start with the phone, which needs Android 13 or later, completed wireless debugging pairing and a trusted Wi-Fi network at startup. This project has not tested it.
+Without root, Dejima cannot start Shizuku. Shizuku has its own option to start with the phone (Android 13 or later).
 
 ### Hide developer options and accessibility services
 

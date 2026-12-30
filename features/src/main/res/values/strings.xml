@@ -55,7 +55,7 @@
     <string name="google_brand_off_current">The built-in assistant is still the default. Set Google as the assistant first.</string>
     <string name="option_target">Open instead</string>
     <string name="google_navigation_title">Hold the navigation bar for Circle to Search</string>
-    <string name="google_navigation_text">Holding the navigation bar at the bottom opens Circle to Search instead of the phone\'s built-in assistant. Supported on HONOR, Xiaomi, OPPO, OnePlus and realme. Set Google as the assistant first. Without LSPosed, a small process runs in the background and resumes after a restart once Shizuku or root is available.</string>
+    <string name="google_navigation_text">Holding the navigation bar at the bottom opens Circle to Search instead of the phone\'s built-in assistant. Set Google as the assistant first. Without LSPosed, a background process does this and resumes after a restart once Shizuku or root is available.</string>
     <string name="google_navigation_yoyo">YOYO is still enabled and responds first. Set Google as the assistant using the method that disables YOYO.</string>
     <string name="google_navigation_assistant">Google is not the default assistant, so Circle to Search cannot open. Set Google as the assistant first.</string>
     <string name="google_navigation_touch">To detect that the navigation bar is held, Dejima reads touch positions in the background. They are used for this purpose only and are neither stored nor transmitted.</string>
@@ -64,9 +64,9 @@
     <string name="google_tts_text">Sets Google as the engine that reads text aloud.</string>
     <string name="google_tts_missing">This requires Google\'s “Speech Recognition &amp; Synthesis” app, which is separate from the Google app and can be installed from the Play Store.</string>
     <string name="google_passkey_title">Use Google passkeys</string>
-    <string name="google_passkey_text">On mainland HyperOS, the window for selecting a passkey closes immediately when signing in to some apps. New passkeys are always saved in Xiaomi\'s password manager. This corrects both: new passkeys are saved to Google first. When signing in with LSPosed, Google\'s window is used, as in the international version. Without LSPosed, Xiaomi\'s window is kept and shows its regular selection screen.</string>
+    <string name="google_passkey_text">On mainland HyperOS, the window for selecting a passkey closes immediately when signing in to some apps, and new passkeys are always saved in Xiaomi\'s password manager. This corrects sign-in and saves new passkeys to Google first.</string>
     <string name="way_passkey_helper">Dejima helper service</string>
-    <string name="google_passkey_helper_warning">Android forwards passkey requests to every enabled passkey service, which will include Dejima. Dejima holds no passkeys, does not read the requests and stores nothing. If no passkey has been saved for an app, the app may report “cancelled” instead of “not found”.</string>
+    <string name="google_passkey_helper_warning">Dejima registers as a passkey service and therefore receives the passkey requests of apps, but does not read or record them. If no passkey has been saved for an app, the app may report “cancelled” instead of “not found”.</string>
     <string name="google_passkey_fine">This phone does not use Xiaomi\'s faulty window to select passkeys, so this feature is not needed.</string>
     <string name="system_shizuku_title">Start Shizuku automatically</string>
     <string name="system_shizuku_text">Starts Shizuku after every restart, which benefits every app that uses it.</string>
@@ -74,7 +74,7 @@
     <string name="system_shizuku_missing">Install the Shizuku app first.</string>
     <string name="system_developer_title">Hide developer options</string>
     <string name="system_developer_text">For apps that do not work while developer options or USB debugging is enabled. After applying, close the app completely and open it again. Apps that rely on other indicators may still detect it.</string>
-    <string name="system_developer_watch">Whenever one of these apps is opened, developer options are actually disabled for the whole phone and enabled again after the screen turns off. With root, USB debugging is disabled as well, so a computer cannot access the phone over USB during that time. With Shizuku, USB debugging stays enabled because Shizuku would otherwise stop, so apps that check it still detect it. Dejima also obtains the permission to change system settings, so that it can restore them after a restart.</string>
+    <string name="system_developer_watch">While one of these apps is in use, developer options are disabled for the whole phone; they are enabled again after the screen turns off. With root, USB debugging is disabled as well, so a computer cannot access the phone over USB during that time. With Shizuku, USB debugging stays enabled, and apps that check it still detect it. Dejima obtains the permission to change system settings, so that it can restore them after a restart.</string>
     <string name="system_accessibility_title">Hide accessibility services</string>
     <string name="system_accessibility_text">For apps that do not work while an accessibility service is enabled. After applying, close the app completely and open it again. Apps that rely on other indicators may still detect it.</string>
     <string name="system_accessibility_watch">Whenever one of these apps is opened, all accessibility services, including screen readers, are actually disabled and enabled again after the screen turns off. Dejima also obtains the permission to change system settings, so that it can restore them after a restart.</string>

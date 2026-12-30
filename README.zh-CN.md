@@ -21,7 +21,7 @@ Dejima 让国行 Android 手机在海外能正常作为主力机使用。国行�
 |---|---|
 | [功能比较](docs/zh-CN/features.md) | 每项功能在 Shizuku、Root 与 LSPosed 下的做法、差异与实测结果 |
 | [各系统的专属做法](docs/zh-CN/systems.md) | HyperOS、MagicOS、ColorOS 等系统的特殊处理、手动步骤与测试状况 |
-| [贡献说明](CONTRIBUTING.zh-CN.md) | 项目架构、新增机型的方式与贡献规则 |
+| [贡献说明](CONTRIBUTING.zh-CN.md) | 项目架构、构建方式、新增机型与贡献规则 |
 
 ## 模式
 
@@ -91,17 +91,14 @@ Dejima 让国行 Android 手机在海外能正常作为主力机使用。国行�
 | 暂时使用平板显示 | ✓ | ✓ | |
 | 安装 APK | ✓ | ✓ | |
 
-App 会在每项功能标示其在当前系统上的支持程度：“已在此系统实测”、“Android 标准机制”、“可能可用，尚未实测”或“此系统不支持”。
-
 ## 已知限制
 
 - 设置已写入但未产生作用时，画面仍可能显示“已由 Dejima 应用”，请以实际效果为准。
 - 使用 Shizuku 模式时，请保持“USB 调试”打开，否则离开当前的 Wi-Fi 后后台功能可能中断。
 - Shizuku 通常需要打开开发者选项，部分 App 可能因此拒绝运行。
 - 部分国行系统的网络检查地址与时间服务器为固定值，无法更改。
-- MagicOS 的“应用启动管理”与 ColorOS 的“自动启动”、“允许完全后台行为”必须由用户手动设置。
-- 在小爱的设置中更改“电源键唤醒”，会覆盖 Dejima 的“长按电源键启动助理”。
-- OPPO Pad Mini 国行（ColorOS 17）长按导航条没有反应，原因尚在调查。
+
+各系统的手动步骤与已知问题请参阅[各系统的专属做法](docs/zh-CN/systems.md)。
 
 ## 安全机制
 
@@ -124,17 +121,6 @@ App 会在每项功能标示其在当前系统上的支持程度：“已在此�
 ## 隐私
 
 Dejima 不收集任何数据。仅在选择“检查更新”时连接至 GitHub 查询最新版本。问题报告为文本文件，由用户自行保存、检查与分享。
-
-## 构建
-
-需要 JDK 21 与 Android SDK。
-
-```sh
-./gradlew :app:assembleDebug
-./gradlew test testDebugUnitTest :app:lintDebug :app:verifyXposedApkDebug
-```
-
-正式版默认不签名，设置下列环境变量后才会签名：`DEJIMA_KEYSTORE_PATH`、`DEJIMA_KEYSTORE_PASSWORD`、`DEJIMA_KEY_ALIAS`、`DEJIMA_KEY_PASSWORD`。
 
 ## 许可
 
