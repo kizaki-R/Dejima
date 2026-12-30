@@ -21,7 +21,7 @@ Dejima 讓陸版 Android 手機在海外能正常作為主力機使用。陸版�
 |---|---|
 | [功能比較](docs/zh-TW/features.md) | 每項功能在 Shizuku、Root 與 LSPosed 下的做法、差異與實測結果 |
 | [各系統的專屬做法](docs/zh-TW/systems.md) | HyperOS、MagicOS、ColorOS 等系統的特殊處理、手動步驟與測試狀況 |
-| [CONTRIBUTING](CONTRIBUTING.md) | 專案架構、新增機型的方式與貢獻規則（英文） |
+| [貢獻說明](CONTRIBUTING.zh-TW.md) | 專案架構、新增機型的方式與貢獻規則 |
 
 ## 模式
 

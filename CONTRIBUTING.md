@@ -1,5 +1,7 @@
 # Contributing
 
+**English**｜[繁體中文](CONTRIBUTING.zh-TW.md)｜[简体中文](CONTRIBUTING.zh-CN.md)
+
 ## Report how it works on your phone
 
 This is the most useful contribution right now. Open an issue with the “Phone report” template. Use “Report a problem” in the settings, read the report, and attach it. Accounts, numbers, app names and your own settings are removed first, but please check.
@@ -45,15 +47,17 @@ Add the output of `getprop` that your rule is based on to the pull request, with
 - Hooks for messages only let through what the real Google Play services sent, to apps the user picked.
 - Mark a feature as verified only for a system where someone has confirmed it on a real phone.
 - All text goes into `values`, `values-zh-rTW` and `values-zh-rCN`.
-- `README.md` is in Traditional Chinese. Change `README.en.md` and `README.zh-CN.md` along with it.
+- `README.md` is in Traditional Chinese. Change `README.en.md` and `README.zh-CN.md` along with it. Keep the three versions of this file in step as well.
 - `docs/` holds the feature comparison and the notes on each system in the same three languages. When a method, a result or a tested phone changes, update both files in all of them. Only write ✓ for what someone has seen on a real phone.
 - Name the source and its license when you use what another project found out. Do not copy code from projects without a license or with one that does not fit GPL-3.0.
 
 ## Releases
 
-Versions are three numbers. Everything below `1.0.0` is a test version: raise the last number for fixes and the middle one for new features. Say in the title and the text of the release that it is a test version, but do not tick “pre-release” on GitHub, because the app would not find it then. It only understands tags such as `v0.2.0`, without additions like `-beta.1`.
+This part is for the maintainer.
 
-Raise the version in `app/build.gradle.kts` and push a tag of the same name, such as `v0.2.0`. `release.yml` tests, signs and publishes it together with its SHA-256. The app finds updates by the names of these two files, so they must not change.
+Versions are three numbers. Everything below `1.0.0` is a test version. An ordinary update raises the last number, and the maintainer decides when to raise the middle one. Say in the title and the text of the release that it is a test version, but do not tick “pre-release” on GitHub, because the app would not find it then. It only understands tags such as `v0.2.0`, without additions like `-beta.1`.
+
+Raise the version in `app/build.gradle.kts`, push it, wait for CI to pass, then push a tag of the same version. The maintainer currently builds, signs and checks the APK locally and publishes it by hand together with its SHA-256 file. `release.yml` can do the same from the tag, but is switched off at the moment. The app finds updates by the names of these two files, so they must not change.
 
 ## Before a pull request
 

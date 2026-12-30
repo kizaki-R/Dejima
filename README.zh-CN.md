@@ -21,7 +21,7 @@ Dejima 让国行 Android 手机在海外能正常作为主力机使用。国行�
 |---|---|
 | [功能比较](docs/zh-CN/features.md) | 每项功能在 Shizuku、Root 与 LSPosed 下的做法、差异与实测结果 |
 | [各系统的专属做法](docs/zh-CN/systems.md) | HyperOS、MagicOS、ColorOS 等系统的特殊处理、手动步骤与测试状况 |
-| [CONTRIBUTING](CONTRIBUTING.md) | 项目架构、新增机型的方式与贡献规则（英文） |
+| [贡献说明](CONTRIBUTING.zh-CN.md) | 项目架构、新增机型的方式与贡献规则 |
 
 ## 模式
 
