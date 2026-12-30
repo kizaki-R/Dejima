@@ -169,7 +169,7 @@ App 從最近使用的清單移除後，部分系統會將它「強制停止」�
 
 ### 長按電源鍵啟動助理
 
-可選擇 Google／Gemini、畫圈搜尋、ChatGPT、Claude、Copilot 或 Perplexity。下表為預設的 Google／Gemini：
+可選擇 Google／Gemini、畫圈搜尋、ChatGPT、Claude、Grok、Copilot 或 Perplexity。下表為預設的 Google／Gemini：
 
 | 系統 | Shizuku | Root | LSPosed | Shizuku、Root 的做法 |
 |---|:-:|:-:|:-:|---|
@@ -192,7 +192,7 @@ ColorOS 的 Shizuku、Root 做法為背景功能；其餘做法重新開機後�
 
 持續按住約 3 秒仍會顯示電源選單。
 
-ChatGPT 與 Claude 會以浮動面板顯示在目前畫面上，首次使用時詢問麥克風權限。面板無法顯示時，改為開啟 App。HyperOS 需要允許該 App 的「後台彈出介面」，由 Dejima 一併設定；MagicOS 的助理為 YOYO 時一律開啟 App。
+ChatGPT、Claude 與 Grok 會以浮動面板顯示在目前畫面上，首次使用時詢問麥克風權限。面板無法顯示時，改為開啟 App。Grok 需先在 App 內登入。HyperOS 需要允許該 App 的「後台彈出介面」，由 Dejima 一併設定；MagicOS 的助理為 YOYO 時一律開啟 App。
 
 ### 畫圈搜尋
 
@@ -218,7 +218,7 @@ ChatGPT 與 Claude 會以浮動面板顯示在目前畫面上，首次使用時�
 | ColorOS | ◐ | ◐ | 測試時小布沒有麥克風權限，無法觀察效果 |
 | OriginOS | ○ | ○ | |
 
-可選擇 Google、Gemini、ChatGPT、Claude、Copilot 或 Perplexity。
+可選擇 Google、Gemini、ChatGPT、Claude、Grok、Copilot 或 Perplexity。
 
 ### 停用內建助理
 

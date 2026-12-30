@@ -169,7 +169,7 @@ App 从最近使用的列表移除后，部分系统会将它“强制停止”�
 
 ### 长按电源键启动助理
 
-可选择 Google／Gemini、圈定即搜、ChatGPT、Claude、Copilot 或 Perplexity。下表为默认的 Google／Gemini：
+可选择 Google／Gemini、圈定即搜、ChatGPT、Claude、Grok、Copilot 或 Perplexity。下表为默认的 Google／Gemini：
 
 | 系统 | Shizuku | Root | LSPosed | Shizuku、Root 的做法 |
 |---|:-:|:-:|:-:|---|
@@ -192,7 +192,7 @@ ColorOS 的 Shizuku、Root 做法为后台功能；其余做法重启后持续�
 
 持续按住约 3 秒仍会显示电源菜单。
 
-ChatGPT 与 Claude 会以浮动面板显示在当前画面上，首次使用时询问麦克风权限。面板无法显示时，改为打开 App。HyperOS 需要允许该 App 的“后台弹出界面”，由 Dejima 一并设置；MagicOS 的助理为 YOYO 时一律打开 App。
+ChatGPT、Claude 与 Grok 会以浮动面板显示在当前画面上，首次使用时询问麦克风权限。面板无法显示时，改为打开 App。Grok 需先在 App 内登录。HyperOS 需要允许该 App 的“后台弹出界面”，由 Dejima 一并设置；MagicOS 的助理为 YOYO 时一律打开 App。
 
 ### 圈定即搜
 
@@ -218,7 +218,7 @@ ChatGPT 与 Claude 会以浮动面板显示在当前画面上，首次使用时�
 | ColorOS | ◐ | ◐ | 测试时小布没有麦克风权限，无法观察效果 |
 | OriginOS | ○ | ○ | |
 
-可选择 Google、Gemini、ChatGPT、Claude、Copilot 或 Perplexity。
+可选择 Google、Gemini、ChatGPT、Claude、Grok、Copilot 或 Perplexity。
 
 ### 停用内置助理
 

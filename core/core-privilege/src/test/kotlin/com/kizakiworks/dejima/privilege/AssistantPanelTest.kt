@@ -26,6 +26,9 @@ class AssistantPanelTest {
     private var screens = listOf(home, panel)
     private var looks = 0
     private var isTakenBack = false
+    private val grok = "ai.x.grok/.Assist"
+    /** For how many looks the window of the assistant is there. */
+    private var sessionLooks = 0
 
     private val settings = object : TraceSettings {
         override fun read(key: String) = current
@@ -38,10 +41,14 @@ class AssistantPanelTest {
 
     private fun screen(window: String, page: String) = "  mCurrentFocus=Window{$window}\n  mFocusedApp=ActivityRecord{4d u0 $page t7}\n"
 
+    private fun session(isOpen: Boolean) =
+        "  Window #1 Window{1 u0 VoiceInteractionSession}:\n    package=ai.x.grok appop=NONE\n    ty=VOICE_INTERACTION\n    isVisible=$isOpen\n"
+
     private fun panel(wait: (Long) -> Unit = {}) = AssistantPanel(
         settings,
         dump = { command ->
             if ("voiceinteraction" in command) "    mComponent=$current\n"
+            else if ("windows" in command) session(shownBy == grok && current == grok && sessionLooks-- > 0)
             else if (shownBy == null) screens.first() else screens[looks.coerceAtMost(screens.lastIndex)].also { looks++ }
         },
         show = { shownBy = current; true },
@@ -98,6 +105,30 @@ class AssistantPanelTest {
 
     @Test fun anotherChoiceIsKept() {
         panel { if (shownBy != null) current = "other/.Service" }.open(claude)
+        assertEquals("other/.Service", current)
+    }
+
+    @Test fun aPanelThatNeedsItsPlaceKeepsItUntilClosed() {
+        screens = listOf(home)
+        sessionLooks = 20
+        var during: String? = null
+        assertTrue(panel { if (sessionLooks == 1) during = current }.open(grok))
+        assertEquals(grok, during)
+        assertEquals(google, current)
+    }
+
+    @Test fun circleToSearchClosesSuchAPanel() {
+        screens = listOf(home)
+        sessionLooks = Int.MAX_VALUE
+        lateinit var panel: AssistantPanel
+        panel = panel { if (sessionLooks < Int.MAX_VALUE - 10) panel.giveBack() }
+        assertTrue(panel.open(grok))
+        assertEquals(google, current)
+    }
+
+    @Test fun nothingIsGivenBackWithoutAPanel() {
+        current = "other/.Service"
+        panel().giveBack()
         assertEquals("other/.Service", current)
     }
 

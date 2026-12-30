@@ -364,7 +364,7 @@ private const val COPILOT = "com.microsoft.copilot"
 private val GOOGLE_ASSISTANT = OptionChoice(Google.APP, "Google / Gemini")
 private val OTHER_ASSISTANTS = listOf(
     OptionChoice("com.openai.chatgpt", "ChatGPT"), OptionChoice("com.anthropic.claude", "Claude"),
-    OptionChoice(COPILOT, "Copilot"), OptionChoice("ai.perplexity.app.android", "Perplexity"),
+    OptionChoice("ai.x.grok", "Grok"), OptionChoice(COPILOT, "Copilot"), OptionChoice("ai.perplexity.app.android", "Perplexity"),
 )
 private val HANDOVER_TARGET = OptionSpec("target", R.string.option_target, listOf(GOOGLE_ASSISTANT) + OTHER_ASSISTANTS)
 private val POWER_TARGET = OptionSpec(

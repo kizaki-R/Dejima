@@ -315,6 +315,7 @@ open class BackgroundWatchImpl internal constructor(private val context: Context
     }
 
     private fun openCircleToSearch(topic: String) {
+        panel.giveBack()
         FrozenGoogle.wakeAsShell()
         if (FrozenGoogle.isExpectedOn(Build.MANUFACTURER)) run(FrozenGoogle.UNFREEZE_SEARCH)
         val repaired = link.repair()
@@ -384,6 +385,7 @@ open class BackgroundWatchImpl internal constructor(private val context: Context
     }
 
     private fun openAssistantForPowerKey() {
+        panel.giveBack()
         FrozenGoogle.wakeAsShell()
         val repaired = link.repair()
         val result = CircleToSearch.startAssistant()

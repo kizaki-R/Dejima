@@ -169,7 +169,7 @@ The marker is part of the system files, which Shizuku cannot change, so the chec
 
 ### Hold the power button for the assistant
 
-Opens Google / Gemini, Circle to Search, ChatGPT, Claude, Copilot or Perplexity. The table shows the default, Google / Gemini:
+Opens Google / Gemini, Circle to Search, ChatGPT, Claude, Grok, Copilot or Perplexity. The table shows the default, Google / Gemini:
 
 | System | Shizuku | Root | LSPosed | Method with Shizuku and root |
 |---|:-:|:-:|:-:|---|
@@ -192,7 +192,7 @@ For every other choice, Dejima listens for the power button in the background, w
 
 Holding the button for about 3 seconds still shows the power menu.
 
-ChatGPT and Claude appear as a panel over the current screen and ask for the microphone the first time. If the panel cannot be shown, the app opens instead. HyperOS needs the permission to open windows from the background for that app, which Dejima sets as well. On MagicOS, the app always opens while YOYO is the assistant.
+ChatGPT, Claude and Grok appear as a panel over the current screen and ask for the microphone the first time. If the panel cannot be shown, the app opens instead. Sign in to the Grok app first. HyperOS needs the permission to open windows from the background for that app, which Dejima sets as well. On MagicOS, the app always opens while YOYO is the assistant.
 
 ### Circle to Search
 
@@ -218,7 +218,7 @@ On HyperOS it also works while the gesture line is hidden, in the same place. Th
 | ColorOS | ◐ | ◐ | Breeno had no microphone permission during the test, so no effect could be observed |
 | OriginOS | ○ | ○ | |
 
-Google, Gemini, ChatGPT, Claude, Copilot and Perplexity are available.
+Google, Gemini, ChatGPT, Claude, Grok, Copilot and Perplexity are available.
 
 ### Disable the built-in assistant
 

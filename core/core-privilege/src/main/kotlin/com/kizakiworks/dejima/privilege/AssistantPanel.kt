@@ -27,7 +27,8 @@ internal class AssistantPanel(
     @Volatile private var file: File? = null
 
     /**
-     * Returns once the panel is there and the other assistant is back.
+     * Returns once the panel is there and the other assistant is back. That can take as long as the user talks to an
+     * app whose panel closes together with its place, see [IN_SESSION].
      *
      * @param service the assistant part of the app
      * @return whether the app is on the screen
@@ -45,7 +46,9 @@ internal class AssistantPanel(
             changed = before to service
             file?.writeText("$before\n$service")
             try {
-                return settings.write(RUNNING, service) && isActive(pkg) && show() && appears(pkg, window)
+                val shown = settings.write(RUNNING, service) && isActive(pkg) && show() && appears(pkg, window)
+                if (shown && pkg in IN_SESSION) waitUntilClosed(pkg)
+                return shown
             } finally {
                 restore()
             }
@@ -61,6 +64,13 @@ internal class AssistantPanel(
         if (settings.read(RUNNING) == service) settings.write(RUNNING, before)
         changed = null
         file?.delete()
+    }
+
+    /** For whoever needs the assistant that belongs there now. Closes a panel that is still open. */
+    fun giveBack() {
+        val (before, _) = changed ?: return
+        restore()
+        isActive(before.substringBefore('/'))
     }
 
     /** Puts back what an earlier process could not. */
@@ -80,6 +90,18 @@ internal class AssistantPanel(
         return false
     }
 
+    /** Ends as well when the place was given back in the meantime, which closes the panel. */
+    private fun waitUntilClosed(pkg: String) {
+        var gone = 0
+        while (gone < GONE_LOOKS && changed != null) {
+            wait(OPEN_LOOK_MS)
+            if (isInSession(pkg) || asksForPermission(displays())) gone = 0 else gone++
+        }
+    }
+
+    private fun isInSession(pkg: String) =
+        pkg in IN_SESSION && dump(listOf("dumpsys", "window", "windows"))?.let { SystemFacts.hasPanel(it, pkg) } == true
+
     private fun appears(pkg: String, before: String): Boolean {
         var asked = 0
         var looks = 0
@@ -90,6 +112,7 @@ internal class AssistantPanel(
                 // The first time, the user is asked for the microphone.
                 asksForPermission(now) -> asked++
                 window(now).let { it != before && it != NO_WINDOW } && isInFront(now, pkg) -> return true
+                isInSession(pkg) -> return true
                 asked > 0 && !isInFront(now, pkg) -> return true
                 else -> looks++
             }
@@ -107,6 +130,14 @@ internal class AssistantPanel(
         private const val APPEAR_LOOKS = 40
         private const val ASK_LOOKS = 600
         private const val NO_WINDOW = "mCurrentFocus=null"
+        private const val OPEN_LOOK_MS = 500L
+        private const val GONE_LOOKS = 4
+
+        /**
+         * The others only use their place to open a page of their own, which stays. Grok draws its panel in the window
+         * that Android gives to the assistant, and loses it together with the place.
+         */
+        private val IN_SESSION = setOf("ai.x.grok")
 
         private fun window(displays: String) = displays.lineSequence().firstOrNull { "mCurrentFocus=" in it }?.trim() ?: NO_WINDOW
         private fun app(displays: String) = displays.lineSequence().firstOrNull { "mFocusedApp=" in it }.orEmpty()
