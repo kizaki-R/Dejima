@@ -42,8 +42,10 @@
     <string name="google_assistant_text">一次更新 Android 儲存預設助理的所有位置，包含設定畫面未顯示的部分。畫圈搜尋也需要此設定。</string>
     <string name="google_assistant_restart">未安裝 Google 的「語音辨識及合成」App，因此系統會在每次重新開機時清除這項設定。Shizuku 或 Root 就緒後，Dejima 會自動重新套用。若要永久保留，請從 Play 商店安裝該 App，再重新套用此功能。</string>
     <string name="google_power_title">長按電源鍵啟動助理</string>
-    <string name="google_power_text">啟動預設助理，而非手機內建助理。關機與緊急求助手勢不受影響。</string>
-    <string name="google_power_watch">Dejima 會在背景監聽系統紀錄、電源鍵與音量鍵。單獨長按電源鍵時，會關閉內建助理並啟動 Google。內建助理可能短暫出現。</string>
+    <string name="google_power_text">啟動所選的助理或畫圈搜尋，而非手機內建助理。關機與緊急求助手勢不受影響。</string>
+    <string name="google_power_watch">Dejima 會在背景監聽系統紀錄、電源鍵與音量鍵。單獨長按電源鍵時，會關閉內建助理並開啟所選項目。內建助理可能短暫出現。</string>
+    <string name="google_power_own">Dejima 會在背景監聽電源鍵與音量鍵，單獨長按電源鍵時開啟所選項目；持續按住約 3 秒仍會顯示電源選單。重新開機後，待 Shizuku 或 Root 可用時恢復運作，在此之前長按電源鍵不會啟動助理。</string>
+    <string name="google_power_default_only">此系統只能啟動預設助理，請選擇 Google／Gemini。</string>
     <string name="way_watch">背景監聽</string>
     <string name="google_handover_title">取代內建助理</string>
     <string name="google_handover_text">以喚醒詞等方式啟動內建助理時，將其關閉並改為啟動所選的助理。喚醒詞本身不會改變。</string>
@@ -54,6 +56,7 @@
     <string name="google_brand_off_warning">還原之前，其喚醒詞與相關功能（例如 AI 通話）將無法使用。還原「將 Google 設為助理」時，也會一併恢復內建助理。</string>
     <string name="google_brand_off_current">目前的預設助理仍是內建助理，請先將 Google 設為助理。</string>
     <string name="option_target">改為開啟</string>
+    <string name="option_circle">畫圈搜尋</string>
     <string name="google_navigation_title">長按導覽列啟動畫圈搜尋</string>
     <string name="google_navigation_text">長按底部導覽列時啟動畫圈搜尋，取代手機內建助理。請先將 Google 設為助理。未使用 LSPosed 時由背景程式執行，重新開機後待 Shizuku 或 Root 可用時恢復運作。</string>
     <string name="google_navigation_yoyo">YOYO 仍在啟用中，會優先回應。請先以「停用 YOYO」的方式將 Google 設為助理。</string>

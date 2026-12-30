@@ -198,7 +198,17 @@ internal data class NavigationBar(
         const val TYPE = "type=(?:navigationBars|ITYPE_NAVIGATION_BAR)"
         private val BAR = Regex(TYPE + """ frame=\[(-?\d+),(-?\d+)]\[(-?\d+),(-?\d+)] visible=(\w+)""")
 
-        /** @param text what "dumpsys window displays" prints. @return null while the bar is hidden or the phone is locked */
+        private val KEYBOARD = Regex("""type=(?:ime|ITYPE_IME) frame=\S+ visible=true""")
+        private val STATUS_BAR = Regex("""type=(?:statusBars|ITYPE_STATUS_BAR) frame=\S+ visible=true""")
+
+        /** Of the longer edge. About as much as the line takes on the phones that were looked at. */
+        private const val STRIP = .022f
+
+        /**
+         * @param text what "dumpsys window displays" prints
+         * @return null while an app hides the bar or the phone is locked. Where the user has hidden the line for
+         * gestures for good, the place it would have.
+         */
         fun parse(text: String): NavigationBar? = parseDisplay(builtIn(text))
 
         /** While the screen is being recorded there is a second display, and it can come first. */
@@ -215,13 +225,13 @@ internal data class NavigationBar(
         private fun parseDisplay(text: String): NavigationBar? {
             if ("isKeyguardShowing=true" in text || "mAwake=false" in text) return null
             val size = SIZE.find(text) ?: return null
-            val bar = BAR.find(text)?.takeIf { it.groupValues[5] == "true" } ?: return null
-            val (left, top, right, bottom) = bar.groupValues.drop(1).take(4).map(String::toInt)
-            if (bottom <= top) return null
-            return NavigationBar(
-                size.groupValues[1].toInt(), size.groupValues[2].toInt(), rotation(text),
-                left, top, right, bottom,
-            )
+            val (width, height) = size.destructured.toList().map(String::toInt)
+            val bar = BAR.find(text)
+            val (left, top, right, bottom) = bar?.groupValues?.drop(1)?.take(4)?.map(String::toInt) ?: listOf(0, 0, 0, 0)
+            if (bottom > top) return NavigationBar(width, height, rotation(text), left, top, right, bottom).takeIf { bar?.groupValues?.get(5) == "true" }
+            // In a game or a film the status bar is gone as well, and a keyboard has its own keys down there.
+            if (!STATUS_BAR.containsMatchIn(text) || KEYBOARD.containsMatchIn(text)) return null
+            return NavigationBar(width, height, rotation(text), 0, height - (maxOf(width, height) * STRIP).toInt(), width, height)
         }
     }
 }

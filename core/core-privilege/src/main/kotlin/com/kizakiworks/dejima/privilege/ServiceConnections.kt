@@ -138,6 +138,14 @@ class ShizukuConnection @Inject constructor(@param:ApplicationContext private va
     /** Whether another process would only be waited for in vain. */
     val cannotStart: Boolean get() = withoutService && current() == null
 
+    /** Has Shizuku itself run a few lines for the shell. Returns when they are done. */
+    internal fun run(script: String) {
+        val process = direct.start(arrayOf("sh", "-c", script), true)
+        process.outputStream.close()
+        process.inputStream.use { it.readBytes() }
+        process.waitFor()
+    }
+
     /** Asks once more, so that a report finds the reason in the log of the phone. */
     suspend fun serviceStarts(): Boolean = (super.get(START_MS) != null).also { if (it) withoutService = false }
 

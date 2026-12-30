@@ -15,6 +15,7 @@ import android.os.Process
 import android.os.SystemClock
 import android.util.Log
 import androidx.annotation.Keep
+import com.kizakiworks.dejima.api.WatchList
 import com.topjohnwu.superuser.ipc.RootService
 import org.lsposed.hiddenapibypass.HiddenApiBypass
 import java.io.File
@@ -33,6 +34,7 @@ open class BackgroundWatchImpl internal constructor(private val context: Context
     private var connection: Watcher? = null
     private var lastPress = -POWER_COOLDOWN_MS
     @Volatile private var lastAnswer = -ANSWERED_MS
+    @Volatile private var powerTarget = GOOGLE_APP
     private var opened: LogFollower? = null
     private var openedApps: OpenedApps? = null
     private var traces: DeveloperTraces? = null
@@ -99,22 +101,23 @@ open class BackgroundWatchImpl internal constructor(private val context: Context
 
     @Synchronized
     override fun configure(
-        navigation: Boolean, powerKey: Boolean, connection: Boolean, developerApps: List<String>, accessibilityApps: List<String>,
+        navigation: Boolean, powerKey: Boolean, powerTarget: String, connection: Boolean, developerApps: List<String>, accessibilityApps: List<String>,
         assistants: List<String>, assistantTarget: String, wakeApps: List<String>, stateFile: String, finished: Long,
     ): String? {
         checkCaller()
         if (systemGone) leave()
         log.repeat(
             "watch",
-            "uid ${Process.myUid()}, navigation $navigation, power key $powerKey, connection $connection, " +
+            "uid ${Process.myUid()}, navigation $navigation, power key $powerKey $powerTarget, connection $connection, " +
                 "hidden from ${developerApps.size} and ${accessibilityApps.size} apps, assistants $assistants, waking ${wakeApps.size} apps",
         )
+        this.powerTarget = powerTarget.ifEmpty { GOOGLE_APP }
         claim = (claim ?: WatchClaim(File("$stateFile.owner"), "${Process.myPid()}-${SystemClock.elapsedRealtime()}")).also { it.take() }
         if (assistants.isEmpty()) {
             handover?.stop()
             handover = null
         } else {
-            (handover ?: AssistantHandover(context, ::leaveIfReplaced, ::isPowerKeyAnswered, ::openGoogle, { log.add("assistant", it) }, ::run).also { handover = it }).configure(assistants.toSet(), assistantTarget)
+            (handover ?: AssistantHandover(context, ::leaveIfReplaced, ::isPowerKeyAnswered, ::openGoogle, pages, { log.add("assistant", it) }, ::run).also { handover = it }).configure(assistants.toSet(), assistantTarget)
         }
         if (navigation && isPauseNeeded()) pause.prepare()
         if (navigation && this.navigation?.isAlive != true) {
@@ -134,7 +137,7 @@ open class BackgroundWatchImpl internal constructor(private val context: Context
             homeButton?.stop()
             homeButton = null
         }
-        if (powerKey && this.powerKey?.isAlive != true) {
+        if (powerKey && isOplus && this.powerKey?.isAlive != true) {
             this.powerKey = LogFollower("power-key", { OplusPowerKey.logCommand(System.currentTimeMillis()) }) { if (OplusPowerKey.isHeld(it)) onPowerKey("the system log") }
         } else if (!powerKey) {
             this.powerKey?.stop()
@@ -240,14 +243,19 @@ open class BackgroundWatchImpl internal constructor(private val context: Context
 
     private val link = AssistantLink { run(it) }
 
+    private val pages = AssistantPages(context, ::run)
+
     private val isHonor = Build.MANUFACTURER.equals("HONOR", ignoreCase = true)
+
+    /** Its power key calls the brand's assistant whatever the settings say. */
+    private val isOplus = FrozenGoogle.isExpectedOn(Build.MANUFACTURER)
 
     private val systemUiUid by lazy { context.packageManager.getPackageUid(HonorNavigation.SYSTEM_UI, 0) }
 
     private fun navigationCommand() = HonorNavigation.logCommand(systemUiUid, System.currentTimeMillis())
 
     private fun touchscreens() = TouchScreen.parse(run(listOf("getevent", "-lp")).orEmpty()).map { screen ->
-        InputSource(screen.path, screen.toString(), RestingFinger(screen, ::onTouch) { x, y -> if (isOnBar(x, y)) onHeld() })
+        InputSource(screen.path, screen.toString(), RestingFinger(screen, ::onTouch) { x, y -> barAt(x, y)?.let { onHeld(it) } })
     }
 
     private val pause = AssistantPause(CommandSettings, { run(AssistantPause.TAKE)?.trim()?.ifEmpty { null } })
@@ -264,35 +272,60 @@ open class BackgroundWatchImpl internal constructor(private val context: Context
     }
 
     private fun keys(): List<InputSource> {
-        val key = HeldPowerKey { onPowerKey("the key itself") }
+        val key = HeldPowerKey(if (isOplus) HeldPowerKey.HOLD_MS else HeldPowerKey.QUIET_HOLD_MS) { onPowerKey("the key itself") }
         return HeldPowerKey.devices(run(listOf("getevent", "-lp")).orEmpty()).map { InputSource(it, it, key) }
     }
 
-    /** Asked anew each time, because apps hide the bar and phones are turned. */
-    private fun isOnBar(x: Float, y: Float): Boolean {
-        val home = if (isHonor) HonorNavigation.homeButton(run(listOf("settings", "--user", "0", "get", "secure", "navigation_mode"))) ?: return false else null
+    /** @return null if the finger is not on the bar. Asked anew each time, because apps hide the bar and phones are turned. */
+    private fun barAt(x: Float, y: Float): NavigationBar? {
+        val home = if (isHonor) HonorNavigation.homeButton(run(listOf("settings", "--user", "0", "get", "secure", "navigation_mode"))) ?: return null else null
         val bar = run(listOf("dumpsys", "window", "displays"))?.let(NavigationBar::parse)
         val on = bar?.isHeldAt(x, y, home) == true
         log.add("navigation", "held at the edge, ${percent(x)} ${percent(y)}, ${if (on) "on" else "not on"} the bar: ${bar ?: "hidden, locked or unknown"}")
-        return on
+        return bar?.takeIf { on }
     }
 
     private fun percent(part: Float) = String.format(Locale.ROOT, "%.1f%%", part * 100)
 
-    private fun onHeld() {
+    private fun onHeld(bar: NavigationBar? = null) {
         leaveIfReplaced()
         // While YOYO is on it answers the press itself.
         if (isYoyoOn()) return log.add("navigation", "left to YOYO")
         if (isLocked()) return log.add("navigation", "the phone is locked")
+        // MagicOS does it by itself.
+        if (!isHonor) vibrate()
+        bar?.let(::takeTouchFromApp)
+        openCircleToSearch("navigation")
+    }
+
+    /**
+     * The line for gestures lets touches through to the app below, which would open whatever is there once the finger
+     * leaves, on top of Circle to Search. A second touch that ends at once makes the system call off the first.
+     */
+    private fun takeTouchFromApp(bar: NavigationBar) {
+        // Not looked at on older versions, where a touch that cannot be called off would stay.
+        if (Build.VERSION.SDK_INT < 31) return
+        if (run(listOf("settings", "--user", "0", "get", "secure", "navigation_mode"))?.trim() != "2") return
+        for (action in listOf("DOWN", "CANCEL")) run(listOf("input", "motionevent", action, "${(bar.left + bar.right) / 2}", "${(bar.top + bar.bottom) / 2}"))
+    }
+
+    private fun openCircleToSearch(topic: String) {
         FrozenGoogle.wakeAsShell()
         if (FrozenGoogle.isExpectedOn(Build.MANUFACTURER)) run(FrozenGoogle.UNFREEZE_SEARCH)
         val repaired = link.repair()
         val result = CircleToSearch.start()
-        log.add("navigation", "asked for Circle to Search: ${result.name}${if (repaired) ", after connecting the assistant again" else ""}")
-        noteWhatAppeared("navigation")
+        log.add(topic, "asked for Circle to Search: ${result.name}${if (repaired) ", after connecting the assistant again" else ""}")
+        noteWhatAppeared(topic)
         if (result == CircleToSearch.Result.STARTED) return
         // The app tries once more and tells the user what is missing.
         run(listOf("cmd", "activity", "start-activity", "-n", "${context.packageName}/$ACTIVITY"))
+    }
+
+    /** What the system does when it answers a long press itself. Left out where the user has turned that off. */
+    private fun vibrate() {
+        thread(name = "dejima-vibrate", isDaemon = true) {
+            if (run(listOf("settings", "--user", "0", "get", "system", "haptic_feedback_enabled"))?.trim() != "0") run(if (Build.VERSION.SDK_INT >= 31) listOf("cmd", "vibrator_manager", "synced", "-d", "dejima", "prebaked", "-b", HEAVY_CLICK) else listOf("cmd", "vibrator", "vibrate", "30", "dejima"))
+        }
     }
 
     /** Google can accept a request and still show nothing. */
@@ -326,11 +359,25 @@ open class BackgroundWatchImpl internal constructor(private val context: Context
         if (isLocked()) return log.add("power-key", "held while the phone is locked")
         log.add("power-key", "held, seen in $source")
         // Rather the brand's assistant than none at all.
-        if (!isGoogleAssistant()) {
+        val target = powerTarget
+        val byGoogle = target == GOOGLE_APP || target == WatchList.CIRCLE_TO_SEARCH
+        if (byGoogle && !isGoogleAssistant()) {
             return log.add("power-key", "Google is not the assistant")
         }
+        val page = if (byGoogle) null else pages.find(target) ?: return log.add("power-key", "$target has nothing to open")
         lastAnswer = SystemClock.elapsedRealtime()
-        run(listOf("cmd", "activity", "force-stop", "--user", "0", OplusPowerKey.ASSISTANT))
+        vibrate()
+        if (isOplus) run(listOf("cmd", "activity", "force-stop", "--user", "0", OplusPowerKey.ASSISTANT))
+        when {
+            page != null -> log.add("power-key", "opened $target: ${pages.open(page)}")
+            target == WatchList.CIRCLE_TO_SEARCH -> openCircleToSearch("power-key")
+            else -> openAssistantForPowerKey()
+        }
+        // A stopped app would not hear its wake word again until somebody opens it.
+        if (isOplus && Build.VERSION.SDK_INT >= 35) run(listOf("cmd", "package", "unstop", "--user", "0", OplusPowerKey.ASSISTANT))
+    }
+
+    private fun openAssistantForPowerKey() {
         FrozenGoogle.wakeAsShell()
         val repaired = link.repair()
         val result = CircleToSearch.startAssistant()
@@ -339,8 +386,6 @@ open class BackgroundWatchImpl internal constructor(private val context: Context
         if (result != CircleToSearch.Result.STARTED) {
             run(listOf("cmd", "activity", "start-activity", "--user", "0", "-a", Intent.ACTION_VOICE_COMMAND, "-p", GOOGLE_APP))
         }
-        // A stopped app would not hear its wake word again until somebody opens it.
-        if (Build.VERSION.SDK_INT >= 35) run(listOf("cmd", "package", "unstop", "--user", "0", OplusPowerKey.ASSISTANT))
     }
 
     private fun isGoogleAssistant() =
@@ -421,6 +466,9 @@ open class BackgroundWatchImpl internal constructor(private val context: Context
         /** The brand's assistant may have begun to listen before it was ended, which is reported a little later. */
         const val ANSWERED_MS = 3_000L
         const val GOOGLE_APP = "com.google.android.googlequicksearchbox"
+
+        /** VibrationEffect.EFFECT_HEAVY_CLICK, the one for a long press. */
+        const val HEAVY_CLICK = "5"
 
         fun service(name: String) = Class.forName("android.os.ServiceManager").getMethod("getService", String::class.java).invoke(null, name) as IBinder
 

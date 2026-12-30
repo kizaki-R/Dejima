@@ -50,6 +50,55 @@ internal class ListeningAssistant(private val cooldownMs: Long = COOLDOWN_MS) {
     }
 }
 
+/** Where the apps begin that people talk to. */
+internal class AssistantPages(private val context: Context, private val run: (List<String>) -> String?) {
+    /** The page for a conversation, or whatever the app shows on the home screen. */
+    fun find(pkg: String): Intent? = find(pkg, ENTRIES)
+
+    private fun find(pkg: String, entries: List<Pair<String, String?>>): Intent? = entries.firstNotNullOfOrNull { (action, category) ->
+        val intent = Intent(action).setPackage(pkg).apply { category?.let(::addCategory) }
+        context.packageManager.queryIntentActivities(intent, 0).firstOrNull { it.activityInfo.exported }
+            ?.let { intent.setComponent(ComponentName(it.activityInfo.packageName, it.activityInfo.name)) }
+    }
+
+    /** ChatGPT closes its page for this at once unless it is the default assistant. What it shows on the home screen works. */
+    fun open(page: Intent): Boolean {
+        val pkg = page.component!!.packageName
+        val opened = start(page)
+        if (page.action != Intent.ACTION_MAIN) thread(name = "dejima-page", isDaemon = true) {
+            if (!isDefault(pkg) && !stays(pkg)) find(pkg, listOf(HOME))?.let(::start)
+        }
+        return opened
+    }
+
+    private fun start(page: Intent) =
+        run(listOf("cmd", "activity", "start-activity", "--user", "0", "-a", page.action!!, "-n", page.component!!.flattenToString())) != null
+
+    private fun isDefault(pkg: String) =
+        run(listOf("settings", "--user", "0", "get", "secure", "voice_interaction_service"))?.startsWith("$pkg/") == true
+
+    private fun stays(pkg: String): Boolean {
+        repeat(LOOKS) {
+            Thread.sleep(LOOK_MS)
+            isShown(run(listOf("dumpsys", "window", "displays")) ?: return true, pkg)?.let { shown -> return shown }
+        }
+        return true
+    }
+
+    internal companion object {
+        private const val LOOKS = 10
+        private const val LOOK_MS = 300L
+        private val HOME = Intent.ACTION_MAIN to Intent.CATEGORY_LAUNCHER
+        private val ENTRIES = listOf("android.intent.action.VOICE_ASSIST" to null, Intent.ACTION_ASSIST to null, HOME)
+
+        /** @return null while the app is still starting */
+        fun isShown(displays: String, pkg: String): Boolean? {
+            fun has(key: String) = displays.lineSequence().any { "$key=" in it && " $pkg/" in it }
+            return if (has("mCurrentFocus")) true else if (has("mFocusedApp")) null else false
+        }
+    }
+}
+
 /**
  * Opens the assistant the user wants in place of the brand's own. The order was learned from the behaviour people
  * describe for these phones: close the panel first, and stop the app only when it keeps the microphone.
@@ -59,6 +108,7 @@ internal class AssistantHandover(
     private val beforeTakeOver: () -> Unit,
     private val isAnswered: () -> Boolean,
     private val openGoogle: () -> Boolean,
+    private val pages: AssistantPages,
     private val note: (String) -> Unit,
     private val run: (List<String>) -> String?,
 ) {
@@ -97,7 +147,7 @@ internal class AssistantHandover(
         // The power key called it, and Google is opening already.
         if (isAnswered()) return note("$pkg listens, left to the power key")
         // Rather the brand's assistant than none at all.
-        val page = entryOf(target) ?: return note("$pkg listens, but $target has nothing to open")
+        val page = pages.find(target) ?: return note("$pkg listens, but $target has nothing to open")
         note("$pkg listens, opening $target instead")
         val volume = audio.getStreamVolume(AudioManager.STREAM_MUSIC)
         if (target == GOOGLE_APP) {
@@ -111,7 +161,7 @@ internal class AssistantHandover(
             runCatching { run(listOf("cmd", "activity", "broadcast", "--user", "0", "--receiver-foreground", "-a", CLOSE_PANELS)) }
         }
         if (!fallsSilent(pkg)) stopAssistant(pkg)
-        run(listOf("cmd", "activity", "start-activity", "--user", "0", "-a", page.action!!, "-n", page.component!!.flattenToString()))
+        pages.open(page)
         keepAudible(volume)
     }
 
@@ -174,13 +224,6 @@ internal class AssistantHandover(
         method.invoke(service, *args.toTypedArray())
     }
 
-    /** The page for a conversation, or whatever the app shows on the home screen. */
-    private fun entryOf(pkg: String): Intent? = ENTRIES.firstNotNullOfOrNull { (action, category) ->
-        val intent = Intent(action).setPackage(pkg).apply { category?.let(::addCategory) }
-        context.packageManager.queryIntentActivities(intent, 0).firstOrNull { it.activityInfo.exported }
-            ?.let { intent.setComponent(ComponentName(it.activityInfo.packageName, it.activityInfo.name)) }
-    }
-
     private fun describe(config: AudioRecordingConfiguration) = Recording(
         config.clientAudioSessionId, clientOf(config), config.clientAudioSource.takeIf { it >= 0 } ?: MediaRecorder.AudioSource.DEFAULT,
         config.isClientSilenced,
@@ -197,6 +240,5 @@ internal class AssistantHandover(
         const val SHOW_MS = 3_000L
         const val CLOSE_MS = 1_500L
         const val AUDIBLE_MS = 12_000L
-        val ENTRIES = listOf("android.intent.action.VOICE_ASSIST" to null, Intent.ACTION_ASSIST to null, Intent.ACTION_MAIN to Intent.CATEGORY_LAUNCHER)
     }
 }

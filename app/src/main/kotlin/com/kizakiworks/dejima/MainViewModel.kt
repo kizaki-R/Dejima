@@ -207,8 +207,22 @@ class MainViewModel @Inject constructor(
 
     /** Closes the panel of something that is still being changed. That goes on and tells how it went. */
     fun leave() {
-        if (_changing.value) say(R.string.change_goes_on)
+        val feature = (_overlay.value as? Overlay.Detail)?.feature
+        if (_changing.value) say(R.string.change_goes_on) else if (feature != null && unused.isNotEmpty()) forgetPicks(feature)
         close()
+    }
+
+    /** What was picked before for something in use, as long as the new pick is not applied. */
+    private val unused = mutableMapOf<String, String?>()
+
+    /** Otherwise it would ask for attention because of something the user has turned down. */
+    private fun forgetPicks(feature: Feature) {
+        val picks = unused.toMap()
+        unused.clear()
+        work {
+            picks.forEach { (key, value) -> choices.setOption(feature.id, key, value) }
+            runtime.refresh(feature.id)
+        }
     }
 
     /** Whatever was opened in the meantime stays. */
@@ -338,6 +352,7 @@ class MainViewModel @Inject constructor(
 
     fun detail(feature: Feature) {
         _plan.value = null
+        unused.clear()
         _overlay.value = Overlay.Detail(feature)
         work { loadPlan(feature) }
     }
@@ -348,6 +363,7 @@ class MainViewModel @Inject constructor(
     }
 
     fun apply(plan: Plan) = change { asked ->
+        unused.clear()
         val report = runtime.apply(plan)
         // A plain success shows on the page itself.
         if (report.isSuccess && !plan.strategy.needsReboot && report.steps.none { it.outcome == StepOutcome.UNVERIFIED }) {
@@ -412,6 +428,8 @@ class MainViewModel @Inject constructor(
     }
 
     fun setOption(feature: Feature, key: String, value: String) = work {
+        val seen = (_overlay.value as? Overlay.Detail)?.feature == feature && runtime.states.value.getValue(feature.id).applied
+        if (seen && key !in unused) unused[key] = choices.option(feature.id, key)
         choices.setOption(feature.id, key, value)
         _plan.value = null
         runtime.refresh(feature.id)

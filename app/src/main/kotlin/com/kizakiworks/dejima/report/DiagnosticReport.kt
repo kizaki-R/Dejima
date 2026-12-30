@@ -226,6 +226,10 @@ class DiagnosticReport @Inject constructor(
         val SETTINGS = listOf(
             "secure" to "voice_interaction_service", "secure" to "assistant", "secure" to "assist_structure_enabled", "secure" to "assist_screenshot_enabled",
             "secure" to "navigation_mode", "secure" to "assist_long_press_home_enabled", "global" to "hide_gesture_line", "global" to "power_button_long_press",
+            // ColorOS: what the bar and the home button call when they are held.
+            "secure" to "oplus_home_handle_wake_up_ocr_enable", "secure" to "oplus_gesture_handle_cui_enable",
+            "secure" to "oplus_home_button_wake_up_ocr_enable", "secure" to "oplus_home_button_cui_enable",
+            "system" to "long_press_power_key", "system" to "haptic_feedback_enabled",
             // Shizuku ends with the last of these two.
             "global" to "adb_enabled", "global" to "adb_wifi_enabled",
         )

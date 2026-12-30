@@ -234,7 +234,8 @@ private fun stepText(step: PlannedStep): Pair<String, Boolean> = when (val cell 
     is HookAppCell -> cell.pkg to true
     is WatchAppCell -> when (cell.list) {
         WatchList.ASSISTANT -> stringResource(R.string.step_replace, cell.pkg) to false
-        WatchList.ASSISTANT_TARGET -> stringResource(R.string.step_open, cell.pkg) to false
+        WatchList.ASSISTANT_TARGET, WatchList.POWER_TARGET ->
+            stringResource(R.string.step_open, if (cell.pkg == WatchList.CIRCLE_TO_SEARCH) stringResource(R.string.search_title) else cell.pkg) to false
         WatchList.DEVELOPER, WatchList.ACCESSIBILITY -> stringResource(R.string.step_watch, cell.pkg) to false
         WatchList.WAKE -> stringResource(R.string.step_wake, cell.pkg) to false
     }

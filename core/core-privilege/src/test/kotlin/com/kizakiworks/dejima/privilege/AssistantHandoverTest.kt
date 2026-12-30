@@ -56,10 +56,19 @@ class AssistantHandoverTest {
         assertEquals("com.brand.voice", listening.started(listOf(rec(4)), brand, 60_200 + ListeningAssistant.COOLDOWN_MS))
     }
 
+    @Test fun noticesAPageThatClosesItself() {
+        fun dump(window: String, app: String) = "  mCurrentFocus=Window{88e91c1 u0 $window}\n  mFocusedApp=ActivityRecord{238777139 u0 $app t2}\n"
+        val home = "com.example.launcher/com.example.launcher.Home"
+        assertNull(AssistantPages.isShown(dump(home, "com.example.ai/.Assist"), "com.example.ai"))
+        assertEquals(true, AssistantPages.isShown(dump("com.example.ai/com.example.ai.Assist", "com.example.ai/.Assist"), "com.example.ai"))
+        assertEquals(false, AssistantPages.isShown(dump(home, home), "com.example.ai"))
+    }
+
     @Test fun aTargetAloneIsNothingToDo() {
         val target = WatchTasks().with(WatchList.ASSISTANT_TARGET, "com.example.ai", true)
         assertTrue(target.isEmpty)
         assertFalse(target.with(WatchList.ASSISTANT, "com.brand.voice", true).isEmpty)
         assertFalse(target.with(WatchList.DEVELOPER, "com.example.bank", true).isEmpty)
+        assertTrue(WatchTasks().with(WatchList.POWER_TARGET, WatchList.CIRCLE_TO_SEARCH, true).isEmpty)
     }
 }

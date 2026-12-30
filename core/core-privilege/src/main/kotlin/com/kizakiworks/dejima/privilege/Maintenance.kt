@@ -13,6 +13,7 @@ import android.os.PersistableBundle
 import android.os.Process
 import com.kizakiworks.dejima.api.Capability
 import com.kizakiworks.dejima.api.CellRead
+import com.kizakiworks.dejima.api.Change
 import com.kizakiworks.dejima.api.Command
 import com.kizakiworks.dejima.api.SettingCell
 import com.kizakiworks.dejima.api.SettingsNamespace
@@ -59,6 +60,7 @@ internal fun wasForgotten(entry: SnapshotEntry, now: CellRead) =
     entry.cell == ASSISTANT_SERVICE && !entry.target.isNullOrEmpty() && now is CellRead.Known && now.value.isNullOrEmpty()
 
 private val ASSISTANT_SERVICE = SettingCell(SettingsNamespace.SECURE, "voice_interaction_service")
+private val HELD_LINE = SettingCell(SettingsNamespace.SECURE, "NavLongPress")
 
 /** Housekeeping after a start, and again as soon as Shizuku or root becomes available. */
 @Singleton
@@ -117,6 +119,7 @@ class Maintenance @Inject constructor(
             reminder.dismiss()
             runCatching { guard.complete() }
             runCatching { restoreAssistant() }
+            runCatching { renewHeldLine() }
         }
         flags.armListGuard()
         // Also stops it when the mode no longer allows it.
@@ -127,6 +130,11 @@ class Maintenance @Inject constructor(
         }
         reopen()
         !runtime.engine.hasTransientLeftOver() && !mustWait(flags.tasks, env.mode, env.capabilities)
+    }
+
+    /** Up to 0.4.7 the word was one that HyperOS replaces as soon as its page for navigation is opened. */
+    private suspend fun renewHeldLine() {
+        runtime.snapshots.entries.filter { it.cell == HELD_LINE && it.target == "none" }.forEach { runtime.engine.apply(it.owner, listOf(Change(HELD_LINE, "None"))) }
     }
 
     private suspend fun restoreAssistant() {

@@ -426,8 +426,19 @@ enum class WatchList {
     /** What opens instead of them. Holds one app at most. */
     ASSISTANT_TARGET,
 
+    /** What the power key opens. Holds one app at most, or [CIRCLE_TO_SEARCH]. */
+    POWER_TARGET,
+
     /** May be started by a notification even after the system has stopped them. */
-    WAKE,
+    WAKE;
+
+    /** Says how something is done, which asks for nothing by itself. */
+    val isTarget get() = this == ASSISTANT_TARGET || this == POWER_TARGET
+
+    companion object {
+        /** Stands where the name of an app does. */
+        const val CIRCLE_TO_SEARCH = "circle.to.search"
+    }
 }
 
 /** Dejima's own part among the services that the system asks for passkeys. Values: "1" or null. */

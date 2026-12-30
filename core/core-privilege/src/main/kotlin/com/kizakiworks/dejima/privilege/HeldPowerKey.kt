@@ -7,7 +7,7 @@ package com.kizakiworks.dejima.privilege
  * Tells when the power key itself is held, whatever the system makes of it. ColorOS 17 does not write the line that
  * version 16 does, and once its own assistant is turned off nothing else shows that the key was held.
  */
-internal class HeldPowerKey(private val onHeld: () -> Unit) : InputListener {
+internal class HeldPowerKey(private val holdMs: Long = HOLD_MS, private val onHeld: () -> Unit) : InputListener {
     private val volume = mutableSetOf<Int>()
     private var since: Long? = null
 
@@ -39,10 +39,10 @@ internal class HeldPowerKey(private val onHeld: () -> Unit) : InputListener {
         }
     }
 
-    override fun remaining(nowMs: Long): Long? = since?.let { (it + HOLD_MS - nowMs).coerceAtLeast(0) }
+    override fun remaining(nowMs: Long): Long? = since?.let { (it + holdMs - nowMs).coerceAtLeast(0) }
 
     override fun onTime(nowMs: Long) {
-        if (nowMs - (since ?: return) < HOLD_MS) return
+        if (nowMs - (since ?: return) < holdMs) return
         // Told once for each press.
         since = null
         onHeld()
@@ -61,6 +61,9 @@ internal class HeldPowerKey(private val onHeld: () -> Unit) : InputListener {
 
         /** A little longer than the system waits, so that its own assistant has been called by then and can be ended. */
         const val HOLD_MS = 650L
+
+        /** Where the system does nothing by itself, there is nobody to wait for. */
+        const val QUIET_HOLD_MS = 450L
         private val KEY = Regex("""\bKEY_(POWER|VOLUMEDOWN|VOLUMEUP)\b""")
 
         /** @param text what "getevent -lp" prints. @return the devices with the power key or a volume key, or none without a power key */

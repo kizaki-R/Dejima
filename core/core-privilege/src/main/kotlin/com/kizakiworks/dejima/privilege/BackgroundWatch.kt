@@ -6,6 +6,7 @@ package com.kizakiworks.dejima.privilege
 import android.content.ComponentName
 import android.content.Context
 import android.content.Intent
+import android.util.Log
 import com.kizakiworks.dejima.api.CellRead
 import com.kizakiworks.dejima.api.SettingCell
 import com.kizakiworks.dejima.api.SettingsNamespace
@@ -15,14 +16,16 @@ import com.kizakiworks.dejima.api.WorkingMode
 import com.topjohnwu.superuser.Shell
 import com.topjohnwu.superuser.ipc.RootService
 import dagger.hilt.android.qualifiers.ApplicationContext
+import java.io.File
+import java.util.UUID
+import javax.inject.Inject
+import javax.inject.Singleton
+import kotlin.concurrent.thread
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
 import rikka.shizuku.Shizuku
-import java.io.File
-import javax.inject.Inject
-import javax.inject.Singleton
 
 /** Everything the background part is asked to do. */
 data class WatchTasks(
@@ -31,7 +34,7 @@ data class WatchTasks(
     val connection: Boolean = false,
     val apps: Map<WatchList, Set<String>> = emptyMap(),
 ) {
-    val isEmpty get() = !navigation && !powerKey && !connection && apps.all { (list, picked) -> picked.isEmpty() || list == WatchList.ASSISTANT_TARGET }
+    val isEmpty get() = !navigation && !powerKey && !connection && apps.all { (list, picked) -> picked.isEmpty() || list.isTarget }
     fun apps(list: WatchList) = apps[list].orEmpty()
     fun with(list: WatchList, pkg: String, on: Boolean) =
         copy(apps = apps + (list to if (on) apps(list) + pkg else apps(list) - pkg))
@@ -40,7 +43,7 @@ data class WatchTasks(
 /** Starts and stops the part that keeps working while the app is closed. It outlives the app, but not a restart of the phone. */
 @Singleton
 class BackgroundWatch @Inject constructor(
-    @ApplicationContext context: Context,
+    @param:ApplicationContext private val context: Context,
     private val modes: ModeStore,
     private val shizuku: ShizukuConnection,
     private val flags: AppFlags,
@@ -73,6 +76,36 @@ class BackgroundWatch @Inject constructor(
         }
     }
 
+    /** Only for phones where Shizuku cannot start it, because then nobody but the program itself keeps it for the app. */
+    private val viaCommand = object : BoundService<IBackgroundWatch>(IBackgroundWatch.Stub::asInterface, pauseMs = 60_000) {
+        private val component = ComponentName(context.packageName, WatchStarter.ENTRY)
+
+        override fun bind() {
+            val token = UUID.randomUUID().toString()
+            WatchProvider.onArrived = { arrived, binder -> if (arrived == token) connection.onServiceConnected(component, binder) }
+            run(WatchStarter.startCommand(context.applicationInfo.sourceDir, context.packageName, flags.watchFile, version, token))
+        }
+
+        fun stop() {
+            // Nothing was ever started, or it is not the shell's.
+            if (File("${flags.watchFile}.owner").exists()) run(WatchStarter.stopCommand(context.packageName, flags.watchFile))
+            markLost()
+        }
+
+        /** Not waited for: starting takes seconds, and the answer comes another way. */
+        private fun run(script: String) {
+            thread(name = "dejima-start", isDaemon = true) {
+                runCatching { shizuku.run(script) }.onFailure { Log.w(LogFollower.LOG_TAG, "start", it) }
+            }
+        }
+    }
+
+    private suspend fun overShizuku(): IBackgroundWatch? {
+        if (shizuku.shizukuState.value != ShizukuState.READY) return null
+        if (!shizuku.cannotStart) viaShizuku.get()?.let { return it }
+        return viaCommand.get()
+    }
+
     /**
      * Leaves exactly one running with the access of the current mode, or none.
      *
@@ -83,20 +116,23 @@ class BackgroundWatch @Inject constructor(
         val root = wanted && modes.mode.value == WorkingMode.FULL && Shell.isAppGrantedRoot() == true
         withContext(Dispatchers.Main) {
             // Neither may ask for access just to find out that there is nothing to stop.
-            if ((!wanted || root) && shizuku.shizukuState.value == ShizukuState.READY) runCatching { viaShizuku.stop() }
+            if ((!wanted || root) && shizuku.shizukuState.value == ShizukuState.READY) {
+                runCatching { viaShizuku.stop() }
+                runCatching { viaCommand.stop() }
+            }
             if (!root && Shell.isAppGrantedRoot() == true) runCatching { viaRoot.stop() }
         }
         if (tasks.isEmpty) return null
         val service = when {
             root -> viaRoot.get()
-            wanted && shizuku.shizukuState.value == ShizukuState.READY && !shizuku.cannotStart -> viaShizuku.get()
+            wanted -> overShizuku()
             else -> null
         }
         withContext(Dispatchers.IO) {
             val answer = runCatching {
                 service?.run {
                     val refused = configure(
-                        tasks.navigation, tasks.powerKey, tasks.connection, tasks.apps(WatchList.DEVELOPER).toList(), tasks.apps(WatchList.ACCESSIBILITY).toList(),
+                        tasks.navigation, tasks.powerKey, tasks.apps(WatchList.POWER_TARGET).firstOrNull().orEmpty(), tasks.connection, tasks.apps(WatchList.DEVELOPER).toList(), tasks.apps(WatchList.ACCESSIBILITY).toList(),
                         tasks.apps(WatchList.ASSISTANT).toList(), tasks.apps(WatchList.ASSISTANT_TARGET).firstOrNull().orEmpty(),
                         tasks.apps(WatchList.WAKE).toList(), flags.watchFile, flags.finishedWatch,
                     )
@@ -118,8 +154,7 @@ class BackgroundWatch @Inject constructor(
         val service = when {
             modes.mode.value == WorkingMode.NONE -> null
             modes.mode.value == WorkingMode.FULL && Shell.isAppGrantedRoot() == true -> viaRoot.get()
-            shizuku.shizukuState.value == ShizukuState.READY && !shizuku.cannotStart -> viaShizuku.get()
-            else -> null
+            else -> overShizuku()
         } ?: return listOf("cannot be reached")
         withContext(Dispatchers.IO) {
             runCatching { listOf("running: ${service.isWatching}") + service.events() }.getOrElse { listOf("no answer: ${it.message}") }

@@ -169,6 +169,8 @@ The marker is part of the system files, which Shizuku cannot change. Neither met
 
 ### Hold the power button for the assistant
 
+Opens Google / Gemini, Circle to Search, ChatGPT, Claude, Copilot or Perplexity. The table shows the default, Google / Gemini:
+
 | System | Shizuku | Root | LSPosed | Method with Shizuku and root |
 |---|:-:|:-:|:-:|---|
 | MagicOS | ✓ | ✓ | — | Standard Android setting |
@@ -178,6 +180,17 @@ The marker is part of the system files, which Shizuku cannot change. Neither met
 | Other | ○ | ○ | — | Standard Android setting |
 
 On ColorOS, the method for Shizuku and root is a background feature. All other methods stay in effect after a restart.
+
+For every other choice, Dejima listens for the power button in the background, which makes it a background feature¹. Circle to Search needs Google as the assistant; the others do not.
+
+| System | Shizuku | Root | Method |
+|---|:-:|:-:|---|
+| MagicOS | ✓ | ✓ | Turns off the system’s own long-press action |
+| HyperOS | ✓ | ✓ | Turns off the system’s own long-press action |
+| ColorOS | ✓ | ✓ | Closes Breeno and opens your choice. Breeno may appear briefly |
+| OriginOS, other | ✕ | ✕ | |
+
+Holding the button for about 3 seconds still shows the power menu.
 
 ### Circle to Search
 
@@ -191,6 +204,8 @@ Can be started from Dejima, a quick settings tile, or any button or gesture app.
 | HyperOS | ✓ | ✓ | — | Reads the touch position and turns off the system’s own long-press action |
 | ColorOS | ✓ | ✓ | — | Reads the touch position and turns off the system’s own long-press action |
 | Other | ✕ | ✕ | ✕ | |
+
+On HyperOS it also works while the gesture line is hidden, in the same place. The vibration follows the system’s haptic feedback setting.
 
 ### Replace the built-in assistant
 

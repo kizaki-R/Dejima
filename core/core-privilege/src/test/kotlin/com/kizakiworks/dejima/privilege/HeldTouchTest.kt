@@ -177,6 +177,27 @@ class HeldTouchTest {
         assertFalse(bar.isHeldAt(.5f, .01f))
     }
 
+    /** The same phone with the line for gestures switched off, which leaves no bar at all. */
+    private fun withoutLine(size: String = "1280x2772", rotation: Int = 0, statusBar: Boolean = true, keyboard: Boolean = false) = """
+        init=1280x2772 520dpi mMinSizeOfResizeableTaskDp=200 cur=$size app=$size
+        mAwake=true mScreenOnEarly=true
+        isKeyguardShowing=false
+        mCurrentRotation=ROTATION_$rotation
+        InsetsSource id=3 type=ime frame=[0,1700][1280,2772] visible=$keyboard flags= sideHint=BOTTOM
+        InsetsSource id=83f10000 type=statusBars frame=[0,0][1280,152] visible=$statusBar flags= sideHint=TOP
+    """
+
+    @Test fun aLineTheUserHasHiddenKeepsItsPlace() {
+        val bar = NavigationBar.parse(withoutLine())!!
+        assertTrue(bar.isHeldAt(.5f, .99f))
+        assertFalse(bar.isHeldAt(.5f, .96f))
+        assertFalse(bar.isHeldAt(.1f, .99f))
+        assertTrue(NavigationBar.parse(withoutLine("2772x1280", 90))!!.isHeldAt(.01f, .5f))
+        assertNull(NavigationBar.parse(withoutLine(statusBar = false)))
+        assertNull(NavigationBar.parse(withoutLine(keyboard = true)))
+        assertNull(NavigationBar.parse(dump(visible = false) + "InsetsSource id=1 type=statusBars frame=[0,0][1280,152] visible=true"))
+    }
+
     @Test fun followsTheWayThePhoneIsHeld() {
         val wide = "[0,1215][2772,1280]"
         val left = NavigationBar.parse(dump("2772x1280", 90, wide))!!

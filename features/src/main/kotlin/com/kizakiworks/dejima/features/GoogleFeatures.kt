@@ -106,10 +106,27 @@ internal fun googleFeatures(): List<Feature> = listOf(
     ),
     Definition(
         "google_power_key", GOOGLE, R.string.google_power_title, R.string.google_power_text,
-        // The others open whatever assistant the user has picked.
-        diagnose = { if (it.device.romId in setOf("hyperos", "coloros", "originos")) it.missing(Google.APP, R.string.google_app_missing) else null },
+        options = listOf(POWER_TARGET),
+        diagnose = { ctx ->
+            val target = ctx.choice("google_power_key", POWER_TARGET)
+            when {
+                target != Google.APP && ctx.device.romId !in QUIET_POWER_KEY ->
+                    Health(HealthState.WARNING, detailRes = R.string.google_power_default_only, blocks = true)
+                target == WatchList.CIRCLE_TO_SEARCH -> ctx.missing(Google.APP, R.string.google_app_missing)
+                    // Whoever is the assistant is asked for it.
+                    ?: Health(HealthState.WARNING, detailRes = R.string.google_navigation_assistant, blocks = true)
+                        .takeIf { (ctx.read(secure("voice_interaction_service")) as? CellRead.Known)?.value != Google.VOICE }
+                target != Google.APP -> missingTarget(ctx, target)
+                // The others open whatever assistant the user has picked.
+                ctx.device.romId in setOf("hyperos", "coloros", "originos") -> ctx.missing(Google.APP, R.string.google_app_missing)
+                else -> null
+            }
+        },
         strategies = listOf(
-            Way("shell", R.string.way_shell, setOf(Capability.SHELL), support = ::powerSettingSupport) { ctx ->
+            Way(
+                "shell", R.string.way_shell, setOf(Capability.SHELL),
+                support = { if (opensByDejima(it)) SupportLevel.UNSUPPORTED else powerSettingSupport(it) },
+            ) { ctx ->
                 // HyperOS has a setting of its own, ignores the one of Android and clears that one on every start.
                 if (ctx.device.romId == "hyperos") listOf(Change(system("long_press_power_key"), "launch_google_search"))
                 // 5 means "start the default assistant".
@@ -119,7 +136,7 @@ internal fun googleFeatures(): List<Feature> = listOf(
                 "hook", R.string.way_hook, setOf(Capability.HOOK_SYSTEM), Risk.MEDIUM,
                 support = {
                     when {
-                        it.device.romId !in setOf("hyperos", "coloros", "originos") || !it.hasService(Google.VOICE) -> SupportLevel.UNSUPPORTED
+                        opensByDejima(it) || it.device.romId !in setOf("hyperos", "coloros", "originos") || !it.hasService(Google.VOICE) -> SupportLevel.UNSUPPORTED
                         it.seenOnHyperOs4() || it.seenOnColorOs16() -> SupportLevel.VERIFIED
                         else -> SupportLevel.POSSIBLE
                     }
@@ -130,12 +147,27 @@ internal fun googleFeatures(): List<Feature> = listOf(
                 "watch", R.string.way_watch, setOf(Capability.SHELL), Risk.MEDIUM, warningRes = R.string.google_power_watch,
                 support = {
                     when {
-                        it.device.romId != "coloros" || !it.hasService(Google.VOICE) -> SupportLevel.UNSUPPORTED
+                        it.device.romId != "coloros" || !opensByDejima(it) && !it.hasService(Google.VOICE) -> SupportLevel.UNSUPPORTED
                         it.seenOnColorOs16() -> SupportLevel.VERIFIED
                         else -> SupportLevel.POSSIBLE
                     }
                 },
-            ) { ctx -> listOf(Change(AppFlagCell(AppFlags.POWER_KEY), "1")) + comesBack(ctx) },
+            ) { ctx -> powerKey(ctx) + comesBack(ctx) },
+            // These can be told to do nothing, which leaves the key to Dejima. The power menu comes after three seconds as ever.
+            Way(
+                "own", R.string.way_watch, setOf(Capability.SHELL), Risk.MEDIUM, warningRes = R.string.google_power_own,
+                support = {
+                    when {
+                        !opensByDejima(it) || it.device.romId !in setOf("hyperos", "magicos") -> SupportLevel.UNSUPPORTED
+                        it.seenOnHyperOs4() || it.seenOnMagicOs11() -> SupportLevel.VERIFIED
+                        else -> SupportLevel.POSSIBLE
+                    }
+                },
+            ) { ctx ->
+                // HyperOS takes any name it does not know for a function without effect. "none" would bring the power menu at once.
+                val quiet = if (ctx.device.romId == "hyperos") Change(system("long_press_power_key"), "dejima") else Change(global("power_button_long_press"), "0")
+                (keepAwake(ctx) + powerKey(ctx) + quiet + comesBack(ctx)).distinct()
+            },
         ),
     ),
     Definition(
@@ -150,8 +182,6 @@ internal fun googleFeatures(): List<Feature> = listOf(
                     // Circle to Search belongs to the Google app, and whoever is the assistant is asked for it.
                     (ctx.read(secure("voice_interaction_service")) as? CellRead.Known)?.value != Google.VOICE ->
                         Health(HealthState.WARNING, detailRes = R.string.google_navigation_assistant)
-                    (ctx.read(global("hide_gesture_line")) as? CellRead.Known)?.value == "1" ->
-                        Health(HealthState.WARNING, detailRes = R.string.google_navigation_hidden)
                     else -> null
                 }
                 ctx.device.romId != "magicos" -> null
@@ -187,10 +217,12 @@ internal fun googleFeatures(): List<Feature> = listOf(
                 },
             ) { ctx ->
                 // What the bar does by itself when it is held. ColorOS reads the text on the screen, if that is on.
-                val own = if (ctx.device.romId == "coloros") Change(secure("oplus_home_handle_wake_up_ocr_enable"), "0") else Change(secure("NavLongPress"), "none")
+                // HyperOS must get the word its own page uses: that page puts Xiao Ai back in place of any other.
+                val own = if (ctx.device.romId == "coloros") Change(secure("oplus_home_handle_wake_up_ocr_enable"), "0") else Change(secure("NavLongPress"), "None")
                 val home = if (ctx.device.romId == "coloros" && isHomeButtonConcerned(ctx)) listOf(Change(secure(HOME_BUTTON_KEY), "0")) else emptyList()
+                val others = if (ctx.device.romId == "coloros") OPLUS_HOLD_KEYS.filter { isEverSet(ctx, secure(it)) }.map { Change(secure(it), "0") } else emptyList()
                 val touch = listOf(own, Change(AppFlagCell(AppFlags.NAVIGATION_SEARCH), "1"))
-                (keepAwake(ctx) + home + touch + comesBack(ctx)).distinct()
+                (keepAwake(ctx) + home + others + touch + comesBack(ctx)).distinct()
             },
         ),
     ),
@@ -203,9 +235,7 @@ internal fun googleFeatures(): List<Feature> = listOf(
                 ctx.device.romId == "generic" -> Health(HealthState.UNSUPPORTED)
                 // Already switched off, for example by the way that turns off YOYO.
                 ctx.brandAssistants.isEmpty() -> Health(HealthState.NOT_NEEDED)
-                !ctx.isInstalled(target) ->
-                    Health(HealthState.WARNING, target, R.string.google_handover_missing, getApp = target.takeIf { it != COPILOT }, blocks = true)
-                else -> null
+                else -> missingTarget(ctx, target)
             }
         },
         strategies = listOf(
@@ -331,13 +361,33 @@ private fun brandOff(ctx: FeatureContext) = ctx.installedAssistants.sorted().map
 /** Still works where it is installed, but the Play Store no longer has a page for it. */
 private const val COPILOT = "com.microsoft.copilot"
 
-private val HANDOVER_TARGET = OptionSpec(
-    "target", R.string.option_target,
-    listOf(
-        OptionChoice(Google.APP, "Google / Gemini"), OptionChoice("com.openai.chatgpt", "ChatGPT"), OptionChoice("com.anthropic.claude", "Claude"),
-        OptionChoice(COPILOT, "Copilot"), OptionChoice("ai.perplexity.app.android", "Perplexity"),
-    ),
+private val GOOGLE_ASSISTANT = OptionChoice(Google.APP, "Google / Gemini")
+private val OTHER_ASSISTANTS = listOf(
+    OptionChoice("com.openai.chatgpt", "ChatGPT"), OptionChoice("com.anthropic.claude", "Claude"),
+    OptionChoice(COPILOT, "Copilot"), OptionChoice("ai.perplexity.app.android", "Perplexity"),
 )
+private val HANDOVER_TARGET = OptionSpec("target", R.string.option_target, listOf(GOOGLE_ASSISTANT) + OTHER_ASSISTANTS)
+private val POWER_TARGET = OptionSpec(
+    "target", R.string.option_target,
+    listOf(GOOGLE_ASSISTANT, OptionChoice(WatchList.CIRCLE_TO_SEARCH, labelRes = R.string.option_circle)) + OTHER_ASSISTANTS,
+)
+
+/** Where Dejima itself can answer the power key. */
+private val QUIET_POWER_KEY = setOf("hyperos", "coloros", "magicos")
+
+/** The system can only be told to open the assistant. Anything else is up to Dejima. */
+private fun opensByDejima(ctx: FeatureContext) = ctx.device.romId in QUIET_POWER_KEY && ctx.choice("google_power_key", POWER_TARGET) != Google.APP
+
+private fun powerKey(ctx: FeatureContext): List<Change> {
+    val target = ctx.choice("google_power_key", POWER_TARGET)
+    // The one that was there before Dejima could open anything else needs no entry.
+    val what = if (target == Google.APP) emptyList() else listOf(Change(WatchAppCell(WatchList.POWER_TARGET, target), "1"))
+    return what + Change(AppFlagCell(AppFlags.POWER_KEY), "1")
+}
+
+private fun missingTarget(ctx: FeatureContext, target: String) =
+    if (ctx.isInstalled(target)) null
+    else Health(HealthState.WARNING, target, R.string.google_handover_missing, getApp = target.takeIf { it != COPILOT }, blocks = true)
 
 /** Only given to apps the system trusts. Without the first one a sleeping phone is not woken for a notification. */
 private val PRIVILEGES = listOf(
@@ -412,6 +462,14 @@ private suspend fun isHomeButtonConcerned(ctx: FeatureContext): Boolean {
     suspend fun value(cell: Cell) = (ctx.read(cell) as? CellRead.Known)?.value
     return value(AppFlagCell(AppFlags.NAVIGATION_SEARCH)) != "1" || value(secure(HOME_BUTTON_KEY)) == "0" || value(secure("navigation_mode")) == "0"
 }
+
+/**
+ * What else calls Breeno when the bar or the home button is held. Which of them counts differs between the phones. One
+ * that was never set is off, so nobody who has applied this before is asked to do it again for that.
+ */
+private val OPLUS_HOLD_KEYS = listOf("oplus_gesture_handle_cui_enable", "oplus_home_button_cui_enable", "oplus_home_button_wake_up_ocr_enable")
+
+private suspend fun isEverSet(ctx: FeatureContext, cell: Cell) = (ctx.read(cell) as? CellRead.Known)?.value != null
 
 private const val RECOGNIZER_KEY = "voice_recognition_service"
 

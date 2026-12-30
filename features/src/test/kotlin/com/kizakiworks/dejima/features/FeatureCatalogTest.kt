@@ -194,14 +194,15 @@ class FeatureCatalogTest {
             val cells = StrategySelector.select(feature(id), Phone("hyperos"))!!.changes(Phone("hyperos")).map { it.cell }
             assertTrue(id, cells.any { it is SettingListItemCell && it.item == Google.APP })
         }
-        assertEquals("none", way.changes(Phone("hyperos")).single { it.cell == secure("NavLongPress") }.target)
+        assertEquals("None", way.changes(Phone("hyperos")).single { it.cell == secure("NavLongPress") }.target)
         val on = mapOf<Cell, String?>(AppFlagCell(AppFlags.NAVIGATION_SEARCH) to "1", secure("voice_interaction_service") to Google.VOICE)
         assertEquals(null, feature.diagnose(Phone("hyperos", values = on)))
         assertEquals(
             R.string.google_navigation_assistant,
             feature.diagnose(Phone("hyperos", values = on + (secure("voice_interaction_service") to "com.miui.voiceassist/.Any")))?.detailRes,
         )
-        assertEquals(R.string.google_navigation_hidden, feature.diagnose(Phone("hyperos", values = on + (global("hide_gesture_line") to "1")))?.detailRes)
+        // Dejima knows where the line would be.
+        assertEquals(null, feature.diagnose(Phone("hyperos", values = on + (global("hide_gesture_line") to "1"))))
     }
 
     @Test fun hyperOsMayNotFreezeAppsThatRunInTheBackground() = runTest {
@@ -265,6 +266,43 @@ class FeatureCatalogTest {
         suspend fun cells(rom: String) = feature("google_power_key").strategies.first().changes(Phone(rom)).map { it.cell }
         assertEquals(listOf(system("long_press_power_key")), cells("hyperos"))
         assertEquals(listOf(global("power_button_long_press")), cells("magicos"))
+    }
+
+    @Test fun thePowerKeyOpensWhatIsPicked() = runTest {
+        val feature = feature("google_power_key")
+        val google = mapOf<Cell, String?>(secure("voice_interaction_service") to Google.VOICE)
+        fun phone(rom: String, target: String, values: Map<Cell, String?> = google, installed: (String) -> Boolean = { true }) =
+            Phone(rom, options = mapOf("google_power_key/target" to target), values = values, installed = installed)
+        val circle = WatchList.CIRCLE_TO_SEARCH
+        val chat = "com.openai.chatgpt"
+        for ((rom, quiet) in mapOf("hyperos" to (system("long_press_power_key") to "dejima"), "magicos" to (global("power_button_long_press") to "0"), "coloros" to null)) {
+            for (target in listOf(circle, chat)) {
+                val phone = phone(rom, target)
+                assertNull("$rom $target", feature.diagnose(phone))
+                val changes = StrategySelector.select(feature, phone)!!.changes(phone)
+                assertTrue(rom, changes.any { it.cell == WatchAppCell(WatchList.POWER_TARGET, target) && it.target == "1" })
+                assertTrue(rom, changes.any { it.cell == AppFlagCell(AppFlags.POWER_KEY) && it.target == "1" })
+                quiet?.let { (cell, value) -> assertEquals(rom, value, changes.single { it.cell == cell }.target) }
+            }
+            // As before, the system opens it wherever it can.
+            val before = phone(rom, Google.APP)
+            assertTrue(rom, StrategySelector.select(feature, before)!!.changes(before).none { it.cell is WatchAppCell })
+        }
+        assertEquals(R.string.google_navigation_assistant, feature.diagnose(phone("hyperos", circle, emptyMap()))?.detailRes)
+        assertEquals(chat, feature.diagnose(phone("hyperos", chat) { it != chat })?.getApp)
+        for (rom in listOf("generic", "originos")) {
+            val refused = feature.diagnose(phone(rom, chat))!!
+            assertEquals(R.string.google_power_default_only, refused.detailRes)
+            assertTrue(refused.blocks)
+        }
+    }
+
+    @Test fun nothingElseCallsBreenoWhenTheBarIsHeld() = runTest {
+        suspend fun changes(values: Map<Cell, String?>) = Phone("coloros", values = values).let { StrategySelector.select(feature("google_navigation"), it)!!.changes(it) }
+        val key = secure("oplus_gesture_handle_cui_enable")
+        assertEquals("0", changes(mapOf(key to "1")).single { it.cell == key }.target)
+        assertTrue(changes(mapOf(key to "0")).any { it.cell == key })
+        assertTrue(changes(emptyMap()).none { it.cell == key })
     }
 
     @Test fun assistantMaySeeTheScreenSinceAndroid17() = runTest {

@@ -42,8 +42,10 @@
     <string name="google_assistant_text">Updates every location where Android stores the default assistant, including those not shown in Settings. Circle to Search also requires this.</string>
     <string name="google_assistant_restart">Google\'s “Speech Recognition &amp; Synthesis” app is not installed, so the system clears this setting at every restart. Dejima applies it again once Shizuku or root is available. To keep the setting permanently, install the app from the Play Store and apply this feature again.</string>
     <string name="google_power_title">Hold the power button for the assistant</string>
-    <string name="google_power_text">Opens the default assistant instead of the phone\'s built-in one. Power off and emergency gestures are not affected.</string>
-    <string name="google_power_watch">Dejima monitors the system log, the power button and the volume buttons in the background. When only the power button is held, it closes the built-in assistant and opens Google. The built-in assistant may appear briefly.</string>
+    <string name="google_power_text">Opens the assistant you select or Circle to Search instead of the phone\'s built-in assistant. Power off and emergency gestures are not affected.</string>
+    <string name="google_power_watch">Dejima monitors the system log, the power button and the volume buttons in the background. When only the power button is held, it closes the built-in assistant and opens your selection. The built-in assistant may appear briefly.</string>
+    <string name="google_power_own">Dejima monitors the power button and the volume buttons in the background and opens your selection when only the power button is held. Holding it for about 3 seconds still shows the power menu. After a restart, this resumes once Shizuku or root is available. Until then, holding the power button does not open an assistant.</string>
+    <string name="google_power_default_only">This system can only open the default assistant. Select Google / Gemini.</string>
     <string name="way_watch">Background monitoring</string>
     <string name="google_handover_title">Replace the built-in assistant</string>
     <string name="google_handover_text">When the built-in assistant is started, for example by its wake word, it is closed and the assistant you select opens instead. The wake word itself does not change.</string>
@@ -54,6 +56,7 @@
     <string name="google_brand_off_warning">The wake word and related features, such as AI calls, are unavailable until you undo this. Undoing “Set Google as the assistant” also restores the built-in assistant.</string>
     <string name="google_brand_off_current">The built-in assistant is still the default. Set Google as the assistant first.</string>
     <string name="option_target">Open instead</string>
+    <string name="option_circle">Circle to Search</string>
     <string name="google_navigation_title">Hold the navigation bar for Circle to Search</string>
     <string name="google_navigation_text">Holding the navigation bar at the bottom opens Circle to Search instead of the phone\'s built-in assistant. Set Google as the assistant first. Without LSPosed, a background process does this and resumes after a restart once Shizuku or root is available.</string>
     <string name="google_navigation_yoyo">YOYO is still enabled and responds first. Set Google as the assistant using the method that disables YOYO.</string>
