@@ -15,7 +15,9 @@ import android.os.HandlerThread
 import android.os.IBinder
 import android.os.Process
 import android.os.SystemClock
+import android.service.voice.VoiceInteractionService
 import android.util.Log
+import com.kizakiworks.dejima.api.WatchList
 import kotlin.concurrent.thread
 
 /** One app that is using the microphone. */
@@ -51,7 +53,12 @@ internal class ListeningAssistant(private val cooldownMs: Long = COOLDOWN_MS) {
 }
 
 /** Where the apps begin that people talk to. */
-internal class AssistantPages(private val context: Context, private val run: (List<String>) -> String?) {
+internal class AssistantPages(
+    private val context: Context,
+    /** Shows the assistant part of an app over the others. @return false when nothing appeared */
+    private val openPanel: (String) -> Boolean,
+    private val run: (List<String>) -> String?,
+) {
     /** The page for a conversation, or whatever the app shows on the home screen. */
     fun find(pkg: String): Intent? = find(pkg, ENTRIES)
 
@@ -61,8 +68,23 @@ internal class AssistantPages(private val context: Context, private val run: (Li
             ?.let { intent.setComponent(ComponentName(it.activityInfo.packageName, it.activityInfo.name)) }
     }
 
-    /** ChatGPT closes its page for this at once unless it is the default assistant. What it shows on the home screen works. */
     fun open(page: Intent): Boolean {
+        val service = panelOf(page.component!!.packageName) ?: return openPage(page)
+        thread(name = "dejima-panel", isDaemon = true) { if (!openPanel(service)) openPage(page) }
+        return true
+    }
+
+    /** Only for the apps this was tried with. */
+    private fun panelOf(pkg: String): String? {
+        if (pkg !in WatchList.PANEL_ASSISTANTS) return null
+        val service = context.packageManager.queryIntentServices(Intent(VoiceInteractionService.SERVICE_INTERFACE).setPackage(pkg), 0)
+            .firstOrNull()?.serviceInfo ?: return null
+        if (!AssistantPanel.mayPopUp(run(listOf("cmd", "appops", "get", "--user", "0", pkg, AssistantPanel.POP_UP)))) return null
+        return ComponentName(service.packageName, service.name).flattenToString()
+    }
+
+    /** ChatGPT closes its page for this at once unless it is the default assistant. What it shows on the home screen works. */
+    private fun openPage(page: Intent): Boolean {
         val pkg = page.component!!.packageName
         val opened = start(page)
         if (page.action != Intent.ACTION_MAIN) thread(name = "dejima-page", isDaemon = true) {

@@ -28,7 +28,7 @@ internal fun openCircleToSearch(context: Context, waitMs: Long = 0) {
     thread(name = "dejima-search") {
         FrozenGoogle.wake(app)
         Handler(Looper.getMainLooper()).postAtTime({
-            if (CircleToSearch.start() != CircleToSearch.Result.STARTED) {
+            if (CircleToSearch.start(app) != CircleToSearch.Result.STARTED) {
                 Toast.makeText(app, R.string.search_failed, Toast.LENGTH_LONG).show()
             }
         }, earliest)

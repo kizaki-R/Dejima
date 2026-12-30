@@ -155,9 +155,15 @@ private fun unfrozen(apps: Collection<String>): List<Change> =
     apps.sorted().map { Change(SettingListItemCell(system(ListSetting.HYPEROS_NO_FREEZE), it), "1") } + Change(AppFlagCell(AppFlags.LIST_GUARD), "1")
 
 /** Xiaomi's autostart switch is an app op that only has a number. Skipped where the system does not know it. */
-private suspend fun autostart(ctx: FeatureContext, pkg: String): List<Change> {
+private suspend fun autostart(ctx: FeatureContext, pkg: String) = hyperOsSwitch(ctx, pkg, "10008")
+
+/** Without it HyperOS lets an assistant answer, but keeps its panel from opening while another app is in use. */
+internal suspend fun showsPanel(ctx: FeatureContext, pkg: String): List<Change> =
+    if (pkg in WatchList.PANEL_ASSISTANTS) hyperOsSwitch(ctx, pkg, "10021") else emptyList()
+
+private suspend fun hyperOsSwitch(ctx: FeatureContext, pkg: String, op: String): List<Change> {
     if (ctx.device.romId != "hyperos") return emptyList()
-    val cell = AppOpCell(pkg, "10008")
+    val cell = AppOpCell(pkg, op)
     return if (ctx.read(cell) is CellRead.Known) listOf(Change(cell, "allow")) else emptyList()
 }
 

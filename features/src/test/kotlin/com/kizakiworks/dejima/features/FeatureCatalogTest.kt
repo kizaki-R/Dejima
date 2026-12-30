@@ -283,6 +283,9 @@ class FeatureCatalogTest {
                 assertTrue(rom, changes.any { it.cell == WatchAppCell(WatchList.POWER_TARGET, target) && it.target == "1" })
                 assertTrue(rom, changes.any { it.cell == AppFlagCell(AppFlags.POWER_KEY) && it.target == "1" })
                 quiet?.let { (cell, value) -> assertEquals(rom, value, changes.single { it.cell == cell }.target) }
+                // Only HyperOS has a switch for it, and only an app has a panel.
+                val panel = changes.filter { (it.cell as? AppOpCell)?.op == "10021" }
+                assertEquals(rom, if (rom == "hyperos" && target == chat) listOf(Change(AppOpCell(chat, "10021"), "allow")) else emptyList<Change>(), panel)
             }
             // As before, the system opens it wherever it can.
             val before = phone(rom, Google.APP)

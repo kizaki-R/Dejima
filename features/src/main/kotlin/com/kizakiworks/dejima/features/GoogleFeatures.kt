@@ -250,8 +250,9 @@ internal fun googleFeatures(): List<Feature> = listOf(
                     }
                 },
             ) { ctx ->
-                listOf(Change(WatchAppCell(WatchList.ASSISTANT_TARGET, ctx.choice("google_handover", HANDOVER_TARGET)), "1")) +
-                    ctx.brandAssistants.sorted().map { Change(WatchAppCell(WatchList.ASSISTANT, it), "1") } + comesBack(ctx)
+                val target = ctx.choice("google_handover", HANDOVER_TARGET)
+                listOf(Change(WatchAppCell(WatchList.ASSISTANT_TARGET, target), "1")) +
+                    ctx.brandAssistants.sorted().map { Change(WatchAppCell(WatchList.ASSISTANT, it), "1") } + showsPanel(ctx, target) + comesBack(ctx)
             },
         ),
     ),
@@ -378,11 +379,11 @@ private val QUIET_POWER_KEY = setOf("hyperos", "coloros", "magicos")
 /** The system can only be told to open the assistant. Anything else is up to Dejima. */
 private fun opensByDejima(ctx: FeatureContext) = ctx.device.romId in QUIET_POWER_KEY && ctx.choice("google_power_key", POWER_TARGET) != Google.APP
 
-private fun powerKey(ctx: FeatureContext): List<Change> {
+private suspend fun powerKey(ctx: FeatureContext): List<Change> {
     val target = ctx.choice("google_power_key", POWER_TARGET)
     // The one that was there before Dejima could open anything else needs no entry.
     val what = if (target == Google.APP) emptyList() else listOf(Change(WatchAppCell(WatchList.POWER_TARGET, target), "1"))
-    return what + Change(AppFlagCell(AppFlags.POWER_KEY), "1")
+    return what + Change(AppFlagCell(AppFlags.POWER_KEY), "1") + showsPanel(ctx, target)
 }
 
 private fun missingTarget(ctx: FeatureContext, target: String) =

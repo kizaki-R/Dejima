@@ -10,7 +10,7 @@ plugins {
 
 val versionMajor = 0
 val versionMinor = 4
-val versionPatch = 8
+val versionPatch = 9
 
 android {
     namespace = "com.kizakiworks.dejima"

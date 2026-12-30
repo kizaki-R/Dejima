@@ -284,11 +284,10 @@ internal fun FeatureDetails(model: MainViewModel, feature: Feature, state: Featu
         Options(stringResource(R.string.option_way), state.alternatives.map { a -> Option(stringResource(a.titleRes), a.id == way.id) { model.chooseWay(feature, a.id) } }, !busy)
     }
     if (available) feature.options.forEach { spec ->
-        val stored = choices.options["${feature.id}/${spec.key}"]
-        val selected = spec.choices.firstOrNull { it.value == stored } ?: spec.choices.first()
+        val selected = spec.chosen(choices.options["${feature.id}/${spec.key}"])
         Options(
             stringResource(spec.titleRes),
-            spec.choices.map { c -> Option(c.labelRes?.let { stringResource(it) } ?: c.label ?: c.value, c == selected) { model.setOption(feature, spec.key, c.value) } }, !busy,
+            spec.choices.map { c -> Option(c.title(), c == selected) { model.setOption(feature, spec.key, c.value) } }, !busy,
         )
     }
     if (way != null && way.support.canApply) {

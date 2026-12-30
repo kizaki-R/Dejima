@@ -86,6 +86,7 @@ open class BackgroundWatchImpl internal constructor(private val context: Context
         connection?.stop()
         opened?.stop()
         pause.restore()
+        panel.restore()
         exitProcess(0)
     }
 
@@ -113,6 +114,7 @@ open class BackgroundWatchImpl internal constructor(private val context: Context
         )
         this.powerTarget = powerTarget.ifEmpty { GOOGLE_APP }
         claim = (claim ?: WatchClaim(File("$stateFile.owner"), "${Process.myPid()}-${SystemClock.elapsedRealtime()}")).also { it.take() }
+        panel.prepare(File("$stateFile.assistant"))
         if (assistants.isEmpty()) {
             handover?.stop()
             handover = null
@@ -238,12 +240,15 @@ open class BackgroundWatchImpl internal constructor(private val context: Context
         stopped?.stop()
         restorer?.interrupt()
         pause.restore()
+        panel.restore()
         traces?.restore()
     }
 
     private val link = AssistantLink { run(it) }
 
-    private val pages = AssistantPages(context, ::run)
+    private val panel = AssistantPanel(CommandSettings, ::run, { CircleToSearch.startPanel() == CircleToSearch.Result.STARTED })
+
+    private val pages = AssistantPages(context, ::openPanel, ::run)
 
     private val isHonor = Build.MANUFACTURER.equals("HONOR", ignoreCase = true)
 
@@ -313,7 +318,8 @@ open class BackgroundWatchImpl internal constructor(private val context: Context
         FrozenGoogle.wakeAsShell()
         if (FrozenGoogle.isExpectedOn(Build.MANUFACTURER)) run(FrozenGoogle.UNFREEZE_SEARCH)
         val repaired = link.repair()
-        val result = CircleToSearch.start()
+        val service = run(listOf("settings", "--user", "0", "get", "secure", "voice_interaction_service"))?.trim()
+        val result = if (CircleToSearch.isAnotherAssistant(service)) CircleToSearch.Result.NO_ASSISTANT else CircleToSearch.start()
         log.add(topic, "asked for Circle to Search: ${result.name}${if (repaired) ", after connecting the assistant again" else ""}")
         noteWhatAppeared(topic)
         if (result == CircleToSearch.Result.STARTED) return
@@ -400,6 +406,12 @@ open class BackgroundWatchImpl internal constructor(private val context: Context
         log.add("assistant", "asked for the assistant: ${result.name}")
         if (result == CircleToSearch.Result.STARTED) noteWhatAppeared("assistant")
         return result == CircleToSearch.Result.STARTED
+    }
+
+    private fun openPanel(service: String): Boolean {
+        val shown = !isLocked() && panel.open(service)
+        log.add("assistant", "panel of ${service.substringBefore('/')}: $shown")
+        return shown
     }
 
     private fun isYoyoOn(): Boolean = if (systemGone) {

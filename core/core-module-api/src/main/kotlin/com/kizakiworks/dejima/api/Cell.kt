@@ -438,6 +438,9 @@ enum class WatchList {
     companion object {
         /** Stands where the name of an app does. */
         const val CIRCLE_TO_SEARCH = "circle.to.search"
+
+        /** These can be shown as a panel over other apps without being the default assistant. */
+        val PANEL_ASSISTANTS = setOf("com.openai.chatgpt", "com.anthropic.claude")
     }
 }
 

@@ -61,7 +61,8 @@ internal fun CheckupPage(model: MainViewModel, rows: List<Item>, padding: Paddin
             mainNote = if (fixable > 0) stringResource(R.string.fix_text) else null,
             applied = Section(
                 "applied", Zone.APPLIED, stringResource(R.string.state_applied),
-                applied.map { r -> r.entry.with(value = stringResource(r.feature.category.titleRes)) },
+                // Next to what the user picked, the name of the tab would read as if that were what opens.
+                applied.map { r -> r.entry.with(value = if (r.feature.options.isEmpty()) stringResource(r.feature.category.titleRes) else null) },
                 note = stringResource(if (applied.isNotEmpty()) R.string.applied_hint else if (rows.all { it.state.pending }) R.string.health_unknown_short else R.string.applied_none).takeIf { applied.isEmpty() || LocalStyle.current == UiStyle.GLASS },
                 act = if (applied.isEmpty()) null else Act(stringResource(R.string.undo_all_action), !busy) { model.show(Overlay.UndoAll) },
             ),
@@ -105,7 +106,7 @@ private fun newVersion(model: MainViewModel, release: Release) = Section("update
     }
 }
 
-private fun Entry.with(value: String) = Entry(key, title, status, tone, icon, area, code, value, flip, act, locked, open, details)
+private fun Entry.with(value: String?) = Entry(key, title, status, tone, icon, area, code, value, flip, act, locked, open, details)
 
 @Composable
 internal fun FeaturePage(model: MainViewModel, category: FeatureCategory, all: List<Item>, onlyUsable: Boolean, padding: PaddingValues) {

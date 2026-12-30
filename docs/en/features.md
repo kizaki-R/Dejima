@@ -192,6 +192,8 @@ For every other choice, Dejima listens for the power button in the background, w
 
 Holding the button for about 3 seconds still shows the power menu.
 
+ChatGPT and Claude appear as a panel over the current screen and ask for the microphone the first time. If the panel cannot be shown, the app opens instead. HyperOS needs the permission to open windows from the background for that app, which Dejima sets as well. On MagicOS, the app always opens while YOYO is the assistant.
+
 ### Circle to Search
 
 Can be started from Dejima, a quick settings tile, or any button or gesture app. Confirmed on all three systems with Shizuku and root. Google must be set as the assistant first.

@@ -18,6 +18,8 @@ import com.kizakiworks.dejima.api.EnvironmentStatus
 import com.kizakiworks.dejima.api.Feature
 import com.kizakiworks.dejima.api.FeatureCategory
 import com.kizakiworks.dejima.api.HealthState
+import com.kizakiworks.dejima.api.OptionChoice
+import com.kizakiworks.dejima.api.OptionSpec
 import com.kizakiworks.dejima.api.ShizukuState
 import com.kizakiworks.dejima.api.WorkingMode
 import com.kizakiworks.dejima.privilege.FeatureState
@@ -40,7 +42,7 @@ internal fun lockText(missing: Set<Capability>, mode: WorkingMode): String = whe
 }
 
 @Composable
-internal fun statusOf(feature: Feature, state: FeatureState, picked: Int, mode: WorkingMode, busy: Boolean): String {
+internal fun statusOf(feature: Feature, state: FeatureState, picked: Int, mode: WorkingMode, busy: Boolean, chosen: List<String> = emptyList()): String {
     if (state.pending) return stringResource(if (busy) R.string.checkup_running else R.string.health_unknown_short)
     val place = placeOf(feature, state, mode)
     val health = healthLabel(state.health.state)
@@ -70,11 +72,18 @@ internal fun statusOf(feature: Feature, state: FeatureState, picked: Int, mode: 
                 ),
             )
         }
+        if (place == Place.APPLIED) addAll(chosen)
         if (feature.temporary && place != Place.UNSUPPORTED) add(stringResource(R.string.state_temporary))
         if (picked > 0 && place != Place.UNSUPPORTED) add(pluralStringResource(R.plurals.apps_picked, picked, picked))
     }
     return parts.joinToString(" · ")
 }
+
+/** What the user picked, else the default. */
+internal fun OptionSpec.chosen(stored: String?): OptionChoice = choices.firstOrNull { it.value == stored } ?: choices.first()
+
+@Composable
+internal fun OptionChoice.title(): String = labelRes?.let { stringResource(it) } ?: label ?: value
 
 /** The line of one feature, for all looks. */
 @Composable
@@ -93,7 +102,7 @@ internal fun entryOf(model: MainViewModel, feature: Feature, state: FeatureState
     val switchable = app == null && !state.locked && !state.pending && place in setOf(Place.ATTENTION, Place.APPLIED, Place.OFF)
     return Entry(
         key = feature.id, title = stringResource(feature.titleRes),
-        status = statusOf(feature, state, picked, mode, busy),
+        status = statusOf(feature, state, picked, mode, busy, feature.options.map { it.chosen(choices.options["${feature.id}/${it.key}"]).title() }),
         tone = place.tone, icon = feature.id, area = feature.category, code = code, locked = state.locked && (place == Place.LOCKED || place == Place.ATTENTION),
         flip = if (!switchable) null else Flip(place == Place.APPLIED, !busy) { if (place == Place.APPLIED) model.undo(feature.id) else forward() },
         act = when {

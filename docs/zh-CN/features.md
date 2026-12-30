@@ -192,6 +192,8 @@ ColorOS 的 Shizuku、Root 做法为后台功能；其余做法重启后持续�
 
 持续按住约 3 秒仍会显示电源菜单。
 
+ChatGPT 与 Claude 会以浮动面板显示在当前画面上，首次使用时询问麦克风权限。面板无法显示时，改为打开 App。HyperOS 需要允许该 App 的“后台弹出界面”，由 Dejima 一并设置；MagicOS 的助理为 YOYO 时一律打开 App。
+
 ### 圈定即搜
 
 由 Dejima、快速设置方块或其他按键、手势类 App 启动。三个系统的 Shizuku 与 Root 模式均已实测有效，必须先将 Google 设为助理。
