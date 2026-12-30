@@ -201,6 +201,8 @@
     <string name="mail_note">说明：</string>
     <string name="mail_phone">手机：%1$s\n系统：%2$s\n模式：%3$s</string>
     <string name="mail_file">附件：%1$s</string>
+    <string name="mail_attach_first">报告会保存到“下载”文件夹。发送前，请自行将此文件添加为附件。</string>
+    <string name="mail_file_missing">※ 请记得添加附件：“下载”文件夹中的 %1$s</string>
     <string name="backup_title">备份</string>
     <string name="backup_text">保存所选的 App 与选项。载入文件后，仍需逐项应用才会生效。</string>
     <string name="backup_loaded">载入完成，请应用所需的功能。</string>

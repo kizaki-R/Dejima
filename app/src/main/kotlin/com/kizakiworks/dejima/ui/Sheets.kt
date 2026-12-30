@@ -121,6 +121,8 @@ internal fun sheetOf(model: MainViewModel, overlay: Overlay): SheetUi? {
         Overlay.Troubled -> SheetUi(overlay, stringResource(R.string.feedback_features), model::close, confirm = Act(stringResource(R.string.action_done), run = model::close)) { TroubledBody(model) }
         is Overlay.MailApps -> SheetUi(overlay, stringResource(R.string.mail_pick), model::close, cancel = cancel) {
             val context = LocalContext.current
+            Notice(stringResource(R.string.mail_attach_first))
+            CodeText(model.reportName())
             overlay.apps.forEach { app -> LookButton(app.label, { model.mailWith(context, app) }, Modifier.fillMaxWidth(), height = 50.dp) }
         }
         is Overlay.Message -> message(model, overlay, overlay.titleRes, Tone.OFF) { overlay.text?.let { CodeText(it) } }

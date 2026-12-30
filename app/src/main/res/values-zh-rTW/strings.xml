@@ -201,6 +201,8 @@
     <string name="mail_note">說明：</string>
     <string name="mail_phone">手機：%1$s\n系統：%2$s\n模式：%3$s</string>
     <string name="mail_file">附件：%1$s</string>
+    <string name="mail_attach_first">報告會存到「下載」資料夾。寄出前，請自行將這個檔案加入附件。</string>
+    <string name="mail_file_missing">※ 請記得加入附件：「下載」資料夾中的 %1$s</string>
     <string name="backup_title">備份</string>
     <string name="backup_text">儲存所選的 App 與選項。載入檔案後，仍需逐項套用才會生效。</string>
     <string name="backup_loaded">載入完成，請套用所需的功能。</string>
