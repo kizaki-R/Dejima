@@ -112,10 +112,11 @@ private fun nearbySection(nearby: Nearby) = Section(
             stringResource(R.string.nearby_6ghz),
             when (nearby.sixGhz) {
                 SixGhz.CONNECTED -> stringResource(R.string.six_connected)
-                SixGhz.OPEN -> nearby.band?.let { stringResource(R.string.six_open_band, it) } ?: stringResource(R.string.six_open)
+                SixGhz.FOUND -> nearby.band?.let { stringResource(R.string.six_found_band, it) } ?: stringResource(R.string.six_found)
                 SixGhz.REGION -> stringResource(R.string.six_region)
                 SixGhz.CLOSED -> stringResource(R.string.six_closed)
                 SixGhz.WIFI_OFF -> stringResource(R.string.six_wifi_off)
+                SixGhz.NOT_FOUND -> stringResource(R.string.six_not_found)
                 SixGhz.UNKNOWN -> stringResource(R.string.nearby_unknown)
             },
         ),

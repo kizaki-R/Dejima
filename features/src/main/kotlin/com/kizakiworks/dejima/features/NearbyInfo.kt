@@ -18,20 +18,22 @@ import dagger.hilt.android.qualifiers.ApplicationContext
 import javax.inject.Inject
 
 enum class SixGhz {
-    CONNECTED, OPEN, REGION, CLOSED, WIFI_OFF, UNKNOWN;
+    CONNECTED, FOUND, REGION, WIFI_OFF, CLOSED, NOT_FOUND, UNKNOWN;
 
     companion object {
         /**
-         * @param open what Android says about the band. Some systems only repeat what the model was built for.
+         * @param built what Android says about the band. It repeats what the model was built for, also when the driver has it closed.
+         * @param found whether a scan heard such a network, null if that could not be read
          * @param region the country the Wi-Fi follows. Mainland China has no 6 GHz Wi-Fi.
          */
-        fun of(open: Boolean?, wifiOn: Boolean, band: String?, region: String?): SixGhz = when {
+        fun of(built: Boolean?, found: Boolean?, wifiOn: Boolean, band: String?, region: String?): SixGhz = when {
             band == "6" -> CONNECTED
+            found == true -> FOUND
             region == "CN" -> REGION
-            open == true -> OPEN
             !wifiOn -> WIFI_OFF
-            open == null -> UNKNOWN
-            else -> CLOSED
+            built == false -> CLOSED
+            built == null || found == null -> UNKNOWN
+            else -> NOT_FOUND
         }
     }
 }
@@ -81,11 +83,12 @@ class NearbyInfo @Inject constructor(
         val shell = Capability.SHELL in environment.status.value.capabilities
         val band = wifiBand()
         val region = if (shell && band != "6") REGION.find(executor.exec(Command("cmd", "wifi", "get-country-code")).stdout)?.groupValues?.get(1) else null
+        val found = if (shell && band != "6") executor.exec(Command("sh", "-c", COUNT_6GHZ)).stdout.trim().toIntOrNull()?.let { it > 0 } else null
         val google = installed(MOSEY)?.enabled == true
         val driver = if (shell && !google) driver() else null
         val auto = installed(ANDROID_AUTO)
         return Nearby(
-            SixGhz.of(sixGhzOpen(), Settings.Global.getInt(context.contentResolver, Settings.Global.WIFI_ON, 1) != 0, band, region),
+            SixGhz.of(builtForSixGhz(), found, Settings.Global.getInt(context.contentResolver, Settings.Global.WIFI_ON, 1) != 0, band, region),
             band,
             AirDrop.of(google, driver, driver == true && executor.exec(Command("service", "check", SERVICE)).stdout.trim().endsWith(": found")),
             CarLink.of(
@@ -98,7 +101,7 @@ class NearbyInfo @Inject constructor(
 
     private fun installed(pkg: String) = runCatching { context.packageManager.getApplicationInfo(pkg, 0) }.getOrNull()
 
-    private fun sixGhzOpen(): Boolean? =
+    private fun builtForSixGhz(): Boolean? =
         if (Build.VERSION.SDK_INT < 30) null else runCatching { context.getSystemService(WifiManager::class.java).is6GHzBandSupported }.getOrNull()
 
     /** Android tells apps the frequency without the name of the network, from Android 12 on. */
@@ -125,6 +128,9 @@ class NearbyInfo @Inject constructor(
 
         /** Only a system app gets it, and Android Auto cannot talk to a car over USB without. */
         private const val CAR_ACCESS = "android.permission.MANAGE_USB"
+
+        /** Counts on the phone, so that the names of the networks around never reach Dejima. */
+        private const val COUNT_6GHZ = "cmd wifi list-scan-results | awk '\$2 + 0 >= 5925 { n++ } END { print n + 0 }'"
         private val REGION = Regex("Country Code = ([A-Z]{2})")
 
         internal fun band(mhz: Int): String? = when (mhz) {

@@ -332,7 +332,7 @@ Read-only information at the bottom of the Check-up page. It does not count towa
 
 | Item | What is checked | Notes |
 |---|---|---|
-| 6 GHz Wi-Fi | Whether the system opens the band, the Wi-Fi country code and the band in use | The Wi-Fi list of some systems does not mark 6 GHz. The band in use needs Android 12 or later |
+| 6 GHz Wi-Fi | The band in use, whether a 6 GHz signal is found nearby and the Wi-Fi country code | A system that declares support may still have the band closed in its driver, so the result follows the signals found. If a 6 GHz router is close and "No 6 GHz signal found nearby" stays, the driver or a setting of the phone may have it closed. The band in use needs Android 12 or later |
 | AirDrop sharing | The part of Google’s Quick Share for it, or the Wi-Fi driver and system service that Xiaomi’s sharing needs | May read “Could not be checked” without Shizuku or Root. The system service can only be confirmed in Root mode |
 | Android Auto | Whether it is included, disabled, and has its system permission | Installed from the Play Store alone, it lacks the system permission and cannot connect to a car |
 

@@ -18,18 +18,23 @@ class NearbyInfoTest {
     }
 
     @Test fun aConnectionProvesMoreThanAnySetting() {
-        assertEquals(SixGhz.CONNECTED, SixGhz.of(open = false, wifiOn = true, band = "6", region = "CN"))
+        assertEquals(SixGhz.CONNECTED, SixGhz.of(built = false, found = null, wifiOn = true, band = "6", region = "CN"))
+        assertEquals(SixGhz.FOUND, SixGhz.of(built = true, found = true, wifiOn = true, band = "5", region = "CN"))
     }
 
     @Test fun theRegionRulesOverWhatTheModelWasBuiltFor() {
-        assertEquals(SixGhz.REGION, SixGhz.of(open = true, wifiOn = true, band = "5", region = "CN"))
-        assertEquals(SixGhz.OPEN, SixGhz.of(open = true, wifiOn = true, band = "5", region = "TW"))
-        assertEquals(SixGhz.CLOSED, SixGhz.of(open = false, wifiOn = true, band = "5", region = "TW"))
+        assertEquals(SixGhz.REGION, SixGhz.of(built = true, found = false, wifiOn = true, band = "5", region = "CN"))
+        assertEquals(SixGhz.CLOSED, SixGhz.of(built = false, found = false, wifiOn = true, band = "5", region = "TW"))
+    }
+
+    @Test fun whatTheModelWasBuiltForDoesNotMeanTheBandIsOpen() {
+        assertEquals(SixGhz.NOT_FOUND, SixGhz.of(built = true, found = false, wifiOn = true, band = "5", region = "TW"))
+        assertEquals(SixGhz.UNKNOWN, SixGhz.of(built = true, found = null, wifiOn = true, band = "5", region = null))
     }
 
     @Test fun withoutWifiNothingIsClosed() {
-        assertEquals(SixGhz.WIFI_OFF, SixGhz.of(open = false, wifiOn = false, band = null, region = null))
-        assertEquals(SixGhz.UNKNOWN, SixGhz.of(open = null, wifiOn = true, band = null, region = null))
+        assertEquals(SixGhz.WIFI_OFF, SixGhz.of(built = true, found = false, wifiOn = false, band = null, region = null))
+        assertEquals(SixGhz.UNKNOWN, SixGhz.of(built = null, found = false, wifiOn = true, band = null, region = null))
     }
 
     @Test fun airDropNeedsTheDriverAndTheService() {

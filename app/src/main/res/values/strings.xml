@@ -57,11 +57,12 @@
     <string name="nearby_airdrop">AirDrop sharing</string>
     <string name="nearby_auto">Android Auto</string>
     <string name="six_connected">Connected</string>
-    <string name="six_open">Open</string>
-    <string name="six_open_band">Open, now on %1$s GHz</string>
+    <string name="six_found">Available</string>
+    <string name="six_found_band">Available, now on %1$s GHz</string>
     <string name="six_region">Not open, the Wi-Fi region is CN</string>
     <string name="six_closed">Not open</string>
     <string name="six_wifi_off">Turn on Wi-Fi first</string>
+    <string name="six_not_found">No 6 GHz signal found nearby</string>
     <string name="nearby_unknown">Could not be checked</string>
     <string name="nearby_ready">Has what it needs</string>
     <string name="nearby_not_found">Required parts not found</string>

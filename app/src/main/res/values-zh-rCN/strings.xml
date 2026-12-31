@@ -54,11 +54,12 @@
     <string name="nearby_airdrop">隔空投送互传</string>
     <string name="nearby_auto">Android Auto</string>
     <string name="six_connected">已连接</string>
-    <string name="six_open">已开放</string>
-    <string name="six_open_band">已开放，当前使用 %1$s GHz</string>
+    <string name="six_found">可使用</string>
+    <string name="six_found_band">可使用，当前使用 %1$s GHz</string>
     <string name="six_region">未开放，Wi-Fi 国家码为 CN</string>
     <string name="six_closed">未开放</string>
     <string name="six_wifi_off">请先开启 Wi-Fi</string>
+    <string name="six_not_found">附近未检测到 6 GHz 信号</string>
     <string name="nearby_unknown">无法确认</string>
     <string name="nearby_ready">具备所需组件</string>
     <string name="nearby_not_found">未检测到所需组件</string>
