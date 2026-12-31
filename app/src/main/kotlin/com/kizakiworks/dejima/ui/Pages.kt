@@ -17,8 +17,12 @@ import com.kizakiworks.dejima.Topic
 import com.kizakiworks.dejima.api.FeatureCategory
 import com.kizakiworks.dejima.api.HealthState
 import com.kizakiworks.dejima.api.RomRegion
+import com.kizakiworks.dejima.features.AirDrop
+import com.kizakiworks.dejima.features.CarLink
+import com.kizakiworks.dejima.features.Nearby
 import com.kizakiworks.dejima.features.Release
 import com.kizakiworks.dejima.features.SafeFix
+import com.kizakiworks.dejima.features.SixGhz
 
 @Composable
 internal fun CheckupPage(model: MainViewModel, rows: List<Item>, padding: PaddingValues) {
@@ -35,6 +39,7 @@ internal fun CheckupPage(model: MainViewModel, rows: List<Item>, padding: Paddin
     val mode = modeUi(model)
     val applied = rows.filter { it.place == Place.APPLIED || it.place == Place.ATTENTION && it.state.applied }.sortedBy { it.place != Place.ATTENTION }
     val device = model.devices.info
+    val nearby by model.nearby.collectAsStateWithLifecycle()
     CheckupList(
         CheckupUi(
             news = offer?.let { newVersion(model, it) },
@@ -67,7 +72,7 @@ internal fun CheckupPage(model: MainViewModel, rows: List<Item>, padding: Paddin
                 act = if (applied.isEmpty()) null else Act(stringResource(R.string.undo_all_action), !busy) { model.show(Overlay.UndoAll) },
             ),
             areas = FeatureCategory.entries.map { c -> AreaUi(c, stringResource(c.titleRes), rows.filter { it.feature.category == c && it.place != Place.UNSUPPORTED }.map { it.entry }) },
-            sections = listOf(
+            sections = listOfNotNull(
                 Section(
                     "device", Zone.OTHER, stringResource(R.string.device_title),
                     // Every other look shows the mode at the top already.
@@ -90,12 +95,55 @@ internal fun CheckupPage(model: MainViewModel, rows: List<Item>, padding: Paddin
                         ),
                     ),
                 ),
+                nearby?.let { nearbySection(it) },
             ),
             mode = mode,
         ),
         padding,
     )
 }
+
+/** Only for information. Nothing here counts as something to deal with. */
+@Composable
+private fun nearbySection(nearby: Nearby) = Section(
+    "nearby", Zone.OTHER, stringResource(R.string.nearby_title), note = stringResource(R.string.nearby_note),
+    facts = listOf(
+        Fact(
+            stringResource(R.string.nearby_6ghz),
+            when (nearby.sixGhz) {
+                SixGhz.CONNECTED -> stringResource(R.string.six_connected)
+                SixGhz.OPEN -> nearby.band?.let { stringResource(R.string.six_open_band, it) } ?: stringResource(R.string.six_open)
+                SixGhz.REGION -> stringResource(R.string.six_region)
+                SixGhz.CLOSED -> stringResource(R.string.six_closed)
+                SixGhz.WIFI_OFF -> stringResource(R.string.six_wifi_off)
+                SixGhz.UNKNOWN -> stringResource(R.string.nearby_unknown)
+            },
+        ),
+        Fact(
+            stringResource(R.string.nearby_airdrop),
+            stringResource(
+                when (nearby.airDrop) {
+                    AirDrop.READY -> R.string.nearby_ready
+                    AirDrop.DRIVER_ONLY -> R.string.airdrop_driver_only
+                    AirDrop.NOT_FOUND -> R.string.nearby_not_found
+                    AirDrop.UNKNOWN -> R.string.nearby_unknown
+                },
+            ),
+        ),
+        Fact(
+            stringResource(R.string.nearby_auto),
+            stringResource(
+                when (nearby.car) {
+                    CarLink.READY -> R.string.nearby_ready
+                    CarLink.STUB -> R.string.auto_stub
+                    CarLink.NO_ACCESS -> R.string.auto_no_access
+                    CarLink.DISABLED -> R.string.auto_disabled
+                    CarLink.MISSING -> R.string.auto_missing
+                },
+            ),
+        ),
+    ),
+)
 
 /** Stays until the user takes the version or passes it over, and is in nobody's way. */
 @Composable

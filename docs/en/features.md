@@ -56,6 +56,7 @@ Where Shizuku and root use the same method, a confirmed result in one of the two
 | [Language per app](#general-settings) | ✓ | ✓ | — | Stays in effect |
 | [Temporary tablet layout](#general-settings) | ✓ | ✓ | — | Returns to the original value |
 | [Install an APK](#install-an-apk) | ✓ | ✓ | — | — |
+| [Connections](#connections) | ✓ | ✓ | — | Status only |
 
 ¹ With LSPosed, the feature takes effect directly after a restart. All other methods run in a background process: Root mode resumes automatically, while Shizuku mode resumes after Shizuku has been started again.<br>
 ² Without Google’s Speech Recognition & Synthesis app, the system clears the assistant setting at every start. Dejima restores it.<br>
@@ -324,3 +325,15 @@ These features use standard Android settings and work the same way with Shizuku 
 | HyperOS, ColorOS | The system’s installer asks for confirmation the first time | Direct installation | Updates to installed apps are not affected |
 
 “Show Play Store as the installer” and “Allow an older version” do not apply when the system’s installer is used.
+
+### Connections
+
+Read-only information at the bottom of the Check-up page. It does not count towards the result, and Dejima does not change any of it.
+
+| Item | What is checked | Notes |
+|---|---|---|
+| 6 GHz Wi-Fi | Whether the system opens the band, the Wi-Fi country code and the band in use | The Wi-Fi list of some systems does not mark 6 GHz. The band in use needs Android 12 or later |
+| AirDrop sharing | The part of Google’s Quick Share for it, or the Wi-Fi driver and system service that Xiaomi’s sharing needs | May read “Could not be checked” without Shizuku or Root. The system service can only be confirmed in Root mode |
+| Android Auto | Whether it is included, disabled, and has its system permission | Installed from the Play Store alone, it lacks the system permission and cannot connect to a car |
+
+“Has what it needs” means the parts are there, not that a connection has been tested.

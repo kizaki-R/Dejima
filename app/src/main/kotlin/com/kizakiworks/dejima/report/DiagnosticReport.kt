@@ -20,6 +20,7 @@ import com.kizakiworks.dejima.api.PackageSuspendCell
 import com.kizakiworks.dejima.api.SettingListItemCell
 import com.kizakiworks.dejima.api.StandbyBucketCell
 import com.kizakiworks.dejima.api.WatchAppCell
+import com.kizakiworks.dejima.features.NearbyInfo
 import com.kizakiworks.dejima.features.PushConnection
 import com.kizakiworks.dejima.privilege.BackgroundWatch
 import com.kizakiworks.dejima.privilege.DeviceRepository
@@ -53,6 +54,7 @@ class DiagnosticReport @Inject constructor(
     private val watch: BackgroundWatch,
     private val standIn: StandIn,
     private val push: PushConnection,
+    private val nearby: NearbyInfo,
     @param:ApplicationContext private val context: Context,
 ) {
     suspend fun create(): String {
@@ -105,6 +107,9 @@ class DiagnosticReport @Inject constructor(
                 facts("logcat", "-d", "-t", "3000", "-v", "brief", label = "") { SystemFacts.serviceStart(it, context.packageName) }
                 appendLine()
             }
+            appendLine("[connections]")
+            appendLine(nearby.collect())
+            appendLine()
             appendLine("[notification connection]")
             appendLine(push.read() ?: "no answer")
             appendLine()

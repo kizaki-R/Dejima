@@ -37,6 +37,8 @@ import com.kizakiworks.dejima.api.StrategySelector
 import com.kizakiworks.dejima.api.WorkingMode
 import com.kizakiworks.dejima.features.ApkInstaller
 import com.kizakiworks.dejima.features.AppUpdate
+import com.kizakiworks.dejima.features.Nearby
+import com.kizakiworks.dejima.features.NearbyInfo
 import com.kizakiworks.dejima.features.PhoneFact
 import com.kizakiworks.dejima.features.PhoneNetworkInfo
 import com.kizakiworks.dejima.features.PushConnection
@@ -144,6 +146,7 @@ class MainViewModel @Inject constructor(
     private val updater: AppUpdate,
     val updates: UpdateWatch,
     private val phone: PhoneNetworkInfo,
+    private val nearbyInfo: NearbyInfo,
     private val pushLine: PushConnection,
     private val report: DiagnosticReport,
     private val maintenance: Maintenance,
@@ -170,6 +173,9 @@ class MainViewModel @Inject constructor(
     private var changes = 0
     private val _phoneFacts = MutableStateFlow<List<PhoneFact>>(emptyList())
     val phoneFacts: StateFlow<List<PhoneFact>> = _phoneFacts.asStateFlow()
+    private val _nearby = MutableStateFlow<Nearby?>(null)
+    /** Null until the first check has ended. */
+    val nearby: StateFlow<Nearby?> = _nearby.asStateFlow()
     private val _style = MutableStateFlow(UiStyle.of(ui.getString("style", null)))
     val style: StateFlow<UiStyle> = _style.asStateFlow()
     private val _theme = MutableStateFlow(themeOf(_style.value))
@@ -343,6 +349,7 @@ class MainViewModel @Inject constructor(
                         runCatching { maintenance.tidy() }
                         runtime.refreshFeatures()
                         lookAtDebugging()
+                        _nearby.value = nearbyInfo.collect()
                     }
                 } while (refreshAgain)
             } finally {
