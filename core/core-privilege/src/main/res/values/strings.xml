@@ -4,6 +4,6 @@
     <string name="restore_notice_text">The phone restarted while a temporary change was in place. Dejima has put the original settings back.</string>
     <string name="remind_channel">Start Shizuku</string>
     <string name="remind_notice_title">Shizuku is not running</string>
-    <string name="remind_notice_text">The background features of Dejima are paused. Start Shizuku to go on.</string>
+    <string name="remind_notice_text">Some background features of Dejima are paused. Start Shizuku to go on.</string>
     <string name="passkey_helper">Dejima (no passkeys)</string>
 </resources>

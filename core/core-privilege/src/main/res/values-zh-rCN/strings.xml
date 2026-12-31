@@ -4,6 +4,6 @@
     <string name="restore_notice_text">手机在临时更改期间重启，Dejima 已将设置恢复原状。</string>
     <string name="remind_channel">启动 Shizuku</string>
     <string name="remind_notice_title">Shizuku 尚未启动</string>
-    <string name="remind_notice_text">Dejima 的后台功能已暂停，启动 Shizuku 后会继续。</string>
+    <string name="remind_notice_text">Dejima 的部分后台功能已暂停，启动 Shizuku 后会继续。</string>
     <string name="passkey_helper">Dejima（不含密钥）</string>
 </resources>

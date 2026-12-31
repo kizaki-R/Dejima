@@ -15,6 +15,8 @@
     <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
     <!-- Only effective after the user grants it through Shizuku or root. -->
     <uses-permission android:name="android.permission.WRITE_SECURE_SETTINGS" />
+    <!-- As above. Lets the app keep notifications going on HyperOS while Shizuku is not running. -->
+    <uses-permission android:name="android.permission.DUMP" />
 
     <uses-feature android:name="android.hardware.telephony" android:required="false" />
 

@@ -59,7 +59,12 @@ internal fun retryDelay(attempt: Int) = if (attempt <= 0) 1_000L else attempt * 
 internal fun wasForgotten(entry: SnapshotEntry, now: CellRead) =
     entry.cell == ASSISTANT_SERVICE && !entry.target.isNullOrEmpty() && now is CellRead.Known && now.value.isNullOrEmpty()
 
+/** While the phone is in use the user may also want no assistant at all. Android empties both settings then. */
+internal fun wasDropped(entry: SnapshotEntry, now: CellRead, assistant: CellRead) =
+    wasForgotten(entry, now) && assistant is CellRead.Known && assistant.value?.substringBefore('/') == entry.target?.substringBefore('/')
+
 private val ASSISTANT_SERVICE = SettingCell(SettingsNamespace.SECURE, "voice_interaction_service")
+private val ASSISTANT = SettingCell(SettingsNamespace.SECURE, "assistant")
 private val HELD_LINE = SettingCell(SettingsNamespace.SECURE, "NavLongPress")
 
 /** Housekeeping after a start, and again as soon as Shizuku or root becomes available. */
@@ -77,6 +82,8 @@ class Maintenance @Inject constructor(
     private val reminder: StartReminder,
     private val shizuku: ShizukuConnection,
     private val modes: ModeStore,
+    private val direct: DirectSettings,
+    private val standIn: StandIn,
 ) {
     private val lock = Mutex()
 
@@ -120,6 +127,10 @@ class Maintenance @Inject constructor(
             runCatching { guard.complete() }
             runCatching { restoreAssistant() }
             runCatching { renewHeldLine() }
+            runCatching { standIn.prepare() }
+            runCatching { standIn.handBack() }
+        } else {
+            runCatching { standIn.work() }
         }
         flags.armListGuard()
         // Also stops it when the mode no longer allows it.
@@ -140,6 +151,15 @@ class Maintenance @Inject constructor(
     private suspend fun restoreAssistant() {
         val now = runtime.context.read(ASSISTANT_SERVICE)
         runtime.engine.reassert { wasForgotten(it, now) }
+    }
+
+    /** Needs no Shizuku where the app may change settings itself. */
+    suspend fun restoreDroppedAssistant() {
+        if (!direct.granted && modes.mode.value == WorkingMode.BASIC) withTimeoutOrNull(REPORT_MS) { shizuku.shizukuState.first { it == ShizukuState.READY } }
+        environment.refresh()
+        val now = runtime.context.read(ASSISTANT_SERVICE)
+        val assistant = runtime.context.read(ASSISTANT)
+        runtime.engine.reassert { wasDropped(it, now, assistant) }
     }
 
     /** An update that needed no confirmation closes the app without a word. */

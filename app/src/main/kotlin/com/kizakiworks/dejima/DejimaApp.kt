@@ -10,6 +10,7 @@ import android.os.Bundle
 import android.util.Log
 import com.kizakiworks.dejima.api.ShizukuState
 import com.kizakiworks.dejima.features.UpdateWatch
+import com.kizakiworks.dejima.privilege.AssistantGuardJob
 import com.kizakiworks.dejima.privilege.HookBridge
 import com.kizakiworks.dejima.privilege.Maintenance
 import com.kizakiworks.dejima.privilege.ShizukuConnection
@@ -45,6 +46,7 @@ class DejimaApp : Application() {
         hooks.get()
         registerActivityLifecycleCallbacks(Screens())
         scope.launch { runCatching { updates.get().plan() }.onFailure { Log.w("Dejima", "update job", it) } }
+        scope.launch { runCatching { AssistantGuardJob.arm(this@DejimaApp) }.onFailure { Log.w("Dejima", "assistant job", it) } }
         scope.launch {
             // Shizuku often comes up long after the phone; unfinished restores are repeated then.
             shizuku.get().shizukuState.filter { it == ShizukuState.READY }.collect {

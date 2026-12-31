@@ -46,7 +46,7 @@ internal fun pushFeatures(): List<Feature> = listOf(
         selectionKey = PUSH_APPS, warningRes = R.string.push_connection_warning,
         strategies = listOf(
             Way("list", R.string.way_hyperos_list, setOf(Capability.SHELL), support = { if (it.seenOnHyperOs4()) SupportLevel.VERIFIED else it.brandSupport("hyperos") }) { ctx ->
-                unfrozen(listOf(Google.GMS, Google.GSF) + ctx.selection(PUSH_APPS))
+                (unfrozen(listOf(Google.GMS, Google.GSF) + ctx.selection(PUSH_APPS)) + comesBack(ctx)).distinct()
             },
             Way(
                 "hook", R.string.way_hook, setOf(Capability.SHELL, Capability.HOOK_SYSTEM), Risk.MEDIUM,

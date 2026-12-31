@@ -117,6 +117,13 @@ Prevents the system from freezing Google Play services or closing its connection
 | MagicOS | ✕ | ✕ | ✓ | Blocks freezing and connection limits for Google services (triggered artificially) |
 | Other | ✕ | ✕ | ✕ | |
 
+#### While Shizuku is stopped (HyperOS only)
+
+HyperOS may rebuild its list of exceptions when the phone starts or an app is installed. If Shizuku is not running at that moment, Dejima itself lifts the limit that the system places on Google Play services, and hands back once Shizuku returns. Shizuku grants the `DUMP` permission this requires. It is used only for this feature, for the connection check and for starting stopped apps.
+
+- Ordinary freezing after the screen turns off can be avoided. Freezing by the battery saver may still occur while the phone is not charging.
+- Tested on HyperOS 4 only.
+
 ### Keep Wi-Fi connected overnight
 
 | System | Shizuku | Root | System setting changed | Result |

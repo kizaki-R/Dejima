@@ -117,6 +117,7 @@ class AppFlags @Inject constructor(@param:ApplicationContext private val context
 @AndroidEntryPoint
 class ListGuardJob : JobService() {
     @Inject lateinit var guard: ListGuard
+    @Inject lateinit var standIn: StandIn
     @Inject lateinit var flags: AppFlags
     private var scope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
 
@@ -124,6 +125,7 @@ class ListGuardJob : JobService() {
         scope.launch {
             runCatching { guard.complete() }
             flags.armListGuard()
+            runCatching { standIn.work() }
             jobFinished(params, false)
         }
         return true

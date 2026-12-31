@@ -32,6 +32,16 @@
             android:name=".ListGuardJob"
             android:exported="false"
             android:permission="android.permission.BIND_JOB_SERVICE" />
+
+        <service
+            android:name=".AssistantGuardJob"
+            android:exported="false"
+            android:permission="android.permission.BIND_JOB_SERVICE" />
+
+        <receiver
+            android:name=".StandInReceiver"
+            android:directBootAware="true"
+            android:exported="false" />
         <!-- Only switched on while the fix for the passkey window is in use. -->
         <service
             android:name=".PasskeyHelper"

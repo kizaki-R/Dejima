@@ -50,7 +50,9 @@ internal class ConnectionReminder(private val remind: () -> Unit) : Watcher {
 
         fun isDue(last: Long, now: Long) = now - last >= INTERVAL_MS
 
+        const val ACTION = "com.google.android.intent.action.MCS_HEARTBEAT"
+
         /** Makes Play services check at once. Works in deep doze and needs no more than the shell. */
-        val COMMAND = listOf("cmd", "activity", "broadcast", "-a", "com.google.android.intent.action.MCS_HEARTBEAT")
+        val COMMAND = listOf("cmd", "activity", "broadcast", "-a", ACTION)
     }
 }

@@ -32,6 +32,7 @@ import com.kizakiworks.dejima.api.SupportLevel
 import com.kizakiworks.dejima.api.WatchAppCell
 import com.kizakiworks.dejima.api.WatchList
 import com.kizakiworks.dejima.api.WorkingMode
+import com.kizakiworks.dejima.prefs.HookContract
 import com.kizakiworks.dejima.prefs.HookFlags
 import com.kizakiworks.dejima.privilege.AppFlags
 import kotlinx.coroutines.test.runTest
@@ -245,7 +246,8 @@ class FeatureCatalogTest {
             .mapNotNull { (it.cell as? SettingListItemCell)?.item }.toSet()
         val picked = "jp.naver.line.android"
         assertEquals(setOf(picked), unfrozen("push_apps_background", Phone("hyperos")))
-        assertEquals(setOf(Google.GMS, Google.GSF, picked), unfrozen("push_connection", Phone("hyperos")))
+        // Dejima takes over when Shizuku stops, so it must not be frozen either.
+        assertEquals(setOf(Google.GMS, Google.GSF, picked, HookContract.APPLICATION_ID), unfrozen("push_connection", Phone("hyperos")))
         assertEquals(emptySet<String>(), unfrozen("push_apps_background", Phone("coloros")))
     }
 

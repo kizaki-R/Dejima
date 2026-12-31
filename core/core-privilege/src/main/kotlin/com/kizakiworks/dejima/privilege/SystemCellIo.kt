@@ -88,6 +88,7 @@ class SystemCellIo @Inject constructor(
     private val environment: EnvironmentRepository,
     private val appFlags: AppFlags,
     private val watch: BackgroundWatch,
+    private val standIn: StandIn,
 ) : CellIo {
     private fun hasRoot() = Capability.ROOT in environment.status.value.capabilities
     private fun hasShell() = Capability.SHELL in environment.status.value.capabilities
@@ -165,12 +166,14 @@ class SystemCellIo @Inject constructor(
                 else -> null
             }
             if (problem == null) withContext(Dispatchers.IO) { appFlags.set(cell.flag, on) }
+            if (problem == null && hasShell()) standIn.prepare()
             problem
         }
         is WatchAppCell -> {
             val next = appFlags.tasks.with(cell.list, cell.pkg, value == "1")
             watch.sync(next) ?: withContext(Dispatchers.IO) {
                 appFlags.tasks = next
+                if (hasShell()) standIn.prepare()
                 null
             }
         }

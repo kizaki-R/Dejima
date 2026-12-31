@@ -30,6 +30,7 @@ import com.kizakiworks.dejima.privilege.ModeAwareExecutor
 import com.kizakiworks.dejima.privilege.OplusPowerKey
 import com.kizakiworks.dejima.privilege.RootModuleManager
 import com.kizakiworks.dejima.privilege.ShizukuConnection
+import com.kizakiworks.dejima.privilege.StandIn
 import com.kizakiworks.dejima.privilege.SystemFacts
 import com.kizakiworks.dejima.privilege.UserChoices
 import com.kizakiworks.dejima.safety.Redactor
@@ -50,6 +51,7 @@ class DiagnosticReport @Inject constructor(
     private val crashes: CrashLog,
     private val shizuku: ShizukuConnection,
     private val watch: BackgroundWatch,
+    private val standIn: StandIn,
     private val push: PushConnection,
     @param:ApplicationContext private val context: Context,
 ) {
@@ -108,6 +110,9 @@ class DiagnosticReport @Inject constructor(
             appendLine()
             appendLine("[background part]")
             watch.events().forEach(::appendLine)
+            appendLine()
+            appendLine("[without Shizuku]")
+            standIn.events().ifEmpty { listOf("nothing done yet") }.forEach(::appendLine)
             appendLine()
             appendLine("[own log]")
             facts("logcat", "-d", "-t", "150", "-v", "time", "-s", "Dejima", label = "") { it.trim().lines() }
