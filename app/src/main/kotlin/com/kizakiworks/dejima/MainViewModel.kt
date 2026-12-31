@@ -308,7 +308,7 @@ class MainViewModel @Inject constructor(
     /** Asked through Shizuku, because Android may hide the switch from apps. */
     private suspend fun lookAtDebugging() {
         val switch = runtime.context.read(SettingCell(SettingsNamespace.GLOBAL, Settings.Global.ADB_ENABLED)) as? CellRead.Known
-        _shizukuEnds.value = environment.status.value.copy(usbDebugging = switch?.let { it.value == "1" }).shizukuEndsWithWireless
+        _shizukuEnds.value = environment.status.value.copy(usbDebugging = switch?.let { (it.value?.toIntOrNull() ?: 0) > 0 }).shizukuEndsWithWireless
     }
 
     /** Goes on to the steps that get the mode going. */

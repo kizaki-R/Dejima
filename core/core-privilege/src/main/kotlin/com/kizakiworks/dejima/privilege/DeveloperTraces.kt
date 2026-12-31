@@ -16,8 +16,8 @@ internal interface TraceSettings {
  * Waiting for the screen matters: many bank apps sign the user out when these values change while they are running.
  *
  * @param file what was changed, so that a new process can finish what an old one could not
- * @param stopAdb only with root. Phones restart the adb service when its USB side goes, even while wireless debugging is
- * in use, and that takes Shizuku and this process down with it.
+ * @param stopAdb only with root. Many phones restart the adb service when its USB side goes, even while wireless
+ * debugging is in use, and that takes Shizuku and this process down with it. Without root the value is only [mask]ed.
  * @param finished when the app has done that already, the time of that file. The user may have changed the values since.
  */
 internal class DeveloperTraces(
@@ -39,8 +39,13 @@ internal class DeveloperTraces(
     @Synchronized
     fun hide(developer: Boolean, accessibility: Boolean) {
         if (developer) {
+            if (stopAdb) {
+                unmask()
+                hide(ADB, "0")
+            } else {
+                mask()
+            }
             hide(DEVELOPER, "0")
-            if (stopAdb) hide(ADB, "0")
         }
         if (accessibility) {
             hide(ACCESSIBILITY, "")
@@ -63,10 +68,22 @@ internal class DeveloperTraces(
         settings.write(key, off)
     }
 
+    /** Android takes every number above 0 as on and changes nothing, while an app that looks for 1 no longer finds it. */
+    private fun mask() {
+        if (settings.read(ADB) != ON) return
+        hidden[MASK] = ON
+        save()
+        settings.write(ADB, MASKED)
+    }
+
+    /** Anything else means that the user has changed USB debugging in the meantime. */
+    private fun unmask() = settings.read(ADB) != MASKED || settings.write(ADB, ON)
+
     @Synchronized
     fun restore() {
         if (hidden.isEmpty()) return
         val left = hidden.filterNot { (key, before) ->
+            if (key == MASK) return@filterNot unmask()
             val now = settings.read(key).takeUnless { it == "null" }
             when {
                 // An app may have switched its own service back on in the meantime.
@@ -102,6 +119,11 @@ internal class DeveloperTraces(
     companion object {
         const val DEVELOPER = "global/development_settings_enabled"
         const val ADB = "global/adb_enabled"
+
+        /** Stands for [ADB] in the file, so that nobody mistakes a masked value for one that was switched off. */
+        const val MASK = "masked_adb"
+        const val MASKED = "2"
+        const val ON = "1"
         const val ACCESSIBILITY = "secure/enabled_accessibility_services"
         const val ACCESSIBILITY_ON = "secure/accessibility_enabled"
 

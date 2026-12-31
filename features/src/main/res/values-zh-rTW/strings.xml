@@ -78,7 +78,7 @@
     <string name="system_shizuku_missing">請先安裝 Shizuku App。</string>
     <string name="system_developer_title">隱藏開發者選項</string>
     <string name="system_developer_text">適用於開發者選項或 USB 偵錯開啟時無法使用的 App。套用後，請完全關閉該 App 再重新開啟。以其他方式偵測的 App 仍可能察覺。</string>
-    <string name="system_developer_watch">開啟這些 App 時，整支手機的開發者選項會關閉，螢幕關閉後恢復。使用 Root 時會一併關閉 USB 偵錯，期間電腦無法透過 USB 存取手機；使用 Shizuku 時 USB 偵錯會維持開啟，檢查此項的 App 仍會察覺。Dejima 會取得變更系統設定的權限，以便在重新開機後恢復設定。</string>
+    <string name="system_developer_watch">開啟這些 App 時，整支手機的開發者選項會關閉，螢幕關閉後恢復。使用 Root 時會一併關閉 USB 偵錯，期間電腦無法透過 USB 存取手機；使用 Shizuku 時 USB 偵錯實際上維持開啟，僅變更 App 讀取到的設定值，部分 App 仍可能察覺。Dejima 會取得變更系統設定的權限，以便在重新開機後恢復設定。</string>
     <string name="system_accessibility_title">隱藏無障礙服務</string>
     <string name="system_accessibility_text">適用於無障礙服務開啟時無法使用的 App。套用後，請完全關閉該 App 再重新開啟。以其他方式偵測的 App 仍可能察覺。</string>
     <string name="system_accessibility_watch">每次開啟這些 App 時，所有無障礙服務（包含螢幕閱讀器）會實際關閉，並在螢幕關閉後恢復。Dejima 會一併取得變更系統設定的權限，以便在重新開機後恢復設定。</string>

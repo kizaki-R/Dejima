@@ -172,6 +172,10 @@ class BackgroundWatch @Inject constructor(
         if (!direct.granted || !file.canRead() || file.lastModified() == flags.finishedWatch) return false
         var changed = false
         val done = runCatching { file.readLines() }.getOrDefault(emptyList()).filter { '=' in it }.map { line ->
+            if (line.startsWith("${DeveloperTraces.MASK}=")) {
+                val adb = SettingCell(SettingsNamespace.GLOBAL, DeveloperTraces.ADB.substringAfter('/'))
+                return@map direct.read(adb) != CellRead.Known(DeveloperTraces.MASKED) || direct.write(adb, DeveloperTraces.ON) == null
+            }
             val (space, key) = line.substringBefore('=').split('/').takeIf { it.size == 2 } ?: return@map true
             val cell = SettingCell(SettingsNamespace.entries.firstOrNull { it.cli == space } ?: return@map true, key)
             val before = line.substringAfter('=')

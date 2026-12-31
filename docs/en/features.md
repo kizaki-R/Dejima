@@ -276,7 +276,7 @@ Without root, Dejima cannot start Shizuku. Shizuku has its own option to start w
 |---|---|---|---|
 | Method | Turns the setting off while a selected app is open and restores it once the screen is off | Same | Reports the setting as off to the selected apps only; the setting itself does not change |
 | Scope | Entire phone | Entire phone | Selected apps only |
-| Hides USB debugging | No, turning it off would stop Shizuku | Yes | Yes |
+| Hides USB debugging | From some apps; it actually stays on and only the value that apps read changes | Yes, turned off in the meantime | Yes |
 | Screen readers and other accessibility services | Unavailable in the meantime | Unavailable in the meantime | Not affected |
 
 | System | Shizuku | Root | LSPosed |

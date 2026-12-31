@@ -82,7 +82,7 @@ internal fun Context.openDeveloperOptions(row: String) = runCatching {
 private fun Context.copy(text: String) = getSystemService(ClipboardManager::class.java).setPrimaryClip(ClipData.newPlainText(null, text))
 
 private fun Context.debugging(): Debugging {
-    fun read(key: String) = runCatching { Settings.Global.getInt(contentResolver, key, 0) == 1 }.getOrNull()
+    fun read(key: String) = runCatching { Settings.Global.getInt(contentResolver, key, 0) > 0 }.getOrNull()
     return Debugging(read(Settings.Global.DEVELOPMENT_SETTINGS_ENABLED) != false, read(Settings.Global.ADB_ENABLED) != false, read("adb_wifi_enabled"))
 }
 

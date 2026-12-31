@@ -50,10 +50,44 @@ class DeveloperTracesTest {
         assertFalse(traces.isHiding || file.exists())
     }
 
-    @Test fun usbDebuggingStaysOnWhereEverythingDependsOnIt() {
+    @Test fun usbDebuggingIsOnlyMaskedWhereEverythingDependsOnIt() {
+        val start = before
         traces(adb = false).hide(developer = true, accessibility = false)
-        assertEquals("1", phone[DeveloperTraces.ADB])
+        assertEquals("2", phone[DeveloperTraces.ADB])
         assertEquals("0", phone[DeveloperTraces.DEVELOPER])
+        val next = traces(adb = false)
+        next.hide(developer = true, accessibility = false)
+        assertEquals("2", phone[DeveloperTraces.ADB])
+        next.restore()
+        assertEquals(start, phone)
+        assertFalse(next.isHiding || file.exists())
+    }
+
+    @Test fun maskingNeverSwitchesUsbDebuggingOn() {
+        phone[DeveloperTraces.ADB] = "0"
+        val traces = traces(adb = false)
+        traces.hide(developer = true, accessibility = false)
+        assertEquals("0", phone[DeveloperTraces.ADB])
+        traces.restore()
+        assertEquals("0", phone[DeveloperTraces.ADB])
+        phone[DeveloperTraces.ADB] = "1"
+        traces.hide(developer = true, accessibility = false)
+        // The user switched it off in the meantime.
+        phone[DeveloperTraces.ADB] = "0"
+        traces.restore()
+        assertEquals("0", phone[DeveloperTraces.ADB])
+        assertFalse(traces.isHiding)
+    }
+
+    @Test fun rootTakesOverWhatWasMasked() {
+        val start = before
+        traces(adb = false).hide(developer = true, accessibility = false)
+        val root = traces()
+        root.hide(developer = true, accessibility = false)
+        assertEquals("0", phone[DeveloperTraces.ADB])
+        root.restore()
+        assertEquals(start, phone)
+        assertFalse(root.isHiding)
     }
 
     @Test fun whatWasOffStaysOff() {
