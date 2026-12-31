@@ -16,6 +16,22 @@ class HonorNavigationTest {
         }
     }
 
+    @Test fun theTouchAndTheLineInTheLogAreOnePress() {
+        val presses = HonorNavigation.Presses()
+        assertTrue(presses.isNew(10_000))
+        assertFalse(presses.isNew(10_400))
+        assertFalse(presses.isNew(12_999))
+        assertTrue(presses.isNew(13_000))
+    }
+
+    @Test fun theLineForGesturesIsHeldInTheMiddle() {
+        val bar = NavigationBar(width = 1256, height = 2808, rotation = 0, left = 0, top = 2730, right = 1256, bottom = 2808)
+        val home = HonorNavigation.homeButton("105")
+        assertTrue(bar.isHeldAt(.5f, .985f, home))
+        assertFalse(bar.isHeldAt(.1f, .985f, home))
+        assertFalse(bar.isHeldAt(.5f, .95f, home))
+    }
+
     @Test fun readsOnlyNewLinesOfTheSystemInterface() {
         val command = HonorNavigation.logCommand(10088, 1_798_000_000_007)
         assertEquals("1798000000.007", command[command.indexOf("-T") + 1])

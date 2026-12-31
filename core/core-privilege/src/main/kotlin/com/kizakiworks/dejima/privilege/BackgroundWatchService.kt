@@ -132,7 +132,7 @@ open class BackgroundWatchImpl internal constructor(private val context: Context
             this.navigation?.stop()
             this.navigation = null
         }
-        // Both are needed, because the user may change the kind of navigation at any time.
+        // Both are needed: the line in the log is missing on some phones and with button navigation.
         if (navigation && isHonor && homeButton?.isAlive != true) {
             homeButton = InputFollower({ touchscreens() }) { log.repeat("navigation", it) }
         } else if (!navigation) {
@@ -257,6 +257,8 @@ open class BackgroundWatchImpl internal constructor(private val context: Context
 
     private val systemUiUid by lazy { context.packageManager.getPackageUid(HonorNavigation.SYSTEM_UI, 0) }
 
+    private val presses = HonorNavigation.Presses()
+
     private fun navigationCommand() = HonorNavigation.logCommand(systemUiUid, System.currentTimeMillis())
 
     private fun touchscreens() = TouchScreen.parse(run(listOf("getevent", "-lp")).orEmpty()).map { screen ->
@@ -283,7 +285,7 @@ open class BackgroundWatchImpl internal constructor(private val context: Context
 
     /** @return null if the finger is not on the bar. Asked anew each time, because apps hide the bar and phones are turned. */
     private fun barAt(x: Float, y: Float): NavigationBar? {
-        val home = if (isHonor) HonorNavigation.homeButton(run(listOf("settings", "--user", "0", "get", "secure", "navigation_mode"))) ?: return null else null
+        val home = if (isHonor) HonorNavigation.homeButton(run(listOf("settings", "--user", "0", "get", "secure", "navigation_mode"))) else null
         val bar = run(listOf("dumpsys", "window", "displays"))?.let(NavigationBar::parse)
         val on = bar?.isHeldAt(x, y, home) == true
         log.add("navigation", "held at the edge, ${percent(x)} ${percent(y)}, ${if (on) "on" else "not on"} the bar: ${bar ?: "hidden, locked or unknown"}")
@@ -294,6 +296,7 @@ open class BackgroundWatchImpl internal constructor(private val context: Context
 
     private fun onHeld(bar: NavigationBar? = null) {
         leaveIfReplaced()
+        if (isHonor && !presses.isNew(SystemClock.elapsedRealtime())) return
         // While YOYO is on it answers the press itself.
         if (isYoyoOn()) return log.add("navigation", "left to YOYO")
         if (isLocked()) return log.add("navigation", "the phone is locked")
