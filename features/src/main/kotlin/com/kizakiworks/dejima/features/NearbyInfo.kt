@@ -12,6 +12,7 @@ import android.os.Build
 import android.provider.Settings
 import com.kizakiworks.dejima.api.Capability
 import com.kizakiworks.dejima.api.Command
+import com.kizakiworks.dejima.api.SixGhz as WifiBand
 import com.kizakiworks.dejima.privilege.EnvironmentRepository
 import com.kizakiworks.dejima.privilege.ModeAwareExecutor
 import dagger.hilt.android.qualifiers.ApplicationContext
@@ -22,7 +23,7 @@ enum class SixGhz {
 
     companion object {
         /**
-         * @param built what Android says about the band. It repeats what the model was built for, also when the driver has it closed.
+         * @param built what Android says about the band, false when Dejima knows that the system has it closed
          * @param found whether a scan heard such a network, null if that could not be read
          * @param region the country the Wi-Fi follows. Mainland China has no 6 GHz Wi-Fi.
          */
@@ -102,8 +103,12 @@ class NearbyInfo @Inject constructor(
 
     private fun installed(pkg: String) = runCatching { context.packageManager.getApplicationInfo(pkg, 0) }.getOrNull()
 
-    private fun builtForSixGhz(): Boolean? =
-        if (Build.VERSION.SDK_INT < 30) null else runCatching { context.getSystemService(WifiManager::class.java).is6GHzBandSupported }.getOrNull()
+    /** Android repeats what the model was built for, also when the driver or its settings have the band closed. */
+    private fun builtForSixGhz(): Boolean? = when {
+        environment.status.value.sixGhz in CLOSED -> false
+        Build.VERSION.SDK_INT < 30 -> null
+        else -> runCatching { context.getSystemService(WifiManager::class.java).is6GHzBandSupported }.getOrNull()
+    }
 
     /** Android tells apps the frequency without the name of the network, from Android 12 on. */
     @Suppress("DEPRECATION")
@@ -132,6 +137,7 @@ class NearbyInfo @Inject constructor(
 
         /** Counts on the phone, so that the names of the networks around never reach Dejima. */
         private const val COUNT_6GHZ = "cmd wifi list-scan-results | awk '\$2 + 0 >= 5925 { n++ } END { print n + 0 }'"
+        private val CLOSED = setOf(WifiBand.CONFIG, WifiBand.DRIVER)
         private val REGION = Regex("Country Code = ([A-Z]{2})")
 
         internal fun band(mhz: Int): String? = when (mhz) {
