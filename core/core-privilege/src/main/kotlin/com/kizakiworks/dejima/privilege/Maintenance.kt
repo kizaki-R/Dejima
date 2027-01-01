@@ -62,8 +62,13 @@ internal fun retryDelay(attempt: Int) = if (attempt <= 0) 1_000L else attempt * 
  * Without a speech recogniser Android forgets the assistant with every start, but only in this one setting. Any other
  * value means that somebody picked another assistant, and that is left alone.
  */
-internal fun wasForgotten(entry: SnapshotEntry, now: CellRead) =
-    entry.cell == ASSISTANT_SERVICE && !entry.target.isNullOrEmpty() && now is CellRead.Known && now.value.isNullOrEmpty()
+internal fun wasForgotten(entry: SnapshotEntry, now: CellRead) = entry.cell == ASSISTANT_SERVICE && wasEmptied(entry, now)
+
+/** HyperOS clears a name it does not know with every start, and then shows the power menu as well. */
+internal fun wasCleared(entry: SnapshotEntry, now: CellRead) = entry.cell == POWER_KEY && wasEmptied(entry, now)
+
+private fun wasEmptied(entry: SnapshotEntry, now: CellRead) =
+    !entry.target.isNullOrEmpty() && now is CellRead.Known && now.value.isNullOrEmpty()
 
 /** While the phone is in use the user may also want no assistant at all. Android empties both settings then. */
 internal fun wasDropped(entry: SnapshotEntry, now: CellRead, assistant: CellRead) =
@@ -71,6 +76,7 @@ internal fun wasDropped(entry: SnapshotEntry, now: CellRead, assistant: CellRead
 
 private val ASSISTANT_SERVICE = SettingCell(SettingsNamespace.SECURE, "voice_interaction_service")
 private val ASSISTANT = SettingCell(SettingsNamespace.SECURE, "assistant")
+private val POWER_KEY = SettingCell(SettingsNamespace.SYSTEM, "long_press_power_key")
 private val HELD_LINE = SettingCell(SettingsNamespace.SECURE, "NavLongPress")
 private val NO_FREEZE = SettingCell(SettingsNamespace.SYSTEM, ListSetting.HYPEROS_NO_FREEZE)
 private val OWN_ALARMS = DozeWhitelistCell(HookContract.APPLICATION_ID)
@@ -143,6 +149,7 @@ class Maintenance @Inject constructor(
             reminder.dismiss()
             runCatching { guard.complete() }
             runCatching { restoreAssistant() }
+            runCatching { restorePowerKey() }
             runCatching { renewHeldLine() }
             // Before the next alarm is set, because only then does it count.
             runCatching { lackingAlarms(runtime.snapshots.entries).forEach { runtime.engine.apply(it, listOf(Change(OWN_ALARMS, "1"))) } }
@@ -170,6 +177,11 @@ class Maintenance @Inject constructor(
     private suspend fun restoreAssistant() {
         val now = runtime.context.read(ASSISTANT_SERVICE)
         runtime.engine.reassert { wasForgotten(it, now) }
+    }
+
+    private suspend fun restorePowerKey() {
+        val now = runtime.context.read(POWER_KEY)
+        runtime.engine.reassert { wasCleared(it, now) }
     }
 
     /** Needs no Shizuku where the app may change settings itself. */

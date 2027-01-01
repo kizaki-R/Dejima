@@ -21,4 +21,11 @@ class ForgottenAssistantTest {
         assertFalse(wasForgotten(service, CellRead.Known("other.app/.Service")))
         assertFalse(wasForgotten(entry("assistant"), CellRead.Known("")))
     }
+
+    @Test fun onlyAClearedPowerKeyIsPutBack() {
+        val key = SnapshotEntry("f", SettingCell(SettingsNamespace.SYSTEM, "long_press_power_key"), "launch_voice_assistant", "dejima", 0)
+        assertTrue(wasCleared(key, CellRead.Known(null)))
+        assertFalse(wasCleared(key, CellRead.Known("launch_voice_assistant")))
+        assertFalse(wasCleared(entry("voice_interaction_service"), CellRead.Known(null)))
+    }
 }
