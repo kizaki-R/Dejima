@@ -285,7 +285,7 @@ For Qualcomm phones that have the hardware for 6 GHz but whose system keeps it c
 
 - Phones with the same chip do not always have the antennas and radio parts for 6 GHz. Only a signal that is actually received counts.
 - Only copies are changed. The module applies them during startup and the system partition stays untouched. After switching the feature off or removing the module, a restart brings back the original state.
-- The driver may start before the module. The module then loads it again after startup, which interrupts Wi-Fi for about 20 seconds.
+- The driver may start before the module. The module then loads it again after startup, which interrupts Wi-Fi for about 20 to 40 seconds.
 - If 6 GHz stays closed after that, or the phone restarts in the meantime, the module brings back the original driver and the Wi-Fi settings and switches the feature off.
 - After a system update the settings file is prepared again automatically. A driver of another build stays as it is.
 - The Wi-Fi country code decides which channels are available, and this feature does not change it. Mainland China has not opened 6 GHz for Wi-Fi.

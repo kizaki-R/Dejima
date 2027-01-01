@@ -78,7 +78,7 @@
     <string name="system_shizuku_missing">请先安装 Shizuku App。</string>
     <string name="system_six_title">开放 6 GHz Wi-Fi</string>
     <string name="system_six_text">适用于硬件具备 6 GHz、但系统将其关闭的 Qualcomm 机型。由模块于开机时应用修改后的副本，不更改系统分区。</string>
-    <string name="system_six_warning">开机后可能需要重新加载 Wi-Fi 驱动，期间 Wi-Fi 会中断约 20 秒；加载失败时自动还原并停用此功能。芯片相同的机型，不一定都具备 6 GHz 天线，请以实际收到信号为准。请先确认所在地允许使用 6 GHz Wi-Fi。</string>
+    <string name="system_six_warning">开机后可能需要重新加载 Wi-Fi 驱动，期间 Wi-Fi 会中断约 20～40 秒；加载失败时自动还原并停用此功能。芯片相同的机型，不一定都具备 6 GHz 天线，请以实际收到信号为准。请先确认所在地允许使用 6 GHz Wi-Fi。</string>
     <string name="system_six_open">Wi-Fi 驱动已开放 6 GHz。可用信道依所在地区而定。</string>
     <string name="system_six_config">系统在 Wi-Fi 配置文件中关闭了 6 GHz。</string>
     <string name="system_six_driver">系统在 Wi-Fi 驱动中关闭了 6 GHz。此驱动版本已经过真机验证，可以开放。</string>

@@ -78,7 +78,7 @@
     <string name="system_shizuku_missing">Install the Shizuku app first.</string>
     <string name="system_six_title">Open 6 GHz Wi-Fi</string>
     <string name="system_six_text">For Qualcomm phones that have the hardware for 6 GHz but whose system keeps it closed. The module applies a changed copy during startup and leaves the system partition untouched.</string>
-    <string name="system_six_warning">The Wi-Fi driver may have to be loaded again after startup, which interrupts Wi-Fi for about 20 seconds. If that fails, everything is put back and the feature is switched off. Phones with the same chip do not always have the antennas for 6 GHz, so only a signal that is actually received counts. Check first that 6 GHz Wi-Fi is permitted where you are.</string>
+    <string name="system_six_warning">The Wi-Fi driver may have to be loaded again after startup, which interrupts Wi-Fi for about 20 to 40 seconds. If that fails, everything is put back and the feature is switched off. Phones with the same chip do not always have the antennas for 6 GHz, so only a signal that is actually received counts. Check first that 6 GHz Wi-Fi is permitted where you are.</string>
     <string name="system_six_open">The Wi-Fi driver has 6 GHz open. Which channels are available depends on the region.</string>
     <string name="system_six_config">The system keeps 6 GHz closed in the Wi-Fi settings file.</string>
     <string name="system_six_driver">The system keeps 6 GHz closed in the Wi-Fi driver. This build of the driver has been tested on a phone and can be opened.</string>
