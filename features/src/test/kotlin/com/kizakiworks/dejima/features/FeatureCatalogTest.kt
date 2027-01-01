@@ -251,6 +251,18 @@ class FeatureCatalogTest {
         assertEquals(emptySet<String>(), unfrozen("push_apps_background", Phone("coloros")))
     }
 
+    @Test fun theOwnAlarmsAreExemptBeforeAnythingSetsOne() = runTest {
+        val exemption = Change(DozeWhitelistCell(HookContract.APPLICATION_ID), "1")
+        for (id in listOf("push_connection", "push_wake", "push_check")) {
+            suspend fun changes(rom: String): List<Change> {
+                val phone = Phone(rom, env = EnvironmentStatus(mode = WorkingMode.BASIC, shizuku = ShizukuState.READY))
+                return StrategySelector.select(feature(id), phone)?.changes(phone).orEmpty()
+            }
+            assertEquals(id, exemption, changes("hyperos").first())
+            assertFalse(id, exemption in changes("coloros"))
+        }
+    }
+
     @Test fun everyBrandHasItsOwnSwitchForTheNight() = runTest {
         val feature = feature("push_night")
         suspend fun targets(rom: String) = StrategySelector.select(feature, Phone(rom))!!.changes(Phone(rom)).associate { it.cell to it.target }

@@ -46,7 +46,7 @@ internal fun pushFeatures(): List<Feature> = listOf(
         selectionKey = PUSH_APPS, warningRes = R.string.push_connection_warning,
         strategies = listOf(
             Way("list", R.string.way_hyperos_list, setOf(Capability.SHELL), support = { if (it.seenOnHyperOs4()) SupportLevel.VERIFIED else it.brandSupport("hyperos") }) { ctx ->
-                (unfrozen(listOf(Google.GMS, Google.GSF) + ctx.selection(PUSH_APPS)) + comesBack(ctx)).distinct()
+                (standsIn(ctx) + unfrozen(listOf(Google.GMS, Google.GSF) + ctx.selection(PUSH_APPS))).distinct()
             },
             Way(
                 "hook", R.string.way_hook, setOf(Capability.SHELL, Capability.HOOK_SYSTEM), Risk.MEDIUM,
@@ -81,7 +81,7 @@ internal fun pushFeatures(): List<Feature> = listOf(
                 "watch", R.string.way_watch, setOf(Capability.SHELL), Risk.MEDIUM, support = ::wakeSupport, warningRes = R.string.push_wake_watch,
             ) { ctx ->
                 val apps = ctx.selection(PUSH_APPS).sorted()
-                apps.flatMap { autostart(ctx, it) } + apps.map { Change(WatchAppCell(WatchList.WAKE, it), "1") } + comesBack(ctx)
+                standsIn(ctx) + apps.flatMap { autostart(ctx, it) } + apps.map { Change(WatchAppCell(WatchList.WAKE, it), "1") }
             },
         ),
     ),
@@ -102,7 +102,7 @@ internal fun pushFeatures(): List<Feature> = listOf(
             Way(
                 "watch", R.string.way_watch, setOf(Capability.SHELL),
                 support = { if (it.isInstalled(Google.GMS)) it.brandSupport("coloros", "hyperos", "magicos", "originos") else SupportLevel.UNSUPPORTED },
-            ) { ctx -> listOf(Change(AppFlagCell(AppFlags.CONNECTION_CHECK), "1")) + comesBack(ctx) },
+            ) { ctx -> standsIn(ctx) + Change(AppFlagCell(AppFlags.CONNECTION_CHECK), "1") },
         ),
     ),
 )
@@ -174,5 +174,13 @@ private suspend fun hyperOsSwitch(ctx: FeatureContext, pkg: String, op: String):
  */
 internal suspend fun comesBack(ctx: FeatureContext): List<Change> =
     autostart(ctx, HookContract.APPLICATION_ID) + keepUnfrozen(ctx, listOf(HookContract.APPLICATION_ID))
+
+/**
+ * For what Dejima goes on doing by itself while Shizuku is stopped. HyperOS 4 puts off the alarms of ordinary apps by
+ * three days once the screen is off, except for those that Android marked as exempt. That mark is given when the alarm
+ * is set, so the exemption has to come before anything that sets one.
+ */
+private suspend fun standsIn(ctx: FeatureContext): List<Change> =
+    (if (ctx.device.romId == "hyperos") listOf(Change(DozeWhitelistCell(HookContract.APPLICATION_ID), "1")) else emptyList()) + comesBack(ctx)
 
 private fun hookApps(ctx: FeatureContext) = ctx.selection(PUSH_APPS).sorted().map { Change(HookAppCell(HookList.PUSH, it), "1") }

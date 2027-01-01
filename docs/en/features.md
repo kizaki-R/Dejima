@@ -122,6 +122,8 @@ Prevents the system from freezing Google Play services or closing its connection
 
 HyperOS may rebuild its list of exceptions when the phone starts or an app is installed. If Shizuku is not running at that moment, Dejima itself lifts the limit that the system places on Google Play services, and hands back once Shizuku returns. Shizuku grants the `DUMP` permission this requires. It is used only for this feature, for the connection check and for starting stopped apps.
 
+Once the screen is off, HyperOS 4 puts off the scheduled work of ordinary apps by three days. Applying any of these features therefore exempts Dejima from Android’s battery optimisation, so that it keeps running on schedule. Undoing them removes the exemption.
+
 - Ordinary freezing after the screen turns off can be avoided. Freezing by the battery saver may still occur while the phone is not charging.
 - Tested on HyperOS 4 only.
 

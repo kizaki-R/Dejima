@@ -11,15 +11,21 @@ import android.content.ComponentName
 import android.content.Context
 import android.os.PersistableBundle
 import android.os.Process
+import com.kizakiworks.dejima.api.AppFlagCell
 import com.kizakiworks.dejima.api.Capability
 import com.kizakiworks.dejima.api.CellRead
 import com.kizakiworks.dejima.api.Change
 import com.kizakiworks.dejima.api.Command
+import com.kizakiworks.dejima.api.DozeWhitelistCell
 import com.kizakiworks.dejima.api.SettingCell
+import com.kizakiworks.dejima.api.SettingListItemCell
 import com.kizakiworks.dejima.api.SettingsNamespace
 import com.kizakiworks.dejima.api.ShizukuState
+import com.kizakiworks.dejima.api.WatchAppCell
+import com.kizakiworks.dejima.api.WatchList
 import com.kizakiworks.dejima.api.WorkingMode
 import com.kizakiworks.dejima.prefs.HookContract
+import com.kizakiworks.dejima.prefs.ListSetting
 import com.kizakiworks.dejima.safety.RestoreOutcome
 import com.kizakiworks.dejima.safety.SnapshotEntry
 import dagger.hilt.android.AndroidEntryPoint
@@ -66,6 +72,17 @@ internal fun wasDropped(entry: SnapshotEntry, now: CellRead, assistant: CellRead
 private val ASSISTANT_SERVICE = SettingCell(SettingsNamespace.SECURE, "voice_interaction_service")
 private val ASSISTANT = SettingCell(SettingsNamespace.SECURE, "assistant")
 private val HELD_LINE = SettingCell(SettingsNamespace.SECURE, "NavLongPress")
+private val NO_FREEZE = SettingCell(SettingsNamespace.SYSTEM, ListSetting.HYPEROS_NO_FREEZE)
+private val OWN_ALARMS = DozeWhitelistCell(HookContract.APPLICATION_ID)
+
+/** Features that were applied before 0.4.9 and count on alarms of Dejima, which HyperOS 4 puts off without the exemption. */
+internal fun lackingAlarms(entries: List<SnapshotEntry>): List<String> = entries.groupBy { it.owner }.filterValues { own ->
+    val cells = own.map { it.cell }
+    SettingListItemCell(NO_FREEZE, HookContract.APPLICATION_ID) in cells && OWN_ALARMS !in cells && cells.any {
+        it == AppFlagCell(AppFlags.CONNECTION_CHECK) || it is WatchAppCell && it.list == WatchList.WAKE ||
+            it == SettingListItemCell(NO_FREEZE, "com.google.android.gms")
+    }
+}.keys.toList()
 
 /** Housekeeping after a start, and again as soon as Shizuku or root becomes available. */
 @Singleton
@@ -127,6 +144,8 @@ class Maintenance @Inject constructor(
             runCatching { guard.complete() }
             runCatching { restoreAssistant() }
             runCatching { renewHeldLine() }
+            // Before the next alarm is set, because only then does it count.
+            runCatching { lackingAlarms(runtime.snapshots.entries).forEach { runtime.engine.apply(it, listOf(Change(OWN_ALARMS, "1"))) } }
             runCatching { standIn.prepare() }
             runCatching { standIn.handBack() }
         } else {
