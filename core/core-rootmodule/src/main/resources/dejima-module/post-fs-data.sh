@@ -33,6 +33,7 @@ take_away() {
 }
 take_away "$DATA/overlay"
 take_away "$DATA/overlay_google"
+take_away "$DATA/overlay_wifi"
 
 # Starts that never finished switch the module off. A change that has not proven itself gets one attempt only.
 COUNT=$(cat "$DATA/boot_count" 2>/dev/null)
@@ -90,4 +91,5 @@ put_in_place() {
 }
 [ -f "$DATA/on/cn_marker" ] && put_in_place "$DATA/overlay"
 [ -f "$DATA/on/google_config" ] && put_in_place "$DATA/overlay_google"
+[ -f "$DATA/on/six_ghz" ] && put_in_place "$DATA/overlay_wifi"
 exit 0

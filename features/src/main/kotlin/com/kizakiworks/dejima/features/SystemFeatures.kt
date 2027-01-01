@@ -19,6 +19,7 @@ import com.kizakiworks.dejima.api.ModuleComponentCell
 import com.kizakiworks.dejima.api.PackageStateCell
 import com.kizakiworks.dejima.api.PackageSuspendCell
 import com.kizakiworks.dejima.api.Risk
+import com.kizakiworks.dejima.api.SixGhz
 import com.kizakiworks.dejima.api.SupportLevel
 import com.kizakiworks.dejima.api.WatchAppCell
 import com.kizakiworks.dejima.api.WatchList
@@ -73,7 +74,35 @@ internal fun systemFeatures(): List<Feature> = listOf(
             ) { listOf(Change(ModuleComponentCell(ModuleLayout.START_SHIZUKU), "1")) },
         ),
     ),
+    Definition(
+        SIX_GHZ, SYSTEM, R.string.system_six_title, R.string.system_six_text, warningRes = R.string.system_six_warning,
+        // The switch alone says nothing, because a system update can keep the module from using its copy.
+        diagnose = { ctx ->
+            when (ctx.env.sixGhz) {
+                SixGhz.NONE -> Health(HealthState.UNSUPPORTED)
+                SixGhz.OPEN -> if (ctx.undoneSinceStart(SIX_GHZ)) Health(HealthState.WARNING) else Health(HealthState.HEALTHY, detailRes = R.string.system_six_open)
+                SixGhz.CONFIG -> Health(HealthState.WARNING, detailRes = R.string.system_six_config)
+                SixGhz.DRIVER -> Health(HealthState.WARNING, detailRes = R.string.system_six_driver)
+                SixGhz.NEEDS_ROOT -> Health(HealthState.UNKNOWN, detailRes = R.string.system_six_unseen)
+            }
+        },
+        strategies = listOf(
+            Way(
+                "module", R.string.way_module, setOf(Capability.ROOT, Capability.BOOT_MODULE), Risk.HIGH, needsReboot = true,
+                support = { ctx ->
+                    when (ctx.env.sixGhz) {
+                        SixGhz.NONE -> SupportLevel.UNSUPPORTED
+                        SixGhz.OPEN -> if (ctx.undoneSinceStart(SIX_GHZ)) SupportLevel.POSSIBLE else SupportLevel.NOT_NEEDED
+                        SixGhz.DRIVER -> SupportLevel.VERIFIED
+                        SixGhz.CONFIG, SixGhz.NEEDS_ROOT -> SupportLevel.POSSIBLE
+                    }
+                },
+            ) { listOf(Change(ModuleComponentCell(ModuleLayout.SIX_GHZ), "1")) },
+        ),
+    ),
 )
+
+private const val SIX_GHZ = "system_six_ghz"
 
 private val BACKGROUND_OPS = listOf("RUN_IN_BACKGROUND", "RUN_ANY_IN_BACKGROUND", "WAKE_LOCK")
 

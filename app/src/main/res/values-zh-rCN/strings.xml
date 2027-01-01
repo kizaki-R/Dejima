@@ -151,6 +151,7 @@
     <string name="preview_all_done">所有项目都已设置完成。</string>
     <string name="step_marker">为含有标记的系统文件创建副本，并在副本中停用该标记，再由模块于开机时应用。原始文件不会更改。</string>
     <string name="step_google_config">创建已补上缺少项目的系统文件副本，由模块于开机时应用。</string>
+    <string name="step_six_ghz">创建已开放 6 GHz 的 Wi-Fi 配置文件或驱动副本，由模块于开机时应用。</string>
     <string name="step_shizuku">设置模块于每次开机后启动 Shizuku。</string>
     <string name="step_hook">在 LSPosed 模块中启用此功能。</string>
     <string name="step_passkey_helper">将 Dejima 辅助服务加入已启用的通行密钥服务，原有的服务均会保留。</string>

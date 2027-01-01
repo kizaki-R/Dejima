@@ -63,8 +63,11 @@ done
 # Without the app nobody could switch these off any more.
 if pm path android > /dev/null 2>&1 && ! pm path com.kizakiworks.dejima > /dev/null 2>&1; then
   rm -f "$DATA"/on/*
+  sh "$MODDIR/wifi-band.sh"
   exit 0
 fi
+
+sh "$MODDIR/wifi-band.sh" &
 
 if [ -f "$DATA/on/start_shizuku" ]; then
   # Shizuku may start itself; its starter would end a running server and drop every connection. One that is older than

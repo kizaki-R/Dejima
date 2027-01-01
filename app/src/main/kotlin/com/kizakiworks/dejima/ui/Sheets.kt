@@ -242,6 +242,7 @@ private fun stepText(step: PlannedStep): Pair<String, Boolean> = when (val cell 
         when (cell.component) {
             ModuleLayout.CN_MARKER -> R.string.step_marker
             ModuleLayout.GOOGLE_CONFIG -> R.string.step_google_config
+            ModuleLayout.SIX_GHZ -> R.string.step_six_ghz
             else -> R.string.step_shizuku
         },
     ) to false

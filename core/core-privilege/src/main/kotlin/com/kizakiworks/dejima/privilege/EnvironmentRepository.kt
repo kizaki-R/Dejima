@@ -54,6 +54,7 @@ class EnvironmentRepository @Inject constructor(
             bootModuleActive = module?.active == true,
             lsposedConnected = hooks.framework.value != null,
             systemHookLoaded = hook != null,
+            sixGhz = rootModule.get().sixGhz(rootGranted),
         ).also { _status.value = it }
     }
 }

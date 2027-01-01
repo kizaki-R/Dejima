@@ -154,6 +154,7 @@
     <string name="preview_all_done">Everything is already set.</string>
     <string name="step_marker">Prepare copies of the system files that contain the marker and disable it in the copies. The module applies them during startup. The original files are not changed.</string>
     <string name="step_google_config">Prepare a copy of the system file with the missing entries added. The module applies it during startup.</string>
+    <string name="step_six_ghz">Prepare a copy of the Wi-Fi settings file or driver with 6 GHz open. The module applies it during startup.</string>
     <string name="step_shizuku">Configure the module to start Shizuku after each restart.</string>
     <string name="step_hook">Enable this feature in the LSPosed module.</string>
     <string name="step_passkey_helper">Add the Dejima helper service to the enabled passkey services. Existing services are kept.</string>

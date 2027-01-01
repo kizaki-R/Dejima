@@ -16,17 +16,19 @@ object ModuleLayout {
     const val DATA_DIR = "/data/adb/dejima"
 
     /** Raise together with any change to the scripts. */
-    const val VERSION_CODE = 4
+    const val VERSION_CODE = 5
 
     const val CN_MARKER = "cn_marker"
     const val START_SHIZUKU = "start_shizuku"
     const val GOOGLE_CONFIG = "google_config"
-    val COMPONENTS = setOf(CN_MARKER, START_SHIZUKU, GOOGLE_CONFIG)
+    const val SIX_GHZ = "six_ghz"
+    val COMPONENTS = setOf(CN_MARKER, START_SHIZUKU, GOOGLE_CONFIG, SIX_GHZ)
 
     /** Where the start script looks for the prepared files of a component. */
     fun overlayDir(component: String) = when (component) {
         CN_MARKER -> "$DATA_DIR/overlay"
         GOOGLE_CONFIG -> "$DATA_DIR/overlay_google"
+        SIX_GHZ -> "$DATA_DIR/overlay_wifi"
         else -> error("no files for $component")
     }
 
@@ -37,7 +39,7 @@ object ModuleLayout {
 }
 
 object ModulePackage {
-    private val FILES = listOf("module.prop", "post-fs-data.sh", "service.sh", "emulated-soft-reboot.sh", "uninstall.sh", "skip_mount")
+    private val FILES = listOf("module.prop", "post-fs-data.sh", "service.sh", "wifi-band.sh", "emulated-soft-reboot.sh", "uninstall.sh", "skip_mount")
 
     /** Installable with Magisk, KernelSU and APatch. */
     fun write(output: OutputStream, versionName: String) {
@@ -61,10 +63,16 @@ object ModulePackage {
     }
 }
 
-data class OverlayFile(val target: String, val originalHash: String, val content: String) {
-    /** Also the file name of the copy, so a new copy never replaces one that is in use. */
-    val contentHash = FeatureOverlay.sha256(content.toByteArray())
-}
+/**
+ * @param content empty when the copy is made on the phone itself
+ * @param contentHash also the file name of the copy, so a new copy never replaces one that is in use
+ */
+data class OverlayFile(
+    val target: String,
+    val originalHash: String,
+    val content: String,
+    val contentHash: String = FeatureOverlay.sha256(content.toByteArray()),
+)
 
 /**
  * Creates copies of system permission files in which the marks of a China build are declared unavailable. Android

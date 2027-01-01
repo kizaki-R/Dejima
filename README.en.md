@@ -81,6 +81,7 @@ Some features require these apps:
 | Use Google passwords and passkeys (mainland HyperOS) | ✓ | ✓ | Fills in passwords saved with Google and corrects passkey sign-in |
 | **System** | | | |
 | Start Shizuku automatically | ✕ | ✓ | |
+| Open 6 GHz Wi-Fi | ✕ | ✓ | Some Qualcomm phones whose system keeps the band closed |
 | Hide developer options | ✓ | ✓ | Affects the selected apps only |
 | Hide accessibility services | ✓ | ✓ | Affects the selected apps only |
 | Disable preinstalled apps | ✓ | ✓ | |

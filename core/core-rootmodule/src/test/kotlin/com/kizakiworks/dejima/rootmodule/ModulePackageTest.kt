@@ -20,7 +20,7 @@ class ModulePackageTest {
         val files = ZipInputStream(ByteArrayInputStream(bytes)).use { zip ->
             generateSequence { zip.nextEntry }.associate { it.name to zip.readBytes().decodeToString() }
         }
-        assertEquals(setOf("module.prop", "post-fs-data.sh", "service.sh", "emulated-soft-reboot.sh", "uninstall.sh", "skip_mount"), files.keys)
+        assertEquals(setOf("module.prop", "post-fs-data.sh", "service.sh", "wifi-band.sh", "emulated-soft-reboot.sh", "uninstall.sh", "skip_mount"), files.keys)
         assertTrue(files.values.none { '\r' in it || "@VERSION" in it })
         assertTrue("id=dejima\n" in files.getValue("module.prop"))
         assertTrue(files.filterKeys { it.endsWith(".sh") }.values.all { it.startsWith("#!/system/bin/sh\n") })

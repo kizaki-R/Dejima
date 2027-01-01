@@ -12,11 +12,13 @@ import com.kizakiworks.dejima.api.CellRead
 import com.kizakiworks.dejima.api.Command
 import com.kizakiworks.dejima.api.CommandResult
 import com.kizakiworks.dejima.api.RootProvider
+import com.kizakiworks.dejima.api.SixGhz
 import com.kizakiworks.dejima.rootmodule.FeatureOverlay
 import com.kizakiworks.dejima.rootmodule.GoogleConfig
 import com.kizakiworks.dejima.rootmodule.ModuleLayout
 import com.kizakiworks.dejima.rootmodule.ModulePackage
 import com.kizakiworks.dejima.rootmodule.OverlayFile
+import com.kizakiworks.dejima.rootmodule.WifiBand
 import dagger.hilt.android.qualifiers.ApplicationContext
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -117,8 +119,12 @@ class RootModuleManager @Inject constructor(
 
     suspend fun writeComponent(component: String, on: Boolean): String? {
         val path = ModuleLayout.flagPath(component)
+        // Older scripts do not know it and would do nothing. An update that waits for the restart is fine.
+        if (on && component == ModuleLayout.SIX_GHZ && inspect()?.let { it.outdated && it.state == ModuleState.ACTIVE } == true) {
+            return "update the Dejima root module first"
+        }
         if (on) when (component) {
-            ModuleLayout.CN_MARKER, ModuleLayout.GOOGLE_CONFIG -> prepareOverlay(component)
+            ModuleLayout.CN_MARKER, ModuleLayout.GOOGLE_CONFIG, ModuleLayout.SIX_GHZ -> prepareOverlay(component)
             ModuleLayout.START_SHIZUKU -> pinShizuku()
             else -> null
         }?.let { return it }
@@ -133,7 +139,7 @@ class RootModuleManager @Inject constructor(
     suspend fun renewStaleOverlay() {
         val now = _status.value ?: return
         if (!now.staleOverlay || pins.getString(RENEWED, null) == now.bootId) return
-        val renewed = listOf(ModuleLayout.CN_MARKER, ModuleLayout.GOOGLE_CONFIG)
+        val renewed = listOf(ModuleLayout.CN_MARKER, ModuleLayout.GOOGLE_CONFIG, ModuleLayout.SIX_GHZ)
             .filter { readComponent(it) == CellRead.Known("1") }.map { prepareOverlay(it) == null }
         if (renewed.isEmpty()) return
         if (true in renewed) executor.exec(Command("touch", "${ModuleLayout.DATA_DIR}/pending"))
@@ -142,16 +148,20 @@ class RootModuleManager @Inject constructor(
 
     /** Builds filtered copies from this phone's own files, so they always fit the installed system. */
     private suspend fun prepareOverlay(component: String): String? {
-        val files = if (component == ModuleLayout.GOOGLE_CONFIG) googleFiles() else markerFiles()
+        val files = when (component) {
+            ModuleLayout.GOOGLE_CONFIG -> googleFiles()
+            ModuleLayout.SIX_GHZ -> wifiFiles()
+            else -> markerFiles()
+        }
         val dir = ModuleLayout.overlayDir(component)
         // Files that are already covered by a copy no longer show what is missing, so their lines are carried over.
         val status = inspect() ?: return "root is not available"
         val mounted = status.overlay.filter { it.startsWith("mounted ") || it.startsWith("covered ") }.map { it.substringAfter(' ') }
         val old = executor.exec(Command("cat", "$dir/manifest")).takeIf { it.isSuccess }?.stdout.orEmpty()
         val manifest = FeatureOverlay.manifest(files, old, mounted.toSet())
-        if (manifest.isEmpty()) return if (component == ModuleLayout.GOOGLE_CONFIG) "no suitable system file" else "no system file declares the marker"
+        if (manifest.isEmpty()) return if (component == ModuleLayout.CN_MARKER) "no system file declares the marker" else "no suitable system file"
         executor.exec(Command("mkdir", "-p", dir)).let { if (!it.isSuccess) return failure(it) }
-        files.forEach { file -> writeFile("$dir/${file.contentHash}.xml", file.content)?.let { return it } }
+        files.filter { it.content.isNotEmpty() }.forEach { file -> writeFile("$dir/${file.contentHash}.xml", file.content)?.let { return it } }
         // The manifest goes last: without it the script ignores the copies.
         return writeFile("$dir/manifest", manifest)
     }
@@ -169,6 +179,26 @@ class RootModuleManager @Inject constructor(
         return listOfNotNull(
             listed.firstNotNullOfOrNull { name -> copyOf("${GoogleConfig.FOLDER}/$name") { path, text -> GoogleConfig.extend(path, text, missing) } },
         )
+    }
+
+    private var sixGhz: SixGhz? = null
+
+    /** What the shell can see only changes with the system, so it is asked once. Root also sees what is open right now. */
+    suspend fun sixGhz(root: Boolean): SixGhz {
+        if (!root) sixGhz?.let { return it }
+        return lookAtWifi()?.state?.also { if (!root) sixGhz = it } ?: SixGhz.NONE
+    }
+
+    private suspend fun lookAtWifi() = executor.exec(script(WifiBand.LOOK)).takeIf { it.isSuccess }?.let { WifiBand.read(it.stdout) }
+
+    /** Empty while the band is open, which also covers a copy that is still in place from before the user switched it off. */
+    private suspend fun wifiFiles(): List<OverlayFile> {
+        val found = lookAtWifi() ?: return emptyList()
+        if (found.state == SixGhz.CONFIG) return listOfNotNull(copyOf(found.config, WifiBand::openConfig))
+        val driver = found.driver.takeIf { found.state == SixGhz.DRIVER } ?: return emptyList()
+        val copy = "${ModuleLayout.overlayDir(ModuleLayout.SIX_GHZ)}/${driver.patched}.xml"
+        val made = executor.exec(script(PATCH, found.driverFile, copy, driver.offset.toString(), driver.bytes, driver.patched))
+        return if (made.isSuccess) listOf(OverlayFile(found.driverFile, driver.original, "", driver.patched)) else emptyList()
     }
 
     private suspend fun copyOf(path: String, create: (String, String) -> OverlayFile?): OverlayFile? {
@@ -271,6 +301,15 @@ class RootModuleManager @Inject constructor(
               [ -L "${'$'}D" ] || [ ! -d "${'$'}D" ] || find "${'$'}D" -type f -name '*.xml' 2>/dev/null
             done | xargs grep -lF -e cn.google.services -e com.google.android.feature.services_updater 2>/dev/null
             exit 0
+        """.trimIndent()
+
+        // Counts only when the result is, byte for byte, the driver that was tried.
+        val PATCH = """
+            mkdir -p "${'$'}{2%/*}" && cp "${'$'}1" "${'$'}2.new" || exit
+            printf "${'$'}4" | dd of="${'$'}2.new" bs=1 seek="${'$'}3" conv=notrunc 2>/dev/null
+            if [ "${'$'}(sha256sum "${'$'}2.new" | cut -d ' ' -f 1)" = "${'$'}5" ]; then exec mv -f "${'$'}2.new" "${'$'}2"; fi
+            rm -f "${'$'}2.new"
+            exit 1
         """.trimIndent()
 
         const val REMEMBER = "rm -f \"\$2/disable\"; mkdir -p \"\$1\" && touch \"\$1/pending\" && cat /proc/sys/kernel/random/boot_id > \"\$1/installed\""

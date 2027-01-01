@@ -45,6 +45,7 @@ Where Shizuku and root use the same method, a confirmed result in one of the two
 | [Use Google text-to-speech](#use-google-text-to-speech) | ✓ | ✓ | — | Stays in effect |
 | [Use Google passwords and passkeys](#use-google-passwords-and-passkeys) | ✓ | ✓ | ✓ | Stays in effect³ |
 | [Start Shizuku automatically](#start-shizuku-automatically) | ✕ | ✓ | — | Stays in effect |
+| [Open 6 GHz Wi-Fi](#open-6-ghz-wi-fi) | ✕ | ✓ | — | Stays in effect |
 | [Hide developer options](#hide-developer-options-and-accessibility-services) | ✓ | ✓ | ✓ | Background feature¹ |
 | [Hide accessibility services](#hide-developer-options-and-accessibility-services) | ✓ | ✓ | ✓ | Background feature¹ |
 | [Disable preinstalled apps](#disable-preinstalled-apps) | ✓ | ✓ | — | Stays in effect |
@@ -271,6 +272,23 @@ Xiaomi’s window always states that the passkey can be used on all your Xiaomi 
 Shizuku started this way runs as root. Any app that is granted access in Shizuku effectively obtains root access.
 
 Without root, Dejima cannot start Shizuku. Shizuku has its own option to start with the phone (Android 13 or later).
+
+### Open 6 GHz Wi-Fi
+
+For Qualcomm phones that have the hardware for 6 GHz but whose system keeps it closed. Dejima checks the Wi-Fi chip, the settings file and the build of the driver, and offers the feature only where they match.
+
+| Where it is closed | What is covered | Result |
+|---|---|---|
+| Wi-Fi settings file | Any model. Only the two settings that close 6 GHz are changed | REDMI K90 Ultra: receives 6 GHz signals, connection not tested yet |
+| Wi-Fi driver | Only builds of the driver that were tested on a phone. Any other build is left alone | REDMI K90 Pro Max (xiaomi.eu OS3.0.306): connected on 6 GHz |
+| Anywhere else, or a chip that is not from Qualcomm | Not supported | — |
+
+- Phones with the same chip do not always have the antennas and radio parts for 6 GHz. Only a signal that is actually received counts.
+- Only copies are changed. The module applies them during startup and the system partition stays untouched. After switching the feature off or removing the module, a restart brings back the original state.
+- The driver may start before the module. The module then loads it again after startup, which interrupts Wi-Fi for about 20 seconds.
+- If 6 GHz stays closed after that, or the phone restarts in the meantime, the module brings back the original driver and the Wi-Fi settings and switches the feature off.
+- After a system update the settings file is prepared again automatically. A driver of another build stays as it is.
+- The Wi-Fi country code decides which channels are available, and this feature does not change it. Mainland China has not opened 6 GHz for Wi-Fi.
 
 ### Hide developer options and accessibility services
 

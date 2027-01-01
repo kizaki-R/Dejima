@@ -76,6 +76,13 @@
     <string name="system_shizuku_text">每次開機後自動啟動 Shizuku，所有使用 Shizuku 的 App 都適用。</string>
     <string name="system_shizuku_warning">Shizuku 將以 Root 身分執行，因此在 Shizuku 中獲得授權的 App 等同取得 Root 權限。更新 Shizuku 後，請開啟一次 Dejima。</string>
     <string name="system_shizuku_missing">請先安裝 Shizuku App。</string>
+    <string name="system_six_title">開放 6 GHz Wi-Fi</string>
+    <string name="system_six_text">適用於硬體具備 6 GHz、但系統將其關閉的 Qualcomm 機型。由模組於開機時套用修改後的副本，不更動系統分割區。</string>
+    <string name="system_six_warning">開機後可能需要重新載入 Wi-Fi 驅動，期間 Wi-Fi 會中斷約 20 秒；載入失敗時自動還原並停用此功能。晶片相同的機型，不一定都具備 6 GHz 天線，請以實際收到訊號為準。請先確認所在地允許使用 6 GHz Wi-Fi。</string>
+    <string name="system_six_open">Wi-Fi 驅動已開放 6 GHz。可用頻道依所在地區而定。</string>
+    <string name="system_six_config">系統在 Wi-Fi 設定檔中關閉了 6 GHz。</string>
+    <string name="system_six_driver">系統在 Wi-Fi 驅動中關閉了 6 GHz。此驅動版本已經過實機驗證，可以開放。</string>
+    <string name="system_six_unseen">需具備 Root 才能檢查 Wi-Fi 驅動是否關閉 6 GHz。</string>
     <string name="system_developer_title">隱藏開發者選項</string>
     <string name="system_developer_text">適用於開發者選項或 USB 偵錯開啟時無法使用的 App。套用後，請完全關閉該 App 再重新開啟。以其他方式偵測的 App 仍可能察覺。</string>
     <string name="system_developer_watch">開啟這些 App 時，整支手機的開發者選項會關閉，螢幕關閉後恢復。使用 Root 時會一併關閉 USB 偵錯，期間電腦無法透過 USB 存取手機；使用 Shizuku 時 USB 偵錯實際上維持開啟，僅變更 App 讀取到的設定值，部分 App 仍可能察覺。Dejima 會取得變更系統設定的權限，以便在重新開機後恢復設定。</string>

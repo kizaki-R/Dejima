@@ -39,6 +39,22 @@ enum class RootProvider(val displayName: String) {
 
 enum class ShizukuState { NOT_INSTALLED, NOT_RUNNING, NOT_GRANTED, READY }
 
+/** Whether the Wi-Fi of this phone may use the 6 GHz band, and where it is kept from doing so. */
+enum class SixGhz {
+    /** Not known to be closed in a way that can be changed. */
+    NONE,
+    OPEN,
+
+    /** Closed by the settings file of the driver. */
+    CONFIG,
+
+    /** Closed inside the driver, in a build that is known. */
+    DRIVER,
+
+    /** The driver may be a known one, but only root can look. */
+    NEEDS_ROOT,
+}
+
 data class EnvironmentStatus(
     val mode: WorkingMode = WorkingMode.NONE,
     val shizuku: ShizukuState = ShizukuState.NOT_INSTALLED,
@@ -54,6 +70,7 @@ data class EnvironmentStatus(
     val lsposedConnected: Boolean = false,
     /** The hook reported from inside system_server during this boot. */
     val systemHookLoaded: Boolean = false,
+    val sixGhz: SixGhz = SixGhz.NONE,
 ) {
     /**
      * Without USB debugging, the part of Android that started Shizuku ends together with wireless debugging, which also

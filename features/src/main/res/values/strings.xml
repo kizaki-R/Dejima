@@ -76,6 +76,13 @@
     <string name="system_shizuku_text">Starts Shizuku after every restart, which benefits every app that uses it.</string>
     <string name="system_shizuku_warning">Shizuku then runs as root, so every app authorised in Shizuku effectively has root access. Open Dejima once after updating Shizuku.</string>
     <string name="system_shizuku_missing">Install the Shizuku app first.</string>
+    <string name="system_six_title">Open 6 GHz Wi-Fi</string>
+    <string name="system_six_text">For Qualcomm phones that have the hardware for 6 GHz but whose system keeps it closed. The module applies a changed copy during startup and leaves the system partition untouched.</string>
+    <string name="system_six_warning">The Wi-Fi driver may have to be loaded again after startup, which interrupts Wi-Fi for about 20 seconds. If that fails, everything is put back and the feature is switched off. Phones with the same chip do not always have the antennas for 6 GHz, so only a signal that is actually received counts. Check first that 6 GHz Wi-Fi is permitted where you are.</string>
+    <string name="system_six_open">The Wi-Fi driver has 6 GHz open. Which channels are available depends on the region.</string>
+    <string name="system_six_config">The system keeps 6 GHz closed in the Wi-Fi settings file.</string>
+    <string name="system_six_driver">The system keeps 6 GHz closed in the Wi-Fi driver. This build of the driver has been tested on a phone and can be opened.</string>
+    <string name="system_six_unseen">Root is needed to check whether the Wi-Fi driver keeps 6 GHz closed.</string>
     <string name="system_developer_title">Hide developer options</string>
     <string name="system_developer_text">For apps that do not work while developer options or USB debugging is enabled. After applying, close the app completely and open it again. Apps that rely on other indicators may still detect it.</string>
     <string name="system_developer_watch">While one of these apps is in use, developer options are disabled for the whole phone; they are enabled again after the screen turns off. With root, USB debugging is disabled as well, so a computer cannot access the phone over USB during that time. With Shizuku, USB debugging actually stays enabled and only the value that apps read changes, so some apps may still detect it. Dejima obtains the permission to change system settings, so that it can restore them after a restart.</string>

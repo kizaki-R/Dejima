@@ -27,6 +27,7 @@ import com.kizakiworks.dejima.api.RomRegion
 import com.kizakiworks.dejima.api.SettingCell
 import com.kizakiworks.dejima.api.SettingListItemCell
 import com.kizakiworks.dejima.api.ShizukuState
+import com.kizakiworks.dejima.api.SixGhz
 import com.kizakiworks.dejima.api.StrategySelector
 import com.kizakiworks.dejima.api.SupportLevel
 import com.kizakiworks.dejima.api.WatchAppCell
@@ -529,6 +530,19 @@ class FeatureCatalogTest {
         val plain = Phone(privileged = false)
         assertEquals(HealthState.WARNING, config.diagnose(plain)?.state)
         assertEquals(SupportLevel.NOT_NEEDED, config.strategies.single().support(plain))
+    }
+
+    @Test fun sixGhzIsOfferedOnlyWhereItIsClosed() = runTest {
+        val six = feature("system_six_ghz")
+        suspend fun seen(state: SixGhz, undone: Set<String> = emptySet()) =
+            Phone(env = ALL.copy(sixGhz = state), undone = undone).let { six.diagnose(it)?.state to six.strategies.single().support(it) }
+        assertEquals(HealthState.UNSUPPORTED to SupportLevel.UNSUPPORTED, seen(SixGhz.NONE))
+        assertEquals(HealthState.WARNING to SupportLevel.POSSIBLE, seen(SixGhz.CONFIG))
+        assertEquals(HealthState.WARNING to SupportLevel.VERIFIED, seen(SixGhz.DRIVER))
+        assertEquals(HealthState.UNKNOWN to SupportLevel.POSSIBLE, seen(SixGhz.NEEDS_ROOT))
+        assertEquals(HealthState.HEALTHY to SupportLevel.NOT_NEEDED, seen(SixGhz.OPEN))
+        // Switched off but still open until the restart, so it must be possible to change one's mind.
+        assertEquals(HealthState.WARNING to SupportLevel.POSSIBLE, seen(SixGhz.OPEN, setOf("system_six_ghz")))
     }
 
     @Test fun theCurrentKeyboardIsNeverHidden() = runTest {
