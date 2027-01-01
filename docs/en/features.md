@@ -280,7 +280,7 @@ For Qualcomm phones that have the hardware for 6 GHz but whose system keeps it c
 | Where it is closed | What is covered | Result |
 |---|---|---|
 | Wi-Fi settings file | Any model. Only the two settings that close 6 GHz are changed | REDMI K90 Ultra: receives 6 GHz signals, connection not tested yet |
-| Wi-Fi driver | Only builds of the driver that were tested on a phone. Any other build is left alone | REDMI K90 Pro Max (xiaomi.eu OS3.0.306): connected on 6 GHz |
+| Wi-Fi driver | Only builds of the driver that were tested on a phone. Any other build is left alone | REDMI K90 Pro Max (xiaomi.eu OS3.0.306): connected on 6 GHz, and opened again by itself after a restart |
 | Anywhere else, or a chip that is not from Qualcomm | Not supported | — |
 
 - Phones with the same chip do not always have the antennas and radio parts for 6 GHz. Only a signal that is actually received counts.

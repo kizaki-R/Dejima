@@ -4,6 +4,7 @@
 package com.kizakiworks.dejima.privilege
 
 import android.Manifest
+import android.app.ActivityManager
 import android.content.Context
 import android.content.Intent
 import android.content.pm.PackageManager
@@ -193,7 +194,7 @@ open class BackgroundWatchImpl internal constructor(private val context: Context
         }
         // The log is the quicker one, but some systems keep none.
         if (hiding && openedApps == null) {
-            openedApps = runCatching { OpenedApps(service("activity_task"), ::onOpened) }.onFailure { Log.w(LogFollower.LOG_TAG, "opened", it) }.getOrNull()
+            openedApps = runCatching { OpenedApps(service("activity_task"), ::isRunning, ::onOpened) }.onFailure { Log.w(LogFollower.LOG_TAG, "opened", it) }.getOrNull()
         }
         if (traces.isHiding) restoreWhenIdle(traces)
         return if (wanted && !hiding) "the app may not change system settings, so nothing could be put back after a restart" else null
@@ -434,6 +435,12 @@ open class BackgroundWatchImpl internal constructor(private val context: Context
 
     /** No answer means that the system is restarting. One check too many does no harm then. */
     private fun isScreenOn() = runCatching { context.getSystemService(PowerManager::class.java).isInteractive }.getOrDefault(false)
+
+    /** Android answers once the start that is under way is done. Without an answer the app counts as opened. */
+    private fun isRunning(task: Int): Boolean = runCatching {
+        @Suppress("DEPRECATION")
+        context.getSystemService(ActivityManager::class.java).getRunningTasks(Int.MAX_VALUE).any { it.taskId == task }
+    }.onFailure { Log.w(LogFollower.LOG_TAG, "opened", it) }.getOrDefault(true)
 
     private fun onOpened(pkg: String) {
         val developer = pkg in developerApps

@@ -16,8 +16,10 @@ import java.lang.reflect.Proxy
 /**
  * Told by Android itself whenever an app comes to the front. HyperOS 4 keeps no log that could be read instead.
  * The listener is hidden and its numbers differ between versions, so they are looked up on the phone.
+ *
+ * @param isRunning whether the task with this number is more than an entry among the recent apps
  */
-internal class OpenedApps(private val taskManager: IBinder, private val onOpened: (String) -> Unit) {
+internal class OpenedApps(private val taskManager: IBinder, private val isRunning: (Int) -> Boolean, private val onOpened: (String) -> Unit) {
     private val created: Int
     private val toFront: Int
     private val listener: Any
@@ -58,8 +60,10 @@ internal class OpenedApps(private val taskManager: IBinder, private val onOpened
         if (code != created && code != toFront) return null
         data.enforceInterface(LISTENER)
         if (code == created) {
-            data.readInt()
-            return if (data.readInt() != 0) ComponentName.CREATOR.createFromParcel(data).packageName else null
+            val task = data.readInt()
+            val app = if (data.readInt() != 0) ComponentName.CREATOR.createFromParcel(data).packageName else return null
+            // Unlocking the phone for the first time after a restart reads the recent apps back in, and each counts as created.
+            return app.takeIf { isRunning(task) }
         }
         val task = if (data.readInt() != 0) ActivityManager.RunningTaskInfo.CREATOR.createFromParcel(data) else return null
         return (task.topActivity ?: task.baseActivity)?.packageName
