@@ -66,6 +66,8 @@ data class EnvironmentStatus(
     val rootProvider: RootProvider? = null,
     val hasSecureSettings: Boolean = false,
     val bootModuleActive: Boolean = false,
+    /** It runs, but came with an earlier version of the app. */
+    val bootModuleOld: Boolean = false,
     /** The LSPosed manager side of the module is connected. */
     val lsposedConnected: Boolean = false,
     /** The hook reported from inside system_server during this boot. */

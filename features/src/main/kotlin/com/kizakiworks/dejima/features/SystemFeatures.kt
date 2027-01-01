@@ -78,7 +78,9 @@ internal fun systemFeatures(): List<Feature> = listOf(
         SIX_GHZ, SYSTEM, R.string.system_six_title, R.string.system_six_text, warningRes = R.string.system_six_warning,
         // The switch alone says nothing, because a system update can keep the module from using its copy.
         diagnose = { ctx ->
-            when (ctx.env.sixGhz) {
+            val closed = ctx.env.sixGhz == SixGhz.CONFIG || ctx.env.sixGhz == SixGhz.DRIVER
+            if (closed && ctx.env.bootModuleOld) Health(HealthState.WARNING, detailRes = R.string.system_six_module, blocks = true)
+            else when (ctx.env.sixGhz) {
                 SixGhz.NONE -> Health(HealthState.UNSUPPORTED)
                 SixGhz.OPEN -> if (ctx.undoneSinceStart(SIX_GHZ)) Health(HealthState.WARNING) else Health(HealthState.HEALTHY, detailRes = R.string.system_six_open)
                 SixGhz.CONFIG -> Health(HealthState.WARNING, detailRes = R.string.system_six_config)

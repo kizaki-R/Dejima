@@ -281,7 +281,7 @@ For Qualcomm phones that have the hardware for 6 GHz but whose system keeps it c
 |---|---|---|
 | Wi-Fi settings file | Any model. Only the two settings that close 6 GHz are changed | REDMI K90 Ultra: opens by itself after a restart, connected at 5975 MHz and 2401 Mbps |
 | Wi-Fi driver | Only builds of the driver that were tested on a phone. Any other build is left alone | REDMI K90 Pro Max (xiaomi.eu OS3.0.306): connected on 6 GHz, and opened again by itself after a restart |
-| Anywhere else, or a chip that is not from Qualcomm | Not supported | — |
+| Anywhere else, or a chip that is not from Qualcomm | Not supported | HONOR WIN RT2: closed in the settings file, but the system does not let the Wi-Fi driver be loaded again, so it cannot be opened |
 
 - Phones with the same chip do not always have the antennas and radio parts for 6 GHz. Only a signal that is actually received counts.
 - Only copies are changed. The module applies them during startup and the system partition stays untouched. After switching the feature off or removing the module, a restart brings back the original state.

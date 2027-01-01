@@ -84,7 +84,8 @@ class StandIn @Inject constructor(
         entry.target == "1" && (entry.cell as? SettingListItemCell)?.let { it.item == GMS && it.list.key == ListSetting.HYPEROS_NO_FREEZE } == true
     }
     private val wakes get() = flags.tasks.apps(WatchList.WAKE)
-    private val isWanted get() = modes.mode.value == WorkingMode.BASIC && (flags.tasks.connection || wakes.isNotEmpty() || protectsGoogle)
+    // Made for the way HyperOS freezes apps. Not tried on any other system.
+    private val isWanted get() = modes.mode.value == WorkingMode.BASIC && devices.info.romId == "hyperos" && (flags.tasks.connection || wakes.isNotEmpty() || protectsGoogle)
     private val isAllowed get() = context.checkSelfPermission(Manifest.permission.DUMP) == PackageManager.PERMISSION_GRANTED
 
     /** What it did, for the report. Kept, because the app does not run in between. */

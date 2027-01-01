@@ -44,6 +44,8 @@ data class RootModuleStatus(
     /** A freshly installed module takes orders before its first start, which saves the user a second restart. */
     val active get() = state == ModuleState.ACTIVE || state == ModuleState.WAITING_FOR_REBOOT
     val outdated get() = versionCode != null && versionCode < ModuleLayout.VERSION_CODE
+    /** An update that waits for the restart is fine. */
+    val runsOldScripts get() = outdated && state == ModuleState.ACTIVE
     val staleOverlay get() = overlay.any { it.startsWith("stale ") }
 }
 
@@ -119,8 +121,8 @@ class RootModuleManager @Inject constructor(
 
     suspend fun writeComponent(component: String, on: Boolean): String? {
         val path = ModuleLayout.flagPath(component)
-        // Older scripts do not know it and would do nothing. An update that waits for the restart is fine.
-        if (on && component == ModuleLayout.SIX_GHZ && inspect()?.let { it.outdated && it.state == ModuleState.ACTIVE } == true) {
+        // Older scripts do not know it and would do nothing.
+        if (on && component == ModuleLayout.SIX_GHZ && inspect()?.runsOldScripts == true) {
             return "update the Dejima root module first"
         }
         if (on) when (component) {

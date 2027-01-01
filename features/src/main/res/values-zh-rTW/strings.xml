@@ -21,7 +21,7 @@
     <string name="push_night_text">陸版系統可能在你睡眠期間關閉 Wi-Fi 達數小時，期間無法收到任何通知。此功能會調整系統對應的設定，讓 Wi-Fi 維持連線。</string>
     <string name="push_night_warning">夜間待機耗電量可能略為增加。</string>
     <string name="push_check_title">定時檢查通知連線</string>
-    <string name="push_check_text">接收通知的連線有時會中斷，而手機可能超過半小時才偵測到，期間的通知都會延遲。此功能會約每 10 分鐘要求 Google Play 服務檢查一次連線。手機休眠時不會特地喚醒，因此實際間隔可能更長。Shizuku 停止後，由 Dejima 自行檢查。</string>
+    <string name="push_check_text">接收通知的連線有時會中斷，而手機可能超過半小時才偵測到，期間的通知都會延遲。此功能會約每 10 分鐘要求 Google Play 服務檢查一次連線。手機休眠時不會特地喚醒，因此實際間隔可能更長。在 HyperOS 上，Shizuku 停止後由 Dejima 自行檢查。</string>
     <string name="push_check_warning">待機耗電量可能增加。</string>
     <string name="google_core_title">Google 服務完整性</string>
     <string name="google_core_text">檢查 Google Play 服務、Google 服務框架與 Play 商店是否已安裝並啟用。</string>
@@ -82,6 +82,7 @@
     <string name="system_six_open">Wi-Fi 驅動已開放 6 GHz。可用頻道依所在地區而定。</string>
     <string name="system_six_config">系統在 Wi-Fi 設定檔中關閉了 6 GHz。</string>
     <string name="system_six_driver">系統在 Wi-Fi 驅動中關閉了 6 GHz。此驅動版本已經過實機驗證，可以開放。</string>
+    <string name="system_six_module">Root 模組為舊版，尚不支援此功能。請先在「系統」分頁的「Root 模組」重新安裝，再回到此處套用，最後重新開機。</string>
     <string name="system_six_unseen">需具備 Root 才能檢查 Wi-Fi 驅動是否關閉 6 GHz。</string>
     <string name="system_developer_title">隱藏開發者選項</string>
     <string name="system_developer_text">適用於開發者選項或 USB 偵錯開啟時無法使用的 App。套用後，請完全關閉該 App 再重新開啟。以其他方式偵測的 App 仍可能察覺。</string>

@@ -21,7 +21,7 @@
     <string name="push_night_text">Mainland systems may turn off Wi-Fi for several hours while you sleep, during which no notifications arrive. This adjusts the corresponding system setting so that Wi-Fi stays connected.</string>
     <string name="push_night_warning">Overnight standby power consumption may increase slightly.</string>
     <string name="push_check_title">Check the notification connection regularly</string>
-    <string name="push_check_text">The connection that delivers notifications can fail without the phone detecting it for half an hour or longer, which delays every notification in that period. This feature asks Google Play services to check the connection about every 10 minutes. It does not wake the phone from sleep, so the interval may be longer. When Shizuku stops, Dejima carries out the checks itself.</string>
+    <string name="push_check_text">The connection that delivers notifications can fail without the phone detecting it for half an hour or longer, which delays every notification in that period. This feature asks Google Play services to check the connection about every 10 minutes. It does not wake the phone from sleep, so the interval may be longer. On HyperOS, Dejima carries out the checks itself when Shizuku stops.</string>
     <string name="push_check_warning">Standby power consumption may increase.</string>
     <string name="google_core_title">Google services installed</string>
     <string name="google_core_text">Checks that Google Play services, Google Services Framework and the Play Store are installed and enabled.</string>
@@ -82,6 +82,7 @@
     <string name="system_six_open">The Wi-Fi driver has 6 GHz open. Which channels are available depends on the region.</string>
     <string name="system_six_config">The system keeps 6 GHz closed in the Wi-Fi settings file.</string>
     <string name="system_six_driver">The system keeps 6 GHz closed in the Wi-Fi driver. This build of the driver has been tested on a phone and can be opened.</string>
+    <string name="system_six_module">The Root module is from an earlier version and does not support this yet. Reinstall it under \"Root module\" on the System tab, apply this feature, then restart the phone.</string>
     <string name="system_six_unseen">Root is needed to check whether the Wi-Fi driver keeps 6 GHz closed.</string>
     <string name="system_developer_title">Hide developer options</string>
     <string name="system_developer_text">For apps that do not work while developer options or USB debugging is enabled. After applying, close the app completely and open it again. Apps that rely on other indicators may still detect it.</string>

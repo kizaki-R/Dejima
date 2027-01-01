@@ -44,6 +44,7 @@ object WifiBand {
         echo "limit=${'$'}LIMIT"
         echo "driver=${'$'}DRIVER"
         [ "${'$'}(id -u)" = 0 ] || exit 0
+        command -v iw > /dev/null || { echo fixed=1; exit 0; }
         BANDS=${'$'}(iw phy 2>/dev/null) || exit 0
         case "${'$'}BANDS" in
           *'Band 4:'*) echo open=1 ;;
@@ -57,6 +58,8 @@ object WifiBand {
         val driver = DRIVERS.firstOrNull { it.chip == chip && it.original == values["hash"] }
         val state = when {
             chip.isEmpty() -> SixGhz.NONE
+            // Without the tool the module cannot tell whether the band is open. HONOR has none, and its kernel keeps the driver loaded.
+            values["fixed"] == "1" -> SixGhz.NONE
             values["open"] == "1" -> SixGhz.OPEN
             values["limit"]?.toIntOrNull()?.let(::excludes) == true -> SixGhz.CONFIG
             driver != null -> SixGhz.DRIVER

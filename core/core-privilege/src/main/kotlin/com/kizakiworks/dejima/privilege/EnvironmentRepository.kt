@@ -52,6 +52,7 @@ class EnvironmentRepository @Inject constructor(
             rootProvider = if (rootGranted) module?.provider ?: RootProvider.UNKNOWN else null,
             hasSecureSettings = direct.granted,
             bootModuleActive = module?.active == true,
+            bootModuleOld = module?.runsOldScripts == true,
             lsposedConnected = hooks.framework.value != null,
             systemHookLoaded = hook != null,
             sixGhz = rootModule.get().sixGhz(rootGranted),

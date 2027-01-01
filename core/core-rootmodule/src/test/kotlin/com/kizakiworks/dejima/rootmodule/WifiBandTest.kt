@@ -20,6 +20,8 @@ class WifiBandTest {
         assertEquals(SixGhz.CONFIG, state("chip=kiwi_v2", "limit=0", "open=0"))
         assertEquals(SixGhz.OPEN, state("chip=kiwi_v2", "limit=3", "open=1"))
         assertEquals(SixGhz.NONE, state("chip=kiwi_v2", "limit=7", "open=0", "hash="))
+        // HONOR WIN RT2, as root.
+        assertEquals(SixGhz.NONE, state("chip=kiwi_v2", "limit=3", "fixed=1"))
     }
 
     @Test fun onlyTheDriverThatWasTriedIsChanged() {
