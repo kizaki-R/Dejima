@@ -20,6 +20,7 @@ import com.kizakiworks.dejima.api.RomRegion
 import com.kizakiworks.dejima.features.AirDrop
 import com.kizakiworks.dejima.features.CarLink
 import com.kizakiworks.dejima.features.Nearby
+import com.kizakiworks.dejima.features.Playback
 import com.kizakiworks.dejima.features.Release
 import com.kizakiworks.dejima.features.SafeFix
 import com.kizakiworks.dejima.features.SixGhz
@@ -140,6 +141,18 @@ private fun nearbySection(nearby: Nearby) = Section(
                     CarLink.NO_ACCESS -> R.string.auto_no_access
                     CarLink.DISABLED -> R.string.auto_disabled
                     CarLink.MISSING -> R.string.auto_missing
+                },
+            ),
+        ),
+        Fact(
+            stringResource(R.string.nearby_netflix),
+            stringResource(
+                when (nearby.widevine.playback) {
+                    Playback.HD -> R.string.netflix_hd
+                    Playback.SD -> R.string.netflix_sd
+                    Playback.SETUP -> R.string.netflix_setup
+                    Playback.BROKEN -> R.string.netflix_broken
+                    Playback.UNKNOWN -> R.string.nearby_unknown
                 },
             ),
         ),

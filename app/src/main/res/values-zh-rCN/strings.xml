@@ -48,7 +48,7 @@
     <string name="region_china">国行</string>
     <string name="region_global">国际版</string>
     <string name="region_unknown">无法判断</string>
-    <string name="nearby_title">连接能力</string>
+    <string name="nearby_title">连接与播放</string>
     <string name="nearby_note">仅显示当前状态，Dejima 不会更改这些项目。</string>
     <string name="nearby_6ghz">6 GHz Wi-Fi</string>
     <string name="nearby_airdrop">隔空投送互传</string>
@@ -68,6 +68,11 @@
     <string name="auto_disabled">已停用</string>
     <string name="auto_no_access">缺少系统权限</string>
     <string name="auto_stub">需从 Play 商店更新</string>
+    <string name="nearby_netflix">Netflix 播放</string>
+    <string name="netflix_hd">符合高画质条件（L1）</string>
+    <string name="netflix_sd">仅支持标准画质（L3）</string>
+    <string name="netflix_setup">尚未完成首次验证，请连接网络后重启手机</string>
+    <string name="netflix_broken">设备验证失败，可能无法播放</string>
     <string name="state_pick_first">请先选择 App</string>
     <string name="state_app_missing">需要先安装 App</string>
     <string name="state_blocked">需要先完成设置</string>

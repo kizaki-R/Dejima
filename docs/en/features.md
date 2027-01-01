@@ -56,7 +56,7 @@ Where Shizuku and root use the same method, a confirmed result in one of the two
 | [Language per app](#general-settings) | ✓ | ✓ | — | Stays in effect |
 | [Temporary tablet layout](#general-settings) | ✓ | ✓ | — | Returns to the original value |
 | [Install an APK](#install-an-apk) | ✓ | ✓ | — | — |
-| [Connections](#connections) | ✓ | ✓ | — | Status only |
+| [Connections and playback](#connections-and-playback) | ✓ | ✓ | — | Status only |
 
 ¹ With LSPosed, the feature takes effect directly after a restart. All other methods run in a background process: Root mode resumes automatically, while Shizuku mode resumes after Shizuku has been started again.<br>
 ² Without Google’s Speech Recognition & Synthesis app, the system clears the assistant setting at every start. Dejima restores it.<br>
@@ -328,7 +328,7 @@ These features use standard Android settings and work the same way with Shizuku 
 
 “Show Play Store as the installer” and “Allow an older version” do not apply when the system’s installer is used.
 
-### Connections
+### Connections and playback
 
 Read-only information at the bottom of the Check-up page. It does not count towards the result, and Dejima does not change any of it.
 
@@ -337,5 +337,8 @@ Read-only information at the bottom of the Check-up page. It does not count towa
 | 6 GHz Wi-Fi | The band in use, whether a 6 GHz signal is found nearby and the Wi-Fi country code | A system that declares support may still have the band closed in its driver, so the result follows the signals found. If a 6 GHz router is close and "No 6 GHz signal found nearby" stays, the driver or a setting of the phone may have it closed. The band in use needs Android 12 or later |
 | AirDrop sharing | The part of Google’s Quick Share for it, or the Wi-Fi driver and system service that Xiaomi’s sharing needs | May read “Could not be checked” without Shizuku or Root. The system service can only be confirmed in Root mode |
 | Android Auto | Whether it is included, disabled, and has its system permission | Installed from the Play Store alone, it lacks the system permission and cannot connect to a car |
+| Netflix playback | The phone’s Widevine level and whether it has its certificate, asked from Android directly. Needs no permission and reads nothing of Netflix | Covers the phone itself only. The actual quality also depends on the plan, the network and what Netflix allows for the model. Netflix shows it under “Playback Specification” |
 
 “Has what it needs” means the parts are there, not that a connection has been tested.
+
+If Netflix playback reads “Device check failed”, the phone cannot prove which device it is and does not get the certificate it needs. Reinstalling Netflix or changing the network does not help. The known cases are some realme and OnePlus phones with an unlocked bootloader. Dejima cannot repair this.

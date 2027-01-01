@@ -51,7 +51,7 @@
     <string name="region_china">Mainland</string>
     <string name="region_global">International</string>
     <string name="region_unknown">Unknown</string>
-    <string name="nearby_title">Connections</string>
+    <string name="nearby_title">Connections and playback</string>
     <string name="nearby_note">Shows the current state only. Dejima does not change any of it.</string>
     <string name="nearby_6ghz">6 GHz Wi-Fi</string>
     <string name="nearby_airdrop">AirDrop sharing</string>
@@ -71,6 +71,11 @@
     <string name="auto_disabled">Disabled</string>
     <string name="auto_no_access">System permission missing</string>
     <string name="auto_stub">Needs an update from the Play Store</string>
+    <string name="nearby_netflix">Netflix playback</string>
+    <string name="netflix_hd">Ready for HD (L1)</string>
+    <string name="netflix_sd">Standard definition only (L3)</string>
+    <string name="netflix_setup">First check not done yet, go online and restart the phone</string>
+    <string name="netflix_broken">Device check failed, may not play</string>
     <string name="state_pick_first">Choose apps first</string>
     <string name="state_app_missing">Needs an app first</string>
     <string name="state_blocked">Needs another setting first</string>

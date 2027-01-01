@@ -71,9 +71,9 @@ enum class CarLink {
 }
 
 /** @param band the one in use, such as "5". The Wi-Fi list of many phones does not tell 6 GHz apart. */
-data class Nearby(val sixGhz: SixGhz, val band: String?, val airDrop: AirDrop, val car: CarLink)
+data class Nearby(val sixGhz: SixGhz, val band: String?, val airDrop: AirDrop, val car: CarLink, val widevine: Widevine)
 
-/** Read only. All three depend on the driver or on system apps, which Dejima does not touch. */
+/** Read only. All of it depends on the driver, the firmware or system apps, which Dejima does not touch. */
 class NearbyInfo @Inject constructor(
     @param:ApplicationContext private val context: Context,
     private val environment: EnvironmentRepository,
@@ -96,6 +96,7 @@ class NearbyInfo @Inject constructor(
                 auto?.enabled == true,
                 context.packageManager.checkPermission(CAR_ACCESS, ANDROID_AUTO) == PackageManager.PERMISSION_GRANTED,
             ),
+            Widevine.read(),
         )
     }
 
