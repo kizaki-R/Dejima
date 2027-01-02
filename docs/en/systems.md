@@ -92,16 +92,31 @@ International versions and other brands use standard Android features. The metho
 
 All four are mainland phones. ✓ means that tests were carried out in this mode, not that every feature is confirmed; see the [feature comparison](features.md) for individual results.
 
-### Reported by users (Shizuku mode)
+### Reported by users
 
-| Phone | System | Reported as working |
-|---|---|---|
-| OPPO Find X6 Pro | ColorOS 17 (Android 17) | Assistant, power button, Circle to Search from the home button, hiding accessibility services |
-| HONOR WIN | MagicOS 11 (Android 17) | Circle to Search from the home button |
-| realme GT5 | realme UI 4.0 (Android 13) | Assistant, power button, Circle to Search from the navigation bar and the home button |
-| realme GT7 Pro | realme UI 6.0 (Android 15) | Assistant, disabling Breeno, Circle to Search from the navigation bar |
-| REDMI K80 Ultra | HyperOS 3 (Android 16) | Assistant, power button |
-| Redmi K50 Ultra | HyperOS 3 (Android 15) | Assistant, Circle to Search from the navigation bar |
-| Xiaomi 14 | HyperOS 4 (Android 17) | Assistant, power button, Circle to Search from the navigation bar |
+Phones with a report ran in Shizuku mode unless marked as root. Results only cover the features that the owner actually used, and the version is the one in use at the time.
 
-Other phones have not been tested on real devices. Results are welcome as an [issue](https://github.com/kizaki-R/Dejima/issues).
+- **Status:** “Works” means that every feature used was fine. “Partly works” means that something still fails. “Open” means that the cause is unknown, the owner has yet to confirm a fix, or the main features are untested.
+- **Source:** “Report” means that the owner sent a report made by Dejima. “Comment” means a description or a recording only, with no report to check it against.
+
+| Phone | System | Dejima version | Status | Result | Source |
+|---|---|---|---|---|---|
+| REDMI K100 | HyperOS 4 (Android 17) | 0.4.8 | Partly works | Assistant, power button and Circle to Search from the navigation bar work; “Start stopped apps when a notification arrives” does not, cause being looked into | Report |
+| Xiaomi 14 | HyperOS 4 (Android 17) | 0.4.7 | Works | Assistant, power button, Circle to Search from the navigation bar | Report |
+| Redmi K20 Pro (ported system, root) | HyperOS 4 (Android 17) | 0.4.7 | Works | Assistant, power button, Circle to Search from the navigation bar, removing the mainland marker | Report |
+| Xiaomi 18 Fold (root) | HyperOS 4 (Android 17) | 0.4.5 | Open | No Google app installed; assistant and Circle to Search untested | Report |
+| REDMI K80 Ultra | HyperOS 3 (Android 16) | 0.4.8 test build | Partly works | Assistant and power button work; holding a hidden navigation bar did not, fixed in 0.4.8, to be confirmed by the owner | Report |
+| Redmi K50 Ultra | HyperOS 3 (Android 15) | 0.4.9 | Works | Assistant, Circle to Search from the navigation bar | Report |
+| HONOR Magic8 RSR | MagicOS 11 (Android 17) | 0.4.8 | Open | Holding the navigation bar did nothing; changed in 0.4.9, to be confirmed by the owner | Report |
+| HONOR WIN | MagicOS 11 (Android 17) | 0.3.2 | Works | Circle to Search from the home button | Report |
+| OPPO Find X9 Ultra | ColorOS (version not given) | Not given | Open | Holding the navigation bar opened Breeno and Circle to Search together; changed in 0.4.8, to be confirmed by the owner | Comment |
+| OPPO Find X7 Ultra | ColorOS 17 | Not given | Works | The owner says that basically everything works, without naming features | Comment |
+| OPPO Find X6 Pro | ColorOS 17 (Android 17) | 0.2.1 | Works | Assistant, power button, Circle to Search from the home button, hiding accessibility services | Report |
+| OPPO Pad Mini | ColorOS 17 (Android 17) | 0.1.0 test build | Open | Holding the navigation bar did nothing, cause unknown; newer versions untested | Comment |
+| realme GT7 Pro | realme UI 6.0 (Android 15) | 0.4.0 | Partly works | Assistant, disabling Breeno and Circle to Search from the navigation bar work; Circle to Search stopped after wireless debugging was turned off, cause being looked into | Report |
+| realme GT5 | realme UI 4.0 (Android 13) | 0.3.0 | Works | Assistant, power button, Circle to Search from the navigation bar and the home button | Report |
+| vivo X300 Pro | OriginOS 7 (Android 17) | 0.4.7 | Partly works | Replacing the built-in assistant works; “Disable the built-in assistant” and “Use Google text-to-speech” cannot be applied, see [issue 8](https://github.com/kizaki-R/Dejima/issues/8) | Report |
+| RedMagic NX809J | Android 17 | 0.4.7 | Open | Holding the power button for the assistant does nothing, cause being looked into | Comment |
+| Phone not given | MyOS 14 | Not given | Partly works | The owner says that Circle to Search does not work (not supported by the system) and everything else does | Comment |
+
+Other phones have not been tested on real devices. Results are welcome through Settings → “Report a problem” in the app, or as an [issue](https://github.com/kizaki-R/Dejima/issues).

@@ -92,16 +92,31 @@
 
 四台均為陸版手機。✓ 表示已在該模式進行測試，不代表每項功能都已確認；逐項結果見[功能比較](features.md)。
 
-### 由使用者回報（Shizuku 模式）
+### 由使用者回報
 
-| 手機 | 系統 | 回報可用的功能 |
-|---|---|---|
-| OPPO Find X6 Pro | ColorOS 17（Android 17） | 助理、長按電源鍵、長按主畫面鍵啟動畫圈搜尋、隱藏無障礙服務 |
-| 榮耀 WIN | MagicOS 11（Android 17） | 長按主畫面鍵啟動畫圈搜尋 |
-| realme GT5 | realme UI 4.0（Android 13） | 助理、長按電源鍵、長按導覽列與主畫面鍵啟動畫圈搜尋 |
-| realme GT7 Pro | realme UI 6.0（Android 15） | 助理、停用小布、長按導覽列啟動畫圈搜尋 |
-| REDMI K80 Ultra | HyperOS 3（Android 16） | 助理、長按電源鍵 |
-| Redmi K50 Ultra | HyperOS 3（Android 15） | 助理、長按導覽列啟動畫圈搜尋 |
-| Xiaomi 14 | HyperOS 4（Android 17） | 助理、長按電源鍵、長按導覽列啟動畫圈搜尋 |
+除註明 Root 者外，附報告的機型均為 Shizuku 模式。結果只涵蓋機主實際用過的功能，版本為回報當時的版本。
 
-其他機型尚無實機測試，歡迎透過 [Issue](https://github.com/kizaki-R/Dejima/issues) 回報結果。
+- **狀態**：「可用」表示用過的功能都正常；「部分可用」表示仍有功能異常；「確認中」表示原因未明、等待機主確認，或主要功能尚未測試。
+- **來源**：「報告」表示機主提供了 Dejima 產生的報告；「留言」表示只有文字說明或錄影，沒有報告可供核對。
+
+| 手機 | 系統 | Dejima 版本 | 狀態 | 結果 | 來源 |
+|---|---|---|---|---|---|
+| REDMI K100 | HyperOS 4（Android 17） | 0.4.8 | 部分可用 | 助理、長按電源鍵、長按導覽列啟動畫圈搜尋可用；「收到通知時啟動已停止的 App」異常，原因確認中 | 報告 |
+| Xiaomi 14 | HyperOS 4（Android 17） | 0.4.7 | 可用 | 助理、長按電源鍵、長按導覽列啟動畫圈搜尋 | 報告 |
+| Redmi K20 Pro（移植系統、Root） | HyperOS 4（Android 17） | 0.4.7 | 可用 | 助理、長按電源鍵、長按導覽列啟動畫圈搜尋、移除陸版標記 | 報告 |
+| 小米 18 Fold（Root） | HyperOS 4（Android 17） | 0.4.5 | 確認中 | 未安裝 Google App，助理與畫圈搜尋尚未測試 | 報告 |
+| REDMI K80 Ultra | HyperOS 3（Android 16） | 0.4.8 測試版 | 部分可用 | 助理、長按電源鍵可用；隱藏導覽列後長按無效，0.4.8 已修正，待機主確認 | 報告 |
+| Redmi K50 Ultra | HyperOS 3（Android 15） | 0.4.9 | 可用 | 助理、長按導覽列啟動畫圈搜尋 | 報告 |
+| 榮耀 Magic8 RSR | MagicOS 11（Android 17） | 0.4.8 | 確認中 | 長按導覽列無效，0.4.9 已調整，待機主確認 | 報告 |
+| 榮耀 WIN | MagicOS 11（Android 17） | 0.3.2 | 可用 | 長按主畫面鍵啟動畫圈搜尋 | 報告 |
+| OPPO Find X9 Ultra | ColorOS（版本未提供） | 未提供 | 確認中 | 長按導覽列時小布與畫圈搜尋同時出現，0.4.8 已調整，待機主確認 | 留言 |
+| OPPO Find X7 Ultra | ColorOS 17 | 未提供 | 可用 | 機主表示基本上都可使用，未列出個別功能 | 留言 |
+| OPPO Find X6 Pro | ColorOS 17（Android 17） | 0.2.1 | 可用 | 助理、長按電源鍵、長按主畫面鍵啟動畫圈搜尋、隱藏無障礙服務 | 報告 |
+| OPPO Pad Mini | ColorOS 17（Android 17） | 0.1.0 測試版 | 確認中 | 長按導覽列無效，原因未明；新版尚未測試 | 留言 |
+| realme GT7 Pro | realme UI 6.0（Android 15） | 0.4.0 | 部分可用 | 助理、停用小布、長按導覽列啟動畫圈搜尋可用；關閉無線偵錯後畫圈搜尋失效，原因確認中 | 報告 |
+| realme GT5 | realme UI 4.0（Android 13） | 0.3.0 | 可用 | 助理、長按電源鍵、長按導覽列與主畫面鍵啟動畫圈搜尋 | 報告 |
+| vivo X300 Pro | OriginOS 7（Android 17） | 0.4.7 | 部分可用 | 取代內建助理可用；「停用內建助理」與「使用 Google 語音輸出」無法套用，見 [Issue 8](https://github.com/kizaki-R/Dejima/issues/8) | 報告 |
+| 紅魔 NX809J | Android 17 | 0.4.7 | 確認中 | 長按電源鍵啟動助理無效，原因確認中 | 留言 |
+| 機型未提供 | MyOS 14 | 未提供 | 部分可用 | 機主表示畫圈搜尋無法使用（系統不支援），其他功能可用 | 留言 |
+
+其他機型尚無實機測試，歡迎由 App 的「設定」→「回報問題」或 [Issue](https://github.com/kizaki-R/Dejima/issues) 回報結果。

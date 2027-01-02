@@ -92,16 +92,31 @@
 
 四台均为国行手机。✓ 表示已在该模式进行测试，不代表每项功能都已确认；逐项结果见[功能比较](features.md)。
 
-### 由用户反馈（Shizuku 模式）
+### 由用户反馈
 
-| 手机 | 系统 | 反馈可用的功能 |
-|---|---|---|
-| OPPO Find X6 Pro | ColorOS 17（Android 17） | 助理、长按电源键、长按主屏幕键启动圈定即搜、隐藏无障碍服务 |
-| 荣耀 WIN | MagicOS 11（Android 17） | 长按主屏幕键启动圈定即搜 |
-| realme GT5 | realme UI 4.0（Android 13） | 助理、长按电源键、长按导航条与主屏幕键启动圈定即搜 |
-| realme GT7 Pro | realme UI 6.0（Android 15） | 助理、停用小布、长按导航条启动圈定即搜 |
-| REDMI K80 Ultra | HyperOS 3（Android 16） | 助理、长按电源键 |
-| Redmi K50 Ultra | HyperOS 3（Android 15） | 助理、长按导航条启动圈定即搜 |
-| Xiaomi 14 | HyperOS 4（Android 17） | 助理、长按电源键、长按导航条启动圈定即搜 |
+除注明 Root 者外，附报告的机型均为 Shizuku 模式。结果只涵盖机主实际用过的功能，版本为反馈当时的版本。
 
-其他机型尚无真机测试，欢迎通过 [Issue](https://github.com/kizaki-R/Dejima/issues) 反馈结果。
+- **状态**：“可用”表示用过的功能都正常；“部分可用”表示仍有功能异常；“确认中”表示原因未明、等待机主确认，或主要功能尚未测试。
+- **来源**：“报告”表示机主提供了 Dejima 生成的报告；“留言”表示只有文字说明或录屏，没有报告可供核对。
+
+| 手机 | 系统 | Dejima 版本 | 状态 | 结果 | 来源 |
+|---|---|---|---|---|---|
+| REDMI K100 | HyperOS 4（Android 17） | 0.4.8 | 部分可用 | 助理、长按电源键、长按导航条启动圈定即搜可用；“收到通知时启动已停止的 App”异常，原因确认中 | 报告 |
+| Xiaomi 14 | HyperOS 4（Android 17） | 0.4.7 | 可用 | 助理、长按电源键、长按导航条启动圈定即搜 | 报告 |
+| Redmi K20 Pro（移植系统、Root） | HyperOS 4（Android 17） | 0.4.7 | 可用 | 助理、长按电源键、长按导航条启动圈定即搜、移除国行标记 | 报告 |
+| 小米 18 Fold（Root） | HyperOS 4（Android 17） | 0.4.5 | 确认中 | 未安装 Google App，助理与圈定即搜尚未测试 | 报告 |
+| REDMI K80 Ultra | HyperOS 3（Android 16） | 0.4.8 测试版 | 部分可用 | 助理、长按电源键可用；隐藏导航条后长按无效，0.4.8 已修复，待机主确认 | 报告 |
+| Redmi K50 Ultra | HyperOS 3（Android 15） | 0.4.9 | 可用 | 助理、长按导航条启动圈定即搜 | 报告 |
+| 荣耀 Magic8 RSR | MagicOS 11（Android 17） | 0.4.8 | 确认中 | 长按导航条无效，0.4.9 已调整，待机主确认 | 报告 |
+| 荣耀 WIN | MagicOS 11（Android 17） | 0.3.2 | 可用 | 长按主屏幕键启动圈定即搜 | 报告 |
+| OPPO Find X9 Ultra | ColorOS（版本未提供） | 未提供 | 确认中 | 长按导航条时小布与圈定即搜同时出现，0.4.8 已调整，待机主确认 | 留言 |
+| OPPO Find X7 Ultra | ColorOS 17 | 未提供 | 可用 | 机主表示基本上都可使用，未列出具体功能 | 留言 |
+| OPPO Find X6 Pro | ColorOS 17（Android 17） | 0.2.1 | 可用 | 助理、长按电源键、长按主屏幕键启动圈定即搜、隐藏无障碍服务 | 报告 |
+| OPPO Pad Mini | ColorOS 17（Android 17） | 0.1.0 测试版 | 确认中 | 长按导航条无效，原因未明；新版尚未测试 | 留言 |
+| realme GT7 Pro | realme UI 6.0（Android 15） | 0.4.0 | 部分可用 | 助理、停用小布、长按导航条启动圈定即搜可用；关闭无线调试后圈定即搜失效，原因确认中 | 报告 |
+| realme GT5 | realme UI 4.0（Android 13） | 0.3.0 | 可用 | 助理、长按电源键、长按导航条与主屏幕键启动圈定即搜 | 报告 |
+| vivo X300 Pro | OriginOS 7（Android 17） | 0.4.7 | 部分可用 | 取代内置助理可用；“停用内置助理”与“使用 Google 语音输出”无法应用，见 [Issue 8](https://github.com/kizaki-R/Dejima/issues/8) | 报告 |
+| 红魔 NX809J | Android 17 | 0.4.7 | 确认中 | 长按电源键启动助理无效，原因确认中 | 留言 |
+| 机型未提供 | MyOS 14 | 未提供 | 部分可用 | 机主表示圈定即搜无法使用（系统不支持），其他功能可用 | 留言 |
+
+其他机型尚无真机测试，欢迎通过 App 的“设置”→“反馈问题”或 [Issue](https://github.com/kizaki-R/Dejima/issues) 反馈结果。
