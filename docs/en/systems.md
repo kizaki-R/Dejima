@@ -73,7 +73,7 @@ Each brand modifies Android differently, so the same feature may require differe
 
 ## vivo OriginOS
 
-Not tested on a real phone. The methods are based on published research. Holding the power button requires LSPosed.
+Not tested by the developer; only an owner has reported results (see [Reported by users](#reported-by-users)). The methods are based on published research. Holding the power button requires LSPosed.
 
 ## International and other systems
 
