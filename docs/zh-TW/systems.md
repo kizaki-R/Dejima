@@ -101,6 +101,7 @@
 | realme GT5 | realme UI 4.0（Android 13） | 助理、長按電源鍵、長按導覽列與主畫面鍵啟動畫圈搜尋 |
 | realme GT7 Pro | realme UI 6.0（Android 15） | 助理、停用小布、長按導覽列啟動畫圈搜尋 |
 | REDMI K80 Ultra | HyperOS 3（Android 16） | 助理、長按電源鍵 |
+| Redmi K50 Ultra | HyperOS 3（Android 15） | 助理、長按導覽列啟動畫圈搜尋 |
 | Xiaomi 14 | HyperOS 4（Android 17） | 助理、長按電源鍵、長按導覽列啟動畫圈搜尋 |
 
 其他機型尚無實機測試，歡迎透過 [Issue](https://github.com/kizaki-R/Dejima/issues) 回報結果。

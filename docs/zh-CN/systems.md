@@ -101,6 +101,7 @@
 | realme GT5 | realme UI 4.0（Android 13） | 助理、长按电源键、长按导航条与主屏幕键启动圈定即搜 |
 | realme GT7 Pro | realme UI 6.0（Android 15） | 助理、停用小布、长按导航条启动圈定即搜 |
 | REDMI K80 Ultra | HyperOS 3（Android 16） | 助理、长按电源键 |
+| Redmi K50 Ultra | HyperOS 3（Android 15） | 助理、长按导航条启动圈定即搜 |
 | Xiaomi 14 | HyperOS 4（Android 17） | 助理、长按电源键、长按导航条启动圈定即搜 |
 
 其他机型尚无真机测试，欢迎通过 [Issue](https://github.com/kizaki-R/Dejima/issues) 反馈结果。
